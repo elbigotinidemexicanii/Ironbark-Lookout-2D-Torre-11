@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Coffee
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.DoorFront
 import androidx.compose.material.icons.filled.DoorSliding
 import androidx.compose.material.icons.filled.FlashlightOff
@@ -36,11 +37,15 @@ import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RemoveRedEye
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Stairs
 import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -96,7 +101,11 @@ fun TouchControlsOverlay(
     modifier: Modifier = Modifier
 ) {
     val opacity = uiState.settings.controlsOpacity
-    val hideMovePad = uiState.activeDialogue != null
+    val isDriving = uiState.scene == com.example.game.SceneId.PROLOGUE_DRIVE_DAY ||
+        uiState.scene == com.example.game.SceneId.PROLOGUE_DRIVE_NIGHT
+    val hideMovePad = (uiState.activeDialogue != null && !isDriving) || uiState.activeChoice != null
+    val showActionCluster = uiState.activeDialogue == null && uiState.activeChoice == null && !isDriving
+    val hasFlashlight = uiState.prologue.hasFlashlight || uiState.scene == com.example.game.SceneId.TOWER_CABIN
 
     Box(
         modifier = modifier
@@ -118,7 +127,7 @@ fun TouchControlsOverlay(
         }
 
         // Action cluster bottom-right
-        if (!hideMovePad) {
+        if (showActionCluster) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -144,38 +153,40 @@ fun TouchControlsOverlay(
                     }
                 }
 
-                // Secondary button: LINTE (Flashlight)
-                val flashDesc = stringResource(R.string.cd_flashlight)
-                Surface(
-                    onClick = onFlashlightToggle,
-                    shape = CircleShape,
-                    color = if (uiState.flashlightOn) AmberGlow.copy(alpha = 0.88f) else SlatePanel,
-                    border = androidx.compose.foundation.BorderStroke(
-                        width = 2.dp,
-                        color = if (uiState.flashlightOn) AmberBright else SlateBorder
-                    ),
-                    modifier = Modifier
-                        .size(52.dp)
-                        .testTag("flashlight_button")
-                        .semantics { contentDescription = flashDesc }
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                // Secondary button: LINTE (Flashlight) — unlocked after meeting Chief Miller
+                if (hasFlashlight) {
+                    val flashDesc = stringResource(R.string.cd_flashlight)
+                    Surface(
+                        onClick = onFlashlightToggle,
+                        shape = CircleShape,
+                        color = if (uiState.flashlightOn) AmberGlow.copy(alpha = 0.88f) else SlatePanel,
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = 2.dp,
+                            color = if (uiState.flashlightOn) AmberBright else SlateBorder
+                        ),
+                        modifier = Modifier
+                            .size(52.dp)
+                            .testTag("flashlight_button")
+                            .semantics { contentDescription = flashDesc }
                     ) {
-                        Icon(
-                            imageVector = if (uiState.flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
-                            contentDescription = null,
-                            tint = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.flashlight_label),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 8.sp,
-                                color = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = if (uiState.flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                                contentDescription = null,
+                                tint = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText,
+                                modifier = Modifier.size(20.dp)
                             )
-                        )
+                            Text(
+                                text = stringResource(R.string.flashlight_label),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 8.sp,
+                                    color = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText
+                                )
+                            )
+                        }
                     }
                 }
 
@@ -443,5 +454,10 @@ private fun actionIconFor(kind: ActionKind?): ImageVector = when (kind) {
     ActionKind.BOOK -> Icons.AutoMirrored.Filled.MenuBook
     ActionKind.FRIDGE -> Icons.Filled.Kitchen
     ActionKind.BED -> Icons.Filled.Hotel
+    ActionKind.FOOD -> Icons.Filled.Restaurant
+    ActionKind.WATER -> Icons.Filled.WaterDrop
+    ActionKind.STAIRS -> Icons.Filled.Stairs
+    ActionKind.PERSON -> Icons.Filled.Person
+    ActionKind.CAR -> Icons.Filled.DirectionsCar
     ActionKind.HAND, null -> Icons.Filled.PanTool
 }

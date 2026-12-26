@@ -150,7 +150,7 @@ fun MainMenuOverlay(
 
         // Subtle prototype version badge bottom-right
         Text(
-            text = "v0.1 · CABINA TORRE 11",
+            text = "v0.2 · PRÓLOGO + TORRE 11",
             style = MaterialTheme.typography.labelSmall.copy(
                 color = MutedSlateText.copy(alpha = 0.72f),
                 fontSize = 10.sp

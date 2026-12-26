@@ -512,6 +512,8 @@ object CabinMap {
                     )
                 ) to p
             }
+
+            else -> emptyList<DialogueLine>() to p
         }
     }
 }

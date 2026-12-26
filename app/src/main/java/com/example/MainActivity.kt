@@ -169,7 +169,8 @@ private fun IronbarkApp(
                     uiState = uiState,
                     onPauseClick = { viewModel.pauseGame() },
                     onInventoryClick = { viewModel.toggleInventoryPanel() },
-                    onAdvanceDialogue = { viewModel.advanceDialogue() }
+                    onAdvanceDialogue = { viewModel.advanceDialogue() },
+                    onChoiceSelected = { id -> viewModel.onChoiceSelected(id) }
                 )
             }
         }

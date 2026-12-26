@@ -58,7 +58,7 @@ fun GameCanvasView(
                     }
                     AppScreen.PLAYING -> {
                         val t = viewModel.stepSimulation(dt)
-                        renderer.renderCabinFrame(
+                        renderer.renderFrame(
                             timeSec = t,
                             frameTick = tick,
                             state = latestState.value
@@ -85,13 +85,16 @@ fun GameCanvasView(
         val scale = if (latestState.value.screen == AppScreen.MAIN_MENU) {
             maxOf(size.width / srcW, size.height / srcH)
         } else {
-            // Fit entire cabin width/height so zero walls or hotspots ever clip on wide phones
+            // Fit entire scene width/height so zero walls or hotspots ever clip on wide phones
             minOf(size.width / srcW, size.height / srcH)
         }
         val dstW = (srcW * scale).roundToInt()
         val dstH = (srcH * scale).roundToInt()
-        val offsetX = ((size.width - dstW) * 0.5f).roundToInt()
-        val offsetY = ((size.height - dstH) * 0.5f).roundToInt()
+        val shake = latestState.value.screenShake
+        val shakeX = if (shake > 0.01f) ((kotlin.math.sin(frameCounter * 1.9f) * 18f) * shake).roundToInt() else 0
+        val shakeY = if (shake > 0.01f) ((kotlin.math.cos(frameCounter * 2.3f) * 12f) * shake).roundToInt() else 0
+        val offsetX = ((size.width - dstW) * 0.5f).roundToInt() + shakeX
+        val offsetY = ((size.height - dstH) * 0.5f).roundToInt() + shakeY
 
         drawImage(
             image = frameBitmap,

@@ -10,7 +10,8 @@ import kotlin.random.Random
 
 /**
  * Lightweight procedural audio engine using Android AudioTrack (zero external files).
- * Generates subtle forest wind ambience, footsteps, radio static, switch clicks, and dialogue blips.
+ * Generates subtle forest wind ambience, footsteps, radio static, water faucet,
+ * phone message chime, jumpscare stinger, and dialogue blips.
  */
 class GameAudio {
     private val sampleRate = 22050
@@ -20,6 +21,9 @@ class GameAudio {
 
     @Volatile
     private var ambientPaused = true
+
+    @Volatile
+    private var engineMode = false
 
     @Volatile
     private var masterVol = 0.8f
@@ -32,6 +36,10 @@ class GameAudio {
 
     private var ambientThread: Thread? = null
 
+    fun setEngineMode(active: Boolean) {
+        engineMode = active
+    }
+
     fun startAmbientLoop() {
         if (running) {
             ambientPaused = false
@@ -39,7 +47,7 @@ class GameAudio {
         }
         running = true
         ambientPaused = false
-        ambientThread = thread(isDaemon = true, name = "ironbark-wind") {
+        ambientThread = thread(isDaemon = true, name = "ironbark-ambient") {
             val minBuf = AudioTrack.getMinBufferSize(
                 sampleRate,
                 AudioFormat.CHANNEL_OUT_MONO,
@@ -70,6 +78,7 @@ class GameAudio {
             var lp1 = 0f
             var lp2 = 0f
             var phase = 0.0
+            var enginePhase = 0.0
             val rng = Random(42)
             runCatching { track.play() }
 
@@ -82,18 +91,22 @@ class GameAudio {
                     val gain = masterVol * ambientVol * 0.22f
                     for (i in chunk.indices) {
                         val white = rng.nextFloat() * 2f - 1f
-                        // Two-pole low-pass for smooth forest wind
                         lp1 += (white - lp1) * 0.025f
                         lp2 += (lp1 - lp2) * 0.045f
                         phase += 0.00018
                         val gust = 0.55f + 0.45f * sin(phase).toFloat()
-                        val sample = (lp2 * gust * gain * 32767f).toInt().coerceIn(-32768, 32767)
-                        chunk[i] = sample.toShort()
+                        val sampleFloat = if (engineMode) {
+                            enginePhase += (2.0 * PI * 54.0) / sampleRate
+                            val hum = (sin(enginePhase) * 0.45 + sin(enginePhase * 2.0) * 0.18).toFloat()
+                            (hum + lp2 * 0.35f) * gain
+                        } else {
+                            lp2 * gust * gain
+                        }
+                        chunk[i] = (sampleFloat * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                     }
                     track.write(chunk, 0, chunk.size)
                 }
             } catch (_: Throwable) {
-                // Safe shutdown on emulator/audio interruption
             } finally {
                 runCatching {
                     track.stop()
@@ -126,14 +139,17 @@ class GameAudio {
     }
 
     fun playTypeBlip(speaker: Speaker) {
-        val amp = 0.12f * masterVol * sfxVol
+        val amp = 0.11f * masterVol * sfxVol
         if (amp <= 0.01f) return
         val freq = when (speaker) {
-            Speaker.JACK -> 360f + Random.nextFloat() * 45f
-            Speaker.CONNOR -> 270f + Random.nextFloat() * 60f
-            Speaker.NARRATOR -> 490f
+            Speaker.JACK -> 360f + Random.nextFloat() * 40f
+            Speaker.CONNOR -> 270f + Random.nextFloat() * 55f
+            Speaker.MOM -> 490f + Random.nextFloat() * 35f
+            Speaker.WAITRESS -> 445f + Random.nextFloat() * 40f
+            Speaker.CHIEF -> 185f + Random.nextFloat() * 25f
+            Speaker.NARRATOR -> 500f
         }
-        playBurst(durationMs = 26) { t, progress ->
+        playBurst(durationMs = 24) { t, progress ->
             val env = (1f - progress)
             val wave = if (speaker == Speaker.CONNOR) {
                 sin(2.0 * PI * freq * t).toFloat() * 0.7f + (Random.nextFloat() * 2f - 1f) * 0.2f
@@ -152,6 +168,49 @@ class GameAudio {
             val hiss = (Random.nextFloat() * 2f - 1f) * 0.55f
             val chirp = if (progress > 0.72f) sin(2.0 * PI * 1450.0 * t).toFloat() * 0.25f else 0f
             (hiss + chirp) * env * amp
+        }
+    }
+
+    fun playPhoneChime() {
+        val amp = 0.22f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 160) { t, progress ->
+            val f = if (progress < 0.5f) 880.0 else 1175.0
+            val env = (1f - progress * 0.7f)
+            sin(2.0 * PI * f * t).toFloat() * env * amp
+        }
+    }
+
+    fun playWaterFlow() {
+        val amp = 0.20f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 420) { _, progress ->
+            val env = sin(progress * PI).toFloat()
+            val hiss = (Random.nextFloat() * 2f - 1f) * 0.55f
+            hiss * env * amp
+        }
+    }
+
+    fun playCashRegister() {
+        val amp = 0.24f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 200) { t, progress ->
+            val f = if (progress < 0.35f) 1320.0 else 1760.0
+            val env = (1f - progress) * (1f - progress * 0.4f)
+            sin(2.0 * PI * f * t).toFloat() * env * amp
+        }
+    }
+
+    fun playScareStinger() {
+        val amp = 0.42f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 360) { t, progress ->
+            val env = (1f - progress) * (1f - progress * 0.3f)
+            val low = sin(2.0 * PI * 72.0 * t).toFloat() * 0.6f
+            val shriek = sin(2.0 * PI * 540.0 * t).toFloat() * 0.35f
+            val dissonant = sin(2.0 * PI * 578.0 * t).toFloat() * 0.35f
+            val burst = (Random.nextFloat() * 2f - 1f) * (1f - progress) * 0.4f
+            (low + shriek + dissonant + burst).coerceIn(-1f, 1f) * env * amp
         }
     }
 

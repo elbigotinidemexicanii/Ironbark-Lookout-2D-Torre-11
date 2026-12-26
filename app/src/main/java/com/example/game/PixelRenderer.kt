@@ -45,6 +45,37 @@ class PixelRenderer {
         Pair(134 + (i * 37) % 212, 76 + (i * 23) % 128)
     }
 
+    private val prologueRenderer = PrologueRenderer(this)
+
+    fun renderFrame(timeSec: Float, frameTick: Int, state: GameUiState) {
+        if (state.scene == SceneId.TOWER_CABIN) {
+            renderCabinFrame(timeSec, frameTick, state)
+        } else {
+            prologueRenderer.renderScene(timeSec, frameTick, state)
+        }
+    }
+
+    fun drawPineSilhouettePublic(cx: Int, baseY: Int, height: Int, color: Int) =
+        drawPineSilhouette(cx, baseY, height, color)
+
+    fun drawJackSpritePublic(
+        x: Int,
+        y: Int,
+        facing: Direction,
+        isMoving: Boolean,
+        isStealth: Boolean,
+        flashlightOn: Boolean,
+        timeSec: Float
+    ) = drawJackSprite(x, y, facing, isMoving, isStealth, flashlightOn, timeSec)
+
+    fun drawEmotionBubblePublic(cx: Int, topY: Int, emotion: Emotion, timeSec: Float) =
+        drawEmotionBubble(cx, topY, emotion, timeSec)
+
+    fun drawInteractMarkerPublic(cx: Int, cy: Int) = drawInteractMarker(cx, cy)
+
+    fun drawExteriorRainPublic(timeSec: Float, onlyOutsideCabin: Boolean) =
+        drawExteriorRain(timeSec, onlyOutsideCabin)
+
     fun renderCabinFrame(
         timeSec: Float,
         frameTick: Int,
@@ -97,7 +128,7 @@ class PixelRenderer {
 
         // Interaction marker above nearby hotspot
         state.nearbyInteractable?.let { target ->
-            if (state.activeDialogue == null) {
+            if (state.activeDialogue == null && state.activeChoice == null) {
                 val mx = (target.zone.centerX + target.promptOffsetX).roundToInt()
                 val my = (target.zone.centerY + target.promptOffsetY + sin(timeSec * 5f) * 1.8f).roundToInt()
                 drawInteractMarker(mx, my)
@@ -111,6 +142,9 @@ class PixelRenderer {
         // Dynamic 2D lighting pass
         applyCabinLighting(timeSec, state)
 
+        if (state.sceneFadeAlpha > 0.01f) {
+            buffer.blendRect(0, 0, buffer.width, buffer.height, 0xFF070A0F.toInt(), (state.sceneFadeAlpha * 255f).toInt())
+        }
         if (state.settings.vhsFilterEnabled) {
             buffer.applyVhsOverlay(frameTick)
         }

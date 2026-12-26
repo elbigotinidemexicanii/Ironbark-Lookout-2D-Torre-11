@@ -3,6 +3,7 @@ package com.example.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,20 +21,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backpack
 import androidx.compose.material.icons.filled.Coffee
-import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,19 +54,24 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.GameUiState
 import com.example.game.PixelPortraits
+import com.example.game.SceneId
 import com.example.game.Speaker
 import com.example.ui.theme.AmberBright
 import com.example.ui.theme.AmberGlow
 import com.example.ui.theme.MossGreen
 import com.example.ui.theme.MutedSlateText
+import com.example.ui.theme.NightInk
 import com.example.ui.theme.ParchmentText
 import com.example.ui.theme.RadioCyan
 import com.example.ui.theme.SlateBorder
 import com.example.ui.theme.SlatePanel
+import com.example.ui.theme.SlatePanelSolid
 
 /**
- * Compact top HUD (inventory bar, Act 1 routine icons, clock, pause button),
- * mandatory ambient subtitle strip, and RPG Maker style dialogue box with pixel portraits.
+ * Compact top HUD (inventory bar, contextual prologue objective or Act 1 routine icons,
+ * scene clock, pause button), mandatory ambient subtitle strip, RPG Maker dialogue box
+ * with pixel portraits & SMS phone styling, and interactive choice menus (SMS reply,
+ * 3 diner food options, 10/20/30% tip selector).
  */
 @Composable
 fun InGameHudAndDialogue(
@@ -76,6 +79,7 @@ fun InGameHudAndDialogue(
     onPauseClick: () -> Unit,
     onInventoryClick: () -> Unit,
     onAdvanceDialogue: () -> Unit,
+    onChoiceSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -84,7 +88,7 @@ fun InGameHudAndDialogue(
             .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.statusBars))
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        // TOP LEFT: Compact inventory bar (GDD Section 3)
+        // TOP LEFT: Compact inventory bar + contextual objective badge
         Row(
             modifier = Modifier.align(Alignment.TopStart),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -95,7 +99,7 @@ fun InGameHudAndDialogue(
                 onClick = onInventoryClick,
                 shape = RoundedCornerShape(4.dp),
                 color = SlatePanel,
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, SlateBorder),
+                border = BorderStroke(1.5.dp, SlateBorder),
                 modifier = Modifier
                     .height(48.dp)
                     .testTag("inventory_button")
@@ -116,49 +120,59 @@ fun InGameHudAndDialogue(
                         text = "EQ",
                         style = MaterialTheme.typography.labelSmall.copy(color = ParchmentText)
                     )
-                    // Mini quick status pips for carried equipment
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(
-                                if (uiState.flashlightOn) AmberBright else Color(0xFF435061),
-                                RoundedCornerShape(1.dp)
-                            )
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(
-                                if (uiState.progress.checkedInConnor) RadioCyan else Color(0xFF435061),
-                                RoundedCornerShape(1.dp)
-                            )
-                    )
+                    if (uiState.prologue.hasFlashlight || uiState.scene == SceneId.TOWER_CABIN) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(
+                                    if (uiState.flashlightOn) AmberBright else Color(0xFF435061),
+                                    RoundedCornerShape(1.dp)
+                                )
+                        )
+                    }
                 }
             }
 
-            // Discreet Act 1 cabin routine checklist
-            Row(
-                modifier = Modifier
-                    .background(SlatePanel, RoundedCornerShape(4.dp))
-                    .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 9.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                RoutineIcon(Icons.Filled.Coffee, uiState.progress.coffeeBrewed)
-                RoutineIcon(Icons.Filled.LocalFireDepartment, uiState.progress.stoveLit)
-                RoutineIcon(Icons.Filled.Map, uiState.progress.mapChecked)
-                RoutineIcon(Icons.Filled.Radio, uiState.progress.reportSent)
-                Text(
-                    text = "${uiState.progress.completedRoutineCount}/4",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = if (uiState.progress.completedRoutineCount == 4) AmberBright else MutedSlateText
+            if (uiState.scene == SceneId.TOWER_CABIN) {
+                Row(
+                    modifier = Modifier
+                        .background(SlatePanel, RoundedCornerShape(4.dp))
+                        .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RoutineIcon(Icons.Filled.Coffee, uiState.progress.coffeeBrewed)
+                    RoutineIcon(Icons.Filled.LocalFireDepartment, uiState.progress.stoveLit)
+                    RoutineIcon(Icons.Filled.Map, uiState.progress.mapChecked)
+                    RoutineIcon(Icons.Filled.Radio, uiState.progress.reportSent)
+                    Text(
+                        text = "${uiState.progress.completedRoutineCount}/4",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = if (uiState.progress.completedRoutineCount == 4) AmberBright else MutedSlateText
+                        )
                     )
-                )
+                }
+            } else {
+                val hint = currentObjectiveHint(uiState)
+                Box(
+                    modifier = Modifier
+                        .background(SlatePanel, RoundedCornerShape(4.dp))
+                        .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = AmberBright,
+                            fontSize = 10.sp
+                        )
+                    )
+                }
             }
         }
 
-        // TOP RIGHT: Clock badge + Pause button
+        // TOP RIGHT: Scene title + Clock + Pause button
         Row(
             modifier = Modifier.align(Alignment.TopEnd),
             verticalAlignment = Alignment.CenterVertically,
@@ -172,11 +186,11 @@ fun InGameHudAndDialogue(
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "TORRE 11",
+                    text = uiState.scene.displayTitle,
                     style = MaterialTheme.typography.labelSmall.copy(color = AmberGlow, fontSize = 10.sp)
                 )
                 Text(
-                    text = "${uiState.clockLabel} · ${if (uiState.progress.nightMood) "ANOCHECER" else "ATARDECER"}",
+                    text = uiState.clockLabel,
                     style = MaterialTheme.typography.labelSmall.copy(color = ParchmentText, fontSize = 9.sp)
                 )
             }
@@ -186,7 +200,7 @@ fun InGameHudAndDialogue(
                 onClick = onPauseClick,
                 shape = RoundedCornerShape(4.dp),
                 color = SlatePanel,
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, SlateBorder),
+                border = BorderStroke(1.5.dp, SlateBorder),
                 modifier = Modifier
                     .size(48.dp)
                     .testTag("pause_button")
@@ -203,7 +217,7 @@ fun InGameHudAndDialogue(
             }
         }
 
-        // Toast feedback pill (top center)
+        // Toast pill
         AnimatedVisibility(
             visible = uiState.statusToast != null,
             enter = fadeIn(),
@@ -225,10 +239,11 @@ fun InGameHudAndDialogue(
             }
         }
 
-        // Mandatory Ambient Sound Subtitles (GDD Section 5)
+        // Ambient sound cue subtitle strip
         val showAmbient = uiState.settings.ambientSubtitlesEnabled &&
             !uiState.ambientSubtitle.isNullOrBlank() &&
-            uiState.activeDialogue == null
+            uiState.activeDialogue == null &&
+            uiState.activeChoice == null
         AnimatedVisibility(
             visible = showAmbient,
             enter = fadeIn(),
@@ -253,17 +268,88 @@ fun InGameHudAndDialogue(
             }
         }
 
-        // RPG Maker / To the Moon Style Dialogue Box
+        // Interactive Choice Overlay (SMS reply, 3 diner food options, 10/20/30% tip)
+        val choice = uiState.activeChoice
+        if (choice != null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x88080D14))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 420.dp)
+                        .background(SlatePanelSolid, RoundedCornerShape(4.dp))
+                        .border(2.dp, AmberGlow, RoundedCornerShape(4.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = choice.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = AmberBright,
+                            fontSize = 14.sp
+                        )
+                    )
+                    choice.options.forEach { opt ->
+                        Surface(
+                            onClick = { onChoiceSelected(opt.id) },
+                            shape = RoundedCornerShape(3.dp),
+                            color = Color(0xFF1A2533),
+                            border = BorderStroke(1.5.dp, SlateBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("choice_${opt.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = opt.label,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        color = ParchmentText,
+                                        fontSize = 20.sp
+                                    )
+                                )
+                                if (opt.subtitle != null) {
+                                    Text(
+                                        text = opt.subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = AmberGlow,
+                                            fontSize = 9.sp
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // RPG Maker Dialogue Box (also styled nicely for SMS Phone Messages!)
         val dialogue = uiState.activeDialogue
         if (dialogue != null) {
             val shownText = dialogue.text.take(uiState.dialogueCharsShown)
             val portraitBmp = remember(dialogue.speaker, dialogue.mood) {
                 PixelPortraits.getPortrait(dialogue.speaker, dialogue.mood)?.asImageBitmap()
             }
-            val speakerAccent = when (dialogue.speaker) {
-                Speaker.CONNOR -> RadioCyan
-                Speaker.JACK -> AmberGlow
-                Speaker.NARRATOR -> MutedSlateText
+            val speakerAccent = when {
+                dialogue.isPhoneMessage -> Color(0xFF6BE09E)
+                dialogue.speaker == Speaker.CONNOR -> RadioCyan
+                dialogue.speaker == Speaker.MOM -> Color(0xFFE09AB2)
+                dialogue.speaker == Speaker.WAITRESS -> AmberBright
+                dialogue.speaker == Speaker.CHIEF -> Color(0xFFE88D5A)
+                dialogue.speaker == Speaker.JACK -> AmberGlow
+                else -> MutedSlateText
             }
 
             Box(
@@ -272,13 +358,11 @@ fun InGameHudAndDialogue(
                     .fillMaxWidth()
                     .widthIn(max = 680.dp)
                     .padding(bottom = 4.dp)
-                    .background(Color(0xF0101721), RoundedCornerShape(4.dp))
-                    .border(2.dp, SlateBorder, RoundedCornerShape(4.dp))
-                    .border(
-                        width = 1.dp,
-                        color = speakerAccent.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(4.dp)
+                    .background(
+                        if (dialogue.isPhoneMessage) Color(0xF2101F1C) else Color(0xF0101721),
+                        RoundedCornerShape(4.dp)
                     )
+                    .border(2.dp, if (dialogue.isPhoneMessage) speakerAccent else SlateBorder, RoundedCornerShape(4.dp))
                     .clickable(onClick = onAdvanceDialogue)
                     .padding(10.dp)
                     .testTag("dialogue_box")
@@ -292,7 +376,7 @@ fun InGameHudAndDialogue(
                             modifier = Modifier
                                 .size(66.dp)
                                 .background(Color(0xFF0A0F16), RoundedCornerShape(2.dp))
-                                .border(2.dp, speakerAccent.copy(alpha = 0.8f), RoundedCornerShape(2.dp))
+                                .border(2.dp, speakerAccent.copy(alpha = 0.85f), RoundedCornerShape(2.dp))
                                 .padding(2.dp)
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -317,13 +401,26 @@ fun InGameHudAndDialogue(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = dialogue.speakerName,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    color = speakerAccent,
-                                    fontSize = 13.sp
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                if (dialogue.isPhoneMessage) {
+                                    Icon(
+                                        imageVector = Icons.Filled.PhoneAndroid,
+                                        contentDescription = null,
+                                        tint = speakerAccent,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Text(
+                                    text = dialogue.speakerName,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        color = speakerAccent,
+                                        fontSize = 13.sp
+                                    )
                                 )
-                            )
+                            }
                             if (uiState.settings.ambientSubtitlesEnabled && dialogue.soundCue != null) {
                                 Text(
                                     text = dialogue.soundCue,
@@ -359,6 +456,38 @@ fun InGameHudAndDialogue(
                 }
             }
         }
+    }
+}
+
+private fun currentObjectiveHint(s: GameUiState): String {
+    val pr = s.prologue
+    return when (s.scene) {
+        SceneId.PROLOGUE_DRIVE_DAY -> "CONDUCE Y RESPONDE A TU FAMILIA"
+        SceneId.PROLOGUE_DINER -> when {
+            !pr.foodEaten -> "SIÉNTATE Y PIDE COMIDA"
+            pr.tipPercent == null -> "ELIGE LA PROPINA"
+            !pr.peed -> "ENTRA AL BAÑO"
+            !pr.handsWashed -> "LÁVATE LAS MANOS"
+            else -> "SAL A LA CAMPER"
+        }
+        SceneId.PROLOGUE_BATHROOM -> when {
+            !pr.peed -> "USA EL BAÑO"
+            !pr.handsWashed -> "LÁVATE LAS MANOS"
+            else -> "VUELVE A LA CAFETERÍA"
+        }
+        SceneId.PROLOGUE_DRIVE_NIGHT -> "CAMINO A IRONBARK"
+        SceneId.PROLOGUE_RANGER_OUTSIDE -> if (!pr.hasFlashlight) {
+            "ENTRA A LA OFICINA DEL JEFE"
+        } else {
+            "SIGUE EL CAMINO DE TIERRA →"
+        }
+        SceneId.PROLOGUE_RANGER_OFFICE -> if (!pr.talkedToChief) {
+            "BUSCA AL GUARDABOSQUES"
+        } else {
+            "SAL HACIA EL SENDERO"
+        }
+        SceneId.PROLOGUE_TOWER_BASE -> "SUBE LAS ESCALERAS"
+        SceneId.TOWER_CABIN -> "RUTINA TORRE 11"
     }
 }
 

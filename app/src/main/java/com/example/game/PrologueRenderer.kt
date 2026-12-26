@@ -1,0 +1,614 @@
+package com.example.game
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Hand-crafted 480x270 pixel-art renderer for all Ironbark 2D prologue scenes:
+ * Day/Night Highway Camper Drive, Roadside Diner, Restroom, Ranger Station Exterior,
+ * Ranger Chief Office (with jumpscare NPC), and Tower 11 Base & Stairs.
+ */
+class PrologueRenderer(private val core: PixelRenderer) {
+    private val buf: PixelBuffer get() = core.buffer
+
+    fun renderScene(timeSec: Float, frameTick: Int, state: GameUiState) {
+        when (state.scene) {
+            SceneId.PROLOGUE_DRIVE_DAY -> renderDriveScene(timeSec, state, isNight = false)
+            SceneId.PROLOGUE_DRIVE_NIGHT -> renderDriveScene(timeSec, state, isNight = true)
+            SceneId.PROLOGUE_DINER -> renderDiner(timeSec, state)
+            SceneId.PROLOGUE_BATHROOM -> renderBathroom(timeSec, state)
+            SceneId.PROLOGUE_RANGER_OUTSIDE -> renderRangerOutside(timeSec, state)
+            SceneId.PROLOGUE_RANGER_OFFICE -> renderRangerOffice(timeSec, state)
+            SceneId.PROLOGUE_TOWER_BASE -> renderTowerBase(timeSec, state)
+            SceneId.TOWER_CABIN -> core.renderCabinFrame(timeSec, frameTick, state)
+        }
+
+        // Apply jumpscare white/amber flash + screen fade
+        if (state.scene != SceneId.TOWER_CABIN) {
+            if (state.scareFlashAlpha > 0.01f) {
+                buf.blendRect(0, 0, buf.width, buf.height, 0xFFFFE6C8.toInt(), (state.scareFlashAlpha * 210f).toInt())
+            }
+            if (state.sceneFadeAlpha > 0.01f) {
+                buf.blendRect(0, 0, buf.width, buf.height, 0xFF070A0F.toInt(), (state.sceneFadeAlpha * 255f).toInt())
+            }
+            if (state.settings.vhsFilterEnabled) {
+                buf.applyVhsOverlay(frameTick)
+            }
+            buf.flush()
+        }
+    }
+
+    private fun renderDriveScene(timeSec: Float, state: GameUiState, isNight: Boolean) {
+        val w = buf.width
+        val h = buf.height
+        val scroll = state.driveScroll.toInt()
+
+        // Forest floor sides
+        val grass = if (isNight) 0xFF101C18.toInt() else 0xFF3E5E35.toInt()
+        val grassAlt = if (isNight) 0xFF0C1613.toInt() else 0xFF476B3C.toInt()
+        buf.clear(grass)
+        for (y in 0 until h step 16) {
+            val py = (y + (scroll % 16) + 16) % (h + 16) - 16
+            buf.fillRect(0, py, w, 6, grassAlt)
+        }
+
+        // Dirt gravel shoulders
+        val roadLeft = 148
+        val roadRight = 332
+        val roadW = roadRight - roadLeft
+        val gravel = if (isNight) 0xFF232629.toInt() else 0xFF9C8462.toInt()
+        buf.fillRect(roadLeft - 14, 0, 14, h, gravel)
+        buf.fillRect(roadRight, 0, 14, h, gravel)
+
+        // Asphalt highway
+        val asphalt = if (isNight) 0xFF1D222B.toInt() else 0xFF3B4048.toInt()
+        val asphaltWear = if (isNight) 0xFF242A34.toInt() else 0xFF464C56.toInt()
+        buf.fillRect(roadLeft, 0, roadW, h, asphalt)
+        buf.fillRect(roadLeft + 26, 0, 38, h, asphaltWear)
+        buf.fillRect(roadRight - 64, 0, 38, h, asphaltWear)
+
+        // Solid outer road lines
+        val edgeLine = if (isNight) 0xFF6B7785.toInt() else 0xFFD9D5C5.toInt()
+        buf.fillRect(roadLeft + 5, 0, 3, h, edgeLine)
+        buf.fillRect(roadRight - 8, 0, 3, h, edgeLine)
+
+        // Dashed center yellow lane divider scrolling downward
+        val dashCol = if (isNight) 0xFFB08A38.toInt() else 0xFFE6B645.toInt()
+        val dashStep = 36
+        val offset = (scroll % dashStep)
+        for (y in -dashStep until h + dashStep step dashStep) {
+            buf.fillRect(w / 2 - 2, y + offset, 4, 20, dashCol)
+        }
+
+        // Scrolling pine trees flanking both sides of the highway
+        val treeCount = 12
+        val pineA = if (isNight) 0xFF0A1412.toInt() else 0xFF214023.toInt()
+        val pineB = if (isNight) 0xFF0F1B17.toInt() else 0xFF2E522C.toInt()
+        val autumnCol = if (isNight) 0xFF191614.toInt() else 0xFF8C4E28.toInt()
+        for (i in 0 until treeCount) {
+            val ty = ((i * 52 + scroll) % (h + 90)) - 30
+            val lx = 26 + ((i * 37) % 86)
+            val rx = 368 + ((i * 29) % 86)
+            val cLeft = if (i % 5 == 0) autumnCol else if (i % 2 == 0) pineA else pineB
+            val cRight = if (i % 4 == 0) autumnCol else if (i % 2 == 1) pineA else pineB
+            core.drawPineSilhouettePublic(lx, ty, 38 + (i % 3) * 8, cLeft)
+            core.drawPineSilhouettePublic(rx, ty + 14, 38 + ((i + 1) % 3) * 8, cRight)
+        }
+
+        // Headlight beams projected onto highway at night
+        val cx = (240f + state.driveLaneOffset).roundToInt()
+        val vib = if (sin(timeSec * 28f) > 0.2f) 1 else 0
+        val cy = 152 + vib
+
+        if (isNight) {
+            buf.addFlashlightCone(cx - 12f, cy - 26f, (-PI / 2.0).toFloat(), 140f, 0.36f, 0.92f)
+            buf.addFlashlightCone(cx + 12f, cy - 26f, (-PI / 2.0).toFloat(), 140f, 0.36f, 0.92f)
+        }
+
+        // Draw Jack's vintage top-down camper van!
+        drawCamperTopDown(cx, cy, isNight)
+
+        if (isNight) {
+            buf.applyTintMultiply(0.76f, 0.80f, 0.96f)
+            // Keep headlights & taillights punchy
+            buf.addGlowCircle(cx - 12, cy - 30, 22, 180, 165, 110, 0.45f)
+            buf.addGlowCircle(cx + 12, cy - 30, 22, 180, 165, 110, 0.45f)
+            buf.addGlowCircle(cx - 12, cy + 32, 14, 190, 45, 35, 0.65f)
+            buf.addGlowCircle(cx + 12, cy + 32, 14, 190, 45, 35, 0.65f)
+            core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
+        } else {
+            // Subtle warm afternoon sunlight streaks across forest
+            buf.blendRect(0, 0, w, h, 0xFFFFDDA6.toInt(), 18)
+        }
+    }
+
+    private fun drawCamperTopDown(cx: Int, cy: Int, isNight: Boolean) {
+        // Drop shadow
+        buf.blendRect(cx - 18, cy - 26, 40, 62, 0xFF0A0D12.toInt(), 120)
+        // Wheels sticking slightly out
+        buf.fillRect(cx - 19, cy - 18, 3, 10, 0xFF14161A.toInt())
+        buf.fillRect(cx + 16, cy - 18, 3, 10, 0xFF14161A.toInt())
+        buf.fillRect(cx - 19, cy + 12, 3, 10, 0xFF14161A.toInt())
+        buf.fillRect(cx + 16, cy + 12, 3, 10, 0xFF14161A.toInt())
+
+        // Main camper body (cream top + olive forest stripe)
+        buf.fillRect(cx - 16, cy - 28, 32, 58, 0xFFE5DAC2.toInt())
+        buf.rectBorder(cx - 16, cy - 28, 32, 58, 0xFF2B2822.toInt())
+        // Side olive trim stripe
+        buf.fillRect(cx - 15, cy - 8, 3, 36, 0xFF536E48.toInt())
+        buf.fillRect(cx + 12, cy - 8, 3, 36, 0xFF536E48.toInt())
+        // Hood & dark windshield
+        buf.fillRect(cx - 14, cy - 26, 28, 10, 0xFFC7BFA8.toInt())
+        buf.fillRect(cx - 13, cy - 16, 26, 7, 0xFF283D4A.toInt())
+        buf.fillRect(cx - 11, cy - 15, 8, 2, 0xFF7CA4BD.toInt()) // windshield glint
+        // Roof AC unit & skylight hatch
+        buf.fillRect(cx - 9, cy - 4, 18, 14, 0xFFF2ECE0.toInt())
+        buf.rectBorder(cx - 9, cy - 4, 18, 14, 0xFF8C8575.toInt())
+        buf.fillRect(cx - 6, cy + 14, 12, 8, 0xFF536E48.toInt())
+        // Spare tire mounted on back
+        buf.fillRect(cx - 5, cy + 29, 10, 3, 0xFF1E2024.toInt())
+        // Headlights & taillights
+        val hl = if (isNight) 0xFFFFF0A6.toInt() else 0xFFE5DEC8.toInt()
+        buf.fillRect(cx - 13, cy - 29, 5, 2, hl)
+        buf.fillRect(cx + 8, cy - 29, 5, 2, hl)
+        buf.fillRect(cx - 13, cy + 28, 5, 2, 0xFFD93E30.toInt())
+        buf.fillRect(cx + 8, cy + 28, 5, 2, 0xFFD93E30.toInt())
+    }
+
+    private fun renderDiner(timeSec: Float, state: GameUiState) {
+        buf.clear(0xFF1B191C.toInt())
+
+        // Exterior sunny parking strip glimpsed through top/bottom windows
+        buf.fillRect(68, 42, 344, 24, 0xFF536E48.toInt())
+        buf.fillRect(68, 214, 344, 36, 0xFF474C54.toInt())
+
+        // Retro checkerboard floor (16x16 tiles)
+        val f = PrologueMaps.DINER_FLOOR
+        val fx = f.x.toInt()
+        val fy = f.y.toInt()
+        val fw = f.w.toInt()
+        val fh = f.h.toInt()
+        for (ty in 0 until fh step 12) {
+            for (tx in 0 until fw step 12) {
+                val isLight = ((tx / 12) + (ty / 12)) % 2 == 0
+                buf.fillRect(
+                    fx + tx,
+                    fy + ty,
+                    minOf(12, fw - tx),
+                    minOf(12, fh - ty),
+                    if (isLight) 0xFFE2D8C4.toInt() else 0xFF3E444A.toInt()
+                )
+            }
+        }
+
+        // Walls (warm cream upper + turquoise diner wainscot)
+        buf.fillRect(fx - 6, fy - 22, fw + 12, 22, 0xFF543C2E.toInt())
+        buf.fillRect(fx, fy - 18, fw, 14, 0xFFEADBC0.toInt())
+        buf.fillRect(fx, fy - 5, fw, 5, 0xFF3E7A78.toInt())
+        buf.rectBorder(fx - 6, fy - 22, fw + 12, fh + 28, 0xFF241B16.toInt())
+
+        // Diner neon sign band
+        buf.fillRect(156, fy - 16, 84, 10, 0xFF2B1C1A.toInt())
+        buf.fillRect(160, fy - 13, 76, 4, 0xFFFF8C4A.toInt())
+
+        // BAÑO door (upper right corner)
+        buf.fillRect(310, fy - 17, 32, 19, 0xFF475C6B.toInt())
+        buf.rectBorder(310, fy - 17, 32, 19, 0xFF1E2930.toInt())
+        buf.fillRect(316, fy - 13, 20, 6, 0xFFE8EEF2.toInt()) // sign plate
+        buf.fillRect(334, fy - 7, 3, 2, 0xFFE6BA55.toInt()) // knob
+
+        // Front exit door (bottom center)
+        buf.fillRect(222, fy + fh - 3, 44, 10, 0xFF6B8A9E.toInt())
+        buf.rectBorder(222, fy + fh - 3, 44, 10, 0xFF243038.toInt())
+
+        // Service counter & waitress NPC behind it
+        val c = PrologueMaps.DINER_COUNTER
+        drawDinerWaitress(192, c.y.toInt() - 2, timeSec)
+        buf.fillRect(c.x.toInt(), c.y.toInt(), c.w.toInt(), c.h.toInt(), 0xFF9E3F35.toInt())
+        buf.fillRect(c.x.toInt(), c.y.toInt(), c.w.toInt(), 10, 0xFFECE4D2.toInt())
+        buf.rectBorder(c.x.toInt(), c.y.toInt(), c.w.toInt(), c.h.toInt(), 0xFF3E1C18.toInt())
+        // Coffee pot & pie dome on counter
+        buf.fillRect(114, c.y.toInt() - 2, 12, 10, 0xFF2C2F36.toInt())
+        buf.fillRect(256, c.y.toInt() - 1, 14, 9, 0xFFC5DBE8.toInt())
+        // Round red bar stools
+        for (sx in 110..274 step 32) {
+            buf.fillRect(sx, c.bottom.toInt() + 2, 10, 8, 0xFFC4493D.toInt())
+            buf.rectBorder(sx, c.bottom.toInt() + 2, 10, 8, 0xFF3E1915.toInt())
+        }
+
+        // Red vinyl booths
+        drawBooth(PrologueMaps.DINER_BOOTH_LEFT, hasFood = false)
+        drawBooth(PrologueMaps.DINER_BOOTH_RIGHT, hasFood = state.prologue.foodOrdered != null && !state.prologue.foodEaten)
+        drawBooth(PrologueMaps.DINER_BOOTH_BOTTOM, hasFood = false)
+
+        // Jukebox & plant
+        val jb = PrologueMaps.DINER_JUKEBOX
+        buf.fillRect(jb.x.toInt(), jb.y.toInt(), jb.w.toInt(), jb.h.toInt(), 0xFF6B3E28.toInt())
+        val glow = if (sin(timeSec * 5f) > 0) 0xFFFFB242.toInt() else 0xFF68E8C8.toInt()
+        buf.fillRect(jb.x.toInt() + 4, jb.y.toInt() + 4, 20, 8, glow)
+        val pl = PrologueMaps.DINER_PLANT
+        buf.fillRect(pl.x.toInt() + 4, pl.y.toInt() + 10, 14, 12, 0xFF8C4E32.toInt())
+        buf.fillRect(pl.x.toInt(), pl.y.toInt(), 22, 12, 0xFF47753E.toInt())
+
+        // Player sprite (shifts cleanly onto seat when sitting!)
+        val px = if (state.sittingAtBooth) 210 else state.playerX.roundToInt()
+        val py = if (state.sittingAtBooth) 150 else state.playerY.roundToInt()
+        core.drawJackSpritePublic(
+            x = px,
+            y = py,
+            facing = if (state.sittingAtBooth) Direction.UP else state.facing,
+            isMoving = if (state.sittingAtBooth) false else state.isMoving,
+            isStealth = state.isStealth,
+            flashlightOn = false,
+            timeSec = timeSec
+        )
+
+        drawOverlaysForScene(timeSec, state)
+
+        // Warm sunny diner atmosphere
+        buf.addGlowCircle(210, 140, 165, 110, 80, 42, 0.25f)
+        buf.blendRect(fx, fy, fw, 42, 0xFFFFE5AE.toInt(), 22)
+    }
+
+    private fun drawBooth(r: PixelRect, hasFood: Boolean) {
+        val x = r.x.toInt()
+        val y = r.y.toInt()
+        val w = r.w.toInt()
+        val h = r.h.toInt()
+        // Vinyl bench backs
+        buf.fillRect(x, y, w, 10, 0xFF8F342D.toInt())
+        buf.fillRect(x, y + h - 10, w, 10, 0xFF8F342D.toInt())
+        // Formica table top
+        buf.fillRect(x + 4, y + 11, w - 8, h - 22, 0xFFEAE2D0.toInt())
+        buf.rectBorder(x + 4, y + 11, w - 8, h - 22, 0xFF6B655B.toInt())
+        if (hasFood) {
+            // Plate + meal + mug!
+            buf.fillRect(x + 18, y + 14, 14, 10, 0xFFFFFFFF.toInt())
+            buf.fillRect(x + 21, y + 16, 8, 6, 0xFFB86E35.toInt())
+            buf.fillRect(x + 36, y + 16, 6, 6, 0xFFE5DAC4.toInt())
+        }
+    }
+
+    private fun drawDinerWaitress(x: Int, y: Int, timeSec: Float) {
+        val bob = if (sin(timeSec * 2.5f) > 0.5f) -1 else 0
+        buf.fillRect(x - 5, y - 16 + bob, 10, 10, 0xFF3E7A78.toInt()) // teal dress
+        buf.fillRect(x - 3, y - 15 + bob, 6, 8, 0xFFF0E6D2.toInt())  // apron
+        buf.fillRect(x - 4, y - 24 + bob, 8, 8, 0xFFEBC19C.toInt())  // head
+        buf.fillRect(x - 5, y - 26 + bob, 10, 4, 0xFF7E442B.toInt()) // hair
+        buf.fillRect(x - 2, y - 21 + bob, 1, 2, 0xFF1A1412.toInt())
+        buf.fillRect(x + 1, y - 21 + bob, 1, 2, 0xFF1A1412.toInt())
+    }
+
+    private fun renderBathroom(timeSec: Float, state: GameUiState) {
+        buf.clear(0xFF12181E.toInt())
+        val f = PrologueMaps.BATH_FLOOR
+        val fx = f.x.toInt()
+        val fy = f.y.toInt()
+        val fw = f.w.toInt()
+        val fh = f.h.toInt()
+
+        // Cool white/sage ceramic tile floor
+        for (ty in 0 until fh step 12) {
+            for (tx in 0 until fw step 12) {
+                val alt = ((tx / 12) + (ty / 12)) % 2 == 0
+                buf.fillRect(
+                    fx + tx,
+                    fy + ty,
+                    minOf(12, fw - tx),
+                    minOf(12, fh - ty),
+                    if (alt) 0xFFC5D0CC.toInt() else 0xFF8FA19B.toInt()
+                )
+            }
+        }
+        buf.fillRect(fx - 4, fy - 20, fw + 8, 20, 0xFF6B7F7A.toInt())
+        buf.rectBorder(fx - 4, fy - 20, fw + 8, fh + 24, 0xFF283330.toInt())
+
+        // Stall divider + toilet
+        val st = PrologueMaps.BATH_STALL
+        buf.fillRect(st.x.toInt(), st.y.toInt(), st.w.toInt(), st.h.toInt(), 0xFF70828A.toInt())
+        buf.rectBorder(st.x.toInt(), st.y.toInt(), st.w.toInt(), st.h.toInt(), 0xFF364247.toInt())
+        buf.fillRect(st.x.toInt() + 14, st.y.toInt() + 8, 22, 18, 0xFFEAF0EE.toInt())
+        buf.fillRect(st.x.toInt() + 18, st.y.toInt() + 26, 14, 10, 0xFFD9E3E0.toInt())
+
+        // Urinal
+        val u = PrologueMaps.BATH_URINAL
+        buf.fillRect(u.x.toInt() + 6, u.y.toInt(), 20, 18, 0xFFEAF0EE.toInt())
+        buf.rectBorder(u.x.toInt() + 6, u.y.toInt(), 20, 18, 0xFF6E7D78.toInt())
+
+        // Sink & Mirror on right wall
+        val sk = PrologueMaps.BATH_SINK
+        buf.fillRect(sk.x.toInt() + 4, sk.y.toInt(), 28, 42, 0xFFEAF0EE.toInt())
+        buf.rectBorder(sk.x.toInt() + 4, sk.y.toInt(), 28, 42, 0xFF5D6E69.toInt())
+        buf.fillRect(sk.x.toInt() + 10, sk.y.toInt() + 10, 14, 18, 0xFF6EA0AD.toInt()) // water basin
+        buf.fillRect(sk.x.toInt() + 26, sk.y.toInt() + 6, 4, 30, 0xFFAAD2E0.toInt()) // mirror strip
+
+        // Exit door bottom center
+        buf.fillRect(220, fy + fh - 3, 40, 8, 0xFF543C2E.toInt())
+
+        core.drawJackSpritePublic(
+            x = state.playerX.roundToInt(),
+            y = state.playerY.roundToInt(),
+            facing = state.facing,
+            isMoving = state.isMoving,
+            isStealth = state.isStealth,
+            flashlightOn = false,
+            timeSec = timeSec
+        )
+
+        drawOverlaysForScene(timeSec, state)
+
+        // Subtle flickering fluorescent bathroom light
+        val flicker = if (sin(timeSec * 19f) > 0.92f) 0.6f else 1.0f
+        buf.applyTintMultiply(0.86f * flicker, 0.94f * flicker, 0.95f * flicker)
+    }
+
+    private fun renderRangerOutside(timeSec: Float, state: GameUiState) {
+        buf.clear(0xFF0C1513.toInt())
+        val w = buf.width
+        val h = buf.height
+
+        // Gravel road + winding dirt path east to Torre 11
+        buf.fillRect(0, 134, w, 46, 0xFF3E3529.toInt())
+        buf.fillRect(0, 142, w, 30, 0xFF4F4232.toInt())
+        // Stone steps leading up to Ranger Office door
+        buf.fillRect(198, 118, 28, 22, 0xFF5E5A52.toInt())
+
+        // Pine forest framing top and bottom
+        for (i in 0..14) {
+            core.drawPineSilhouettePublic(i * 34 + 6, 54, 40 + (i % 3) * 8, 0xFF091210.toInt())
+            core.drawPineSilhouettePublic(i * 34 + 14, h + 6, 48 + ((i + 1) % 3) * 10, 0xFF070E0D.toInt())
+        }
+
+        // Park wooden entrance sign & gate
+        buf.fillRect(36, 102, 46, 22, 0xFF3B281B.toInt())
+        buf.fillRect(88, 106, 36, 18, 0xFF5C3E28.toInt())
+        buf.rectBorder(88, 106, 36, 18, 0xFF281A10.toInt())
+        buf.fillRect(92, 110, 28, 6, 0xFFE5DAC2.toInt()) // "IRONBARK" plaque
+
+        // Ranger Main Office Building
+        val b = PrologueMaps.RANGER_BUILDING
+        val bx = b.x.toInt()
+        val by = b.y.toInt()
+        buf.fillRect(bx, by, b.w.toInt(), b.h.toInt(), 0xFF4A3120.toInt())
+        buf.fillRect(bx - 6, by - 4, b.w.toInt() + 12, 26, 0xFF241B16.toInt()) // roof
+        buf.rectBorder(bx, by, b.w.toInt(), b.h.toInt(), 0xFF1F140D.toInt())
+        // Glowing warm office windows
+        buf.fillRect(bx + 18, by + 34, 34, 20, 0xFFE8A44A.toInt())
+        buf.fillRect(bx + 112, by + 34, 34, 20, 0xFFE8A44A.toInt())
+        // Office door
+        buf.fillRect(bx + 68, by + 36, 28, 42, 0xFF2B1C12.toInt())
+        buf.fillRect(bx + 88, by + 56, 4, 3, 0xFFD9AE55.toInt())
+
+        // Parked camper van (facing east)
+        drawCamperSideParked(44, 162)
+
+        // Arrow signpost pointing east toward Torre 11 dirt trail
+        buf.fillRect(408, 112, 4, 24, 0xFF4A3220.toInt())
+        buf.fillRect(398, 110, 26, 10, 0xFF7D563B.toInt())
+        buf.fillRect(424, 112, 6, 6, 0xFF7D563B.toInt())
+
+        core.drawJackSpritePublic(
+            x = state.playerX.roundToInt(),
+            y = state.playerY.roundToInt(),
+            facing = state.facing,
+            isMoving = state.isMoving,
+            isStealth = state.isStealth,
+            flashlightOn = state.flashlightOn,
+            timeSec = timeSec
+        )
+
+        drawOverlaysForScene(timeSec, state)
+
+        // Nighttime lighting + warm porch glow + flashlight cone!
+        buf.applyTintMultiply(0.45f, 0.52f, 0.72f)
+        buf.addGlowCircle(bx + 82, by + 68, 72, 205, 132, 54, 0.55f)
+        buf.addGlowCircle(152, 186, 42, 195, 175, 105, 0.40f) // camper idle parking light
+        if (state.flashlightOn) {
+            drawJackFlashlight(state, strength = 0.96f)
+        }
+        core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
+    }
+
+    private fun drawCamperSideParked(x: Int, y: Int) {
+        buf.fillRect(x, y, 102, 44, 0xFFD9CEB6.toInt())
+        buf.rectBorder(x, y, 102, 44, 0xFF28241E.toInt())
+        buf.fillRect(x, y + 22, 102, 8, 0xFF536E48.toInt())
+        buf.fillRect(x + 68, y + 6, 26, 16, 0xFF283E4A.toInt())
+        buf.fillRect(x + 16, y + 38, 16, 10, 0xFF16181C.toInt())
+        buf.fillRect(x + 70, y + 38, 16, 10, 0xFF16181C.toInt())
+        buf.fillRect(x + 98, y + 24, 4, 8, 0xFFFFE594.toInt())
+    }
+
+    private fun renderRangerOffice(timeSec: Float, state: GameUiState) {
+        buf.clear(0xFF0E1318.toInt())
+        val f = PrologueMaps.OFFICE_FLOOR
+        val fx = f.x.toInt()
+        val fy = f.y.toInt()
+        val fw = f.w.toInt()
+        val fh = f.h.toInt()
+
+        // Warm old office floorboards
+        for (y in fy until (fy + fh) step 8) {
+            buf.fillRect(fx, y, fw, 8, if ((y / 8) % 2 == 0) 0xFF6B472E.toInt() else 0xFF5E3E28.toInt())
+            buf.fillRect(fx, y + 7, fw, 1, 0xFF3E2818.toInt())
+        }
+        // Walls
+        buf.fillRect(fx - 4, fy - 22, fw + 8, 22, 0xFF472F1E.toInt())
+        buf.rectBorder(fx - 4, fy - 22, fw + 8, fh + 26, 0xFF1A110A.toInt())
+        // Wall park map & antlers trophy mount
+        buf.fillRect(216, fy - 18, 48, 14, 0xFFDCCEA8.toInt())
+        buf.fillRect(222, fy - 14, 18, 6, 0xFF5E7A52.toInt())
+
+        // Filing cabinet, shelf, crate, desk
+        val cab = PrologueMaps.OFFICE_CABINET_L
+        buf.fillRect(cab.x.toInt(), cab.y.toInt(), cab.w.toInt(), cab.h.toInt(), 0xFF4D5861.toInt())
+        buf.rectBorder(cab.x.toInt(), cab.y.toInt(), cab.w.toInt(), cab.h.toInt(), 0xFF202529.toInt())
+        val sh = PrologueMaps.OFFICE_SHELF_R
+        buf.fillRect(sh.x.toInt(), sh.y.toInt(), sh.w.toInt(), sh.h.toInt(), 0xFF543622.toInt())
+        buf.rectBorder(sh.x.toInt(), sh.y.toInt(), sh.w.toInt(), sh.h.toInt(), 0xFF24160C.toInt())
+        val cr = PrologueMaps.OFFICE_CRATE
+        buf.fillRect(cr.x.toInt(), cr.y.toInt(), cr.w.toInt(), cr.h.toInt(), 0xFF6B4C30.toInt())
+        buf.rectBorder(cr.x.toInt(), cr.y.toInt(), cr.w.toInt(), cr.h.toInt(), 0xFF2E1E10.toInt())
+
+        val d = PrologueMaps.OFFICE_DESK
+        buf.fillRect(d.x.toInt(), d.y.toInt(), d.w.toInt(), d.h.toInt(), 0xFF5C3A23.toInt())
+        buf.rectBorder(d.x.toInt(), d.y.toInt(), d.w.toInt(), d.h.toInt(), 0xFF24160C.toInt())
+        // Desk lamp + flashlight waiting on desk!
+        buf.fillRect(d.x.toInt() + 10, d.y.toInt() + 4, 10, 8, 0xFF3E6B47.toInt())
+        if (!state.prologue.hasFlashlight) {
+            buf.fillRect(d.x.toInt() + 68, d.y.toInt() + 8, 12, 4, 0xFFE6BA53.toInt())
+        }
+
+        // South exit door
+        buf.fillRect(222, fy + fh - 3, 36, 9, 0xFF3B2416.toInt())
+
+        // Chief Ranger sprite (hidden before jumpscare trigger!)
+        if (state.chiefVisible) {
+            drawChiefSprite(state.chiefX.roundToInt(), state.chiefY.roundToInt(), timeSec)
+        }
+
+        core.drawJackSpritePublic(
+            x = state.playerX.roundToInt(),
+            y = state.playerY.roundToInt(),
+            facing = state.facing,
+            isMoving = state.isMoving,
+            isStealth = state.isStealth,
+            flashlightOn = state.flashlightOn,
+            timeSec = timeSec
+        )
+
+        drawOverlaysForScene(timeSec, state)
+
+        // Moody dim wood office lighting
+        buf.applyTintMultiply(0.68f, 0.65f, 0.62f)
+        buf.addGlowCircle(206, 96, 96, 175, 118, 48, 0.45f)
+        if (state.flashlightOn) {
+            drawJackFlashlight(state, strength = 0.72f)
+        }
+    }
+
+    private fun drawChiefSprite(x: Int, y: Int, timeSec: Float) {
+        buf.blendRect(x - 7, y - 2, 14, 5, 0xFF0E0906.toInt(), 120)
+        val bob = if (sin(timeSec * 3.0f) > 0.6f) -1 else 0
+        val topY = y - 26 + bob
+        // Boots & trousers
+        buf.fillRect(x - 4, y - 8, 3, 8, 0xFF2B241E.toInt())
+        buf.fillRect(x + 1, y - 8, 3, 8, 0xFF2B241E.toInt())
+        // Chief coat + badge
+        buf.fillRect(x - 6, topY + 11, 12, 11, 0xFF4A3D2E.toInt())
+        buf.fillRect(x + 2, topY + 14, 2, 2, 0xFFE8BC58.toInt())
+        // Head + gray mustache
+        buf.fillRect(x - 5, topY + 4, 10, 8, 0xFFCC9C79.toInt())
+        buf.fillRect(x - 4, topY + 9, 8, 2, 0xFFB8B3AA.toInt())
+        buf.fillRect(x - 3, topY + 7, 2, 2, 0xFF14161A.toInt())
+        buf.fillRect(x + 1, topY + 7, 2, 2, 0xFF14161A.toInt())
+        // Wide-brimmed Smokey hat
+        buf.fillRect(x - 8, topY + 3, 16, 2, 0xFF4F3E2A.toInt())
+        buf.fillRect(x - 5, topY - 2, 10, 5, 0xFF6B5338.toInt())
+    }
+
+    private fun renderTowerBase(timeSec: Float, state: GameUiState) {
+        buf.clear(0xFF080E12.toInt())
+        val w = buf.width
+        val h = buf.height
+
+        // Winding dirt road from west entering Tower 11 clearing
+        buf.fillRect(0, 146, 360, 44, 0xFF3E3428.toInt())
+        buf.fillRect(0, 152, 340, 32, 0xFF4D4031.toInt())
+
+        // Dense tall pine forest surrounding clearing
+        for (i in 0..14) {
+            core.drawPineSilhouettePublic(i * 34 + 4, 52, 46 + (i % 3) * 10, 0xFF060C0E.toInt())
+            core.drawPineSilhouettePublic(i * 36 + 10, h + 10, 50 + ((i + 1) % 3) * 10, 0xFF050A0C.toInt())
+        }
+
+        // Wooden signpost "TORRE 11"
+        buf.fillRect(202, 118, 4, 24, 0xFF47301E.toInt())
+        buf.fillRect(190, 114, 28, 10, 0xFF704D32.toInt())
+        buf.rectBorder(190, 114, 28, 10, 0xFF281A0E.toInt())
+
+        // Towering Base of Torre 11 (massive wooden legs + staircase going UP!)
+        val t = PrologueMaps.BASE_TOWER_FOOTPRINT
+        val tx = t.x.toInt()
+        val ty = t.y.toInt()
+        // Shadow footprint
+        buf.blendRect(tx + 4, ty + 20, 112, 74, 0xFF04060A.toInt(), 150)
+        // Four corner timber legs
+        buf.fillRect(tx + 10, ty - 40, 10, 126, 0xFF2B1C14.toInt())
+        buf.fillRect(tx + 96, ty - 40, 10, 126, 0xFF2B1C14.toInt())
+        // Horizontal beams & X-braces
+        buf.fillRect(tx + 10, ty + 20, 96, 6, 0xFF3E291C.toInt())
+        buf.fillRect(tx + 10, ty + 58, 96, 6, 0xFF3E291C.toInt())
+        buf.blendLine(tx + 16, ty + 24, tx + 96, ty + 58, 0xFF3A2518.toInt(), 255)
+        buf.blendLine(tx + 96, ty + 24, tx + 16, ty + 58, 0xFF3A2518.toInt(), 255)
+
+        // Glowing warm cabin window high above
+        buf.fillRect(tx + 28, ty - 56, 60, 20, 0xFFE6A245.toInt())
+        buf.addGlowCircle(tx + 58, ty - 42, 70, 200, 130, 50, 0.35f)
+
+        // Wooden zig-zag stairs leading UP into the darkness
+        for (s in 0..8) {
+            val sx = tx + 24 + s * 6
+            val sy = ty + 84 - s * 8
+            buf.fillRect(sx, sy, 26, 5, 0xFF704C31.toInt())
+            buf.rectBorder(sx, sy, 26, 5, 0xFF2B1B0F.toInt())
+        }
+
+        core.drawJackSpritePublic(
+            x = state.playerX.roundToInt(),
+            y = state.playerY.roundToInt(),
+            facing = state.facing,
+            isMoving = state.isMoving,
+            isStealth = state.isStealth,
+            flashlightOn = state.flashlightOn,
+            timeSec = timeSec
+        )
+
+        drawOverlaysForScene(timeSec, state)
+
+        // Deep creepy forest night + Jack's flashlight cone cutting through!
+        buf.applyTintMultiply(0.32f, 0.40f, 0.60f)
+        buf.addGlowCircle(tx + 58, ty + 82, 48, 175, 118, 52, 0.38f) // gentle hint at stairs
+        if (state.flashlightOn) {
+            drawJackFlashlight(state, strength = 1.0f)
+        }
+        core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
+    }
+
+    private fun drawJackFlashlight(state: GameUiState, strength: Float) {
+        val dirAngle = when (state.facing) {
+            Direction.RIGHT -> 0f
+            Direction.DOWN -> (PI / 2.0).toFloat()
+            Direction.LEFT -> PI.toFloat()
+            Direction.UP -> (-PI / 2.0).toFloat()
+        }
+        buf.addFlashlightCone(
+            ox = state.playerX,
+            oy = state.playerY - 12f,
+            dirAngle = dirAngle,
+            range = 148f,
+            halfSpreadRad = 0.46f,
+            strength = strength
+        )
+    }
+
+    private fun drawOverlaysForScene(timeSec: Float, state: GameUiState) {
+        if (state.emotion != Emotion.NONE) {
+            core.drawEmotionBubblePublic(
+                cx = state.playerX.roundToInt(),
+                topY = state.playerY.roundToInt() - (if (state.isStealth) 28 else 32),
+                emotion = state.emotion,
+                timeSec = timeSec
+            )
+        }
+        state.nearbyInteractable?.let { target ->
+            if (state.activeDialogue == null && state.activeChoice == null) {
+                val mx = (target.zone.centerX + target.promptOffsetX).roundToInt()
+                val my = (target.zone.centerY + target.promptOffsetY + sin(timeSec * 5f) * 1.8f).roundToInt()
+                core.drawInteractMarkerPublic(mx, my)
+            }
+        }
+    }
+}

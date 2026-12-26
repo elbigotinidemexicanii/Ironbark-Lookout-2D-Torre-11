@@ -36,12 +36,14 @@ class GameStorage(context: Context) {
             .apply()
     }
 
-    fun hasCheckpoint(): Boolean = prefs.getBoolean("has_checkpoint", false)
+    fun hasCheckpoint(): Boolean = prefs.getBoolean("has_checkpoint_v2", false)
 
     fun saveCheckpoint(cp: SavedCheckpoint) {
         val p = cp.progress
+        val pr = cp.prologue
         prefs.edit()
-            .putBoolean("has_checkpoint", true)
+            .putBoolean("has_checkpoint_v2", true)
+            .putString("cp_scene", cp.scene.name)
             .putFloat("cp_x", cp.playerX)
             .putFloat("cp_y", cp.playerY)
             .putString("cp_facing", cp.facing.name)
@@ -56,12 +58,27 @@ class GameStorage(context: Context) {
             .putBoolean("cp_closet", p.closetChecked)
             .putBoolean("cp_lights", p.lightsOn)
             .putBoolean("cp_night", p.nightMood)
+            .putBoolean("pr_day_done", pr.dayDriveDone)
+            .putString("pr_food", pr.foodOrdered)
+            .putBoolean("pr_eaten", pr.foodEaten)
+            .putInt("pr_tip", pr.tipPercent ?: -1)
+            .putBoolean("pr_needs_bath", pr.needsBathroom)
+            .putBoolean("pr_peed", pr.peed)
+            .putBoolean("pr_washed", pr.handsWashed)
+            .putBoolean("pr_night_done", pr.nightDriveDone)
+            .putBoolean("pr_scare_done", pr.chiefScareDone)
+            .putBoolean("pr_talked_chief", pr.talkedToChief)
+            .putBoolean("pr_has_flash", pr.hasFlashlight)
+            .putBoolean("pr_arrived", pr.arrivedTowerCabin)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
 
     fun loadCheckpoint(): SavedCheckpoint? {
         if (!hasCheckpoint()) return null
+        val sceneName = prefs.getString("cp_scene", SceneId.PROLOGUE_DRIVE_DAY.name)
+        val scene = runCatching { SceneId.valueOf(sceneName ?: SceneId.PROLOGUE_DRIVE_DAY.name) }
+            .getOrDefault(SceneId.PROLOGUE_DRIVE_DAY)
         val facingName = prefs.getString("cp_facing", Direction.UP.name)
         val facing = runCatching { Direction.valueOf(facingName ?: Direction.UP.name) }
             .getOrDefault(Direction.UP)
@@ -77,13 +94,30 @@ class GameStorage(context: Context) {
             lightsOn = prefs.getBoolean("cp_lights", true),
             nightMood = prefs.getBoolean("cp_night", false)
         )
+        val tipVal = prefs.getInt("pr_tip", -1)
+        val prologue = PrologueProgress(
+            dayDriveDone = prefs.getBoolean("pr_day_done", false),
+            foodOrdered = prefs.getString("pr_food", null),
+            foodEaten = prefs.getBoolean("pr_eaten", false),
+            tipPercent = if (tipVal > 0) tipVal else null,
+            needsBathroom = prefs.getBoolean("pr_needs_bath", false),
+            peed = prefs.getBoolean("pr_peed", false),
+            handsWashed = prefs.getBoolean("pr_washed", false),
+            nightDriveDone = prefs.getBoolean("pr_night_done", false),
+            chiefScareDone = prefs.getBoolean("pr_scare_done", false),
+            talkedToChief = prefs.getBoolean("pr_talked_chief", false),
+            hasFlashlight = prefs.getBoolean("pr_has_flash", false),
+            arrivedTowerCabin = prefs.getBoolean("pr_arrived", false)
+        )
         return SavedCheckpoint(
+            scene = scene,
             playerX = prefs.getFloat("cp_x", CabinMap.SPAWN_X),
             playerY = prefs.getFloat("cp_y", CabinMap.SPAWN_Y),
             facing = facing,
             flashlightOn = prefs.getBoolean("cp_flashlight", false),
             progress = progress,
-            savedAtText = prefs.getString("cp_time", "18:45") ?: "18:45"
+            prologue = prologue,
+            savedAtText = prefs.getString("cp_time", "13:15") ?: "13:15"
         )
     }
 }
