@@ -1,0 +1,6 @@
+{
+  "name": "Ironbark 2D",
+  "description": "Prototipo jugable 2D pixel-perfect estilo RPG Maker ambientado en la cabina de la Torre 11 de Ironbark Lookout, con movimiento táctil, subtítulos, iluminación dinámica y menú de pausa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

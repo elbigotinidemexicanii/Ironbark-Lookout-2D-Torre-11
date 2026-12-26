@@ -1,0 +1,232 @@
+package com.example.game
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import kotlin.concurrent.thread
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Lightweight procedural audio engine using Android AudioTrack (zero external files).
+ * Generates subtle forest wind ambience, footsteps, radio static, switch clicks, and dialogue blips.
+ */
+class GameAudio {
+    private val sampleRate = 22050
+
+    @Volatile
+    private var running = false
+
+    @Volatile
+    private var ambientPaused = true
+
+    @Volatile
+    private var masterVol = 0.8f
+
+    @Volatile
+    private var sfxVol = 0.85f
+
+    @Volatile
+    private var ambientVol = 0.65f
+
+    private var ambientThread: Thread? = null
+
+    fun startAmbientLoop() {
+        if (running) {
+            ambientPaused = false
+            return
+        }
+        running = true
+        ambientPaused = false
+        ambientThread = thread(isDaemon = true, name = "ironbark-wind") {
+            val minBuf = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            ).coerceAtLeast(2048)
+
+            val track = runCatching {
+                AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(minBuf * 2)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+            }.getOrNull() ?: return@thread
+
+            val chunk = ShortArray(1024)
+            var lp1 = 0f
+            var lp2 = 0f
+            var phase = 0.0
+            val rng = Random(42)
+            runCatching { track.play() }
+
+            try {
+                while (running) {
+                    if (ambientPaused || masterVol <= 0.01f || ambientVol <= 0.01f) {
+                        Thread.sleep(60)
+                        continue
+                    }
+                    val gain = masterVol * ambientVol * 0.22f
+                    for (i in chunk.indices) {
+                        val white = rng.nextFloat() * 2f - 1f
+                        // Two-pole low-pass for smooth forest wind
+                        lp1 += (white - lp1) * 0.025f
+                        lp2 += (lp1 - lp2) * 0.045f
+                        phase += 0.00018
+                        val gust = 0.55f + 0.45f * sin(phase).toFloat()
+                        val sample = (lp2 * gust * gain * 32767f).toInt().coerceIn(-32768, 32767)
+                        chunk[i] = sample.toShort()
+                    }
+                    track.write(chunk, 0, chunk.size)
+                }
+            } catch (_: Throwable) {
+                // Safe shutdown on emulator/audio interruption
+            } finally {
+                runCatching {
+                    track.stop()
+                    track.release()
+                }
+            }
+        }
+    }
+
+    fun setAmbientPaused(paused: Boolean) {
+        ambientPaused = paused
+    }
+
+    fun updateVolumes(master: Float, sfx: Float, ambient: Float) {
+        masterVol = master.coerceIn(0f, 1f)
+        sfxVol = sfx.coerceIn(0f, 1f)
+        ambientVol = ambient.coerceIn(0f, 1f)
+    }
+
+    fun playFootstep(stealth: Boolean) {
+        val amp = (if (stealth) 0.14f else 0.26f) * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        val baseFreq = if (stealth) 95f else 118f + Random.nextFloat() * 18f
+        playBurst(durationMs = 55) { t, progress ->
+            val env = (1f - progress) * (1f - progress)
+            val thump = sin(2.0 * PI * baseFreq * t).toFloat()
+            val wood = (Random.nextFloat() * 2f - 1f) * 0.25f
+            (thump * 0.75f + wood) * env * amp
+        }
+    }
+
+    fun playTypeBlip(speaker: Speaker) {
+        val amp = 0.12f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        val freq = when (speaker) {
+            Speaker.JACK -> 360f + Random.nextFloat() * 45f
+            Speaker.CONNOR -> 270f + Random.nextFloat() * 60f
+            Speaker.NARRATOR -> 490f
+        }
+        playBurst(durationMs = 26) { t, progress ->
+            val env = (1f - progress)
+            val wave = if (speaker == Speaker.CONNOR) {
+                sin(2.0 * PI * freq * t).toFloat() * 0.7f + (Random.nextFloat() * 2f - 1f) * 0.2f
+            } else {
+                sin(2.0 * PI * freq * t).toFloat()
+            }
+            wave * env * amp
+        }
+    }
+
+    fun playRadioSquelch() {
+        val amp = 0.22f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 140) { t, progress ->
+            val env = if (progress < 0.75f) 1f else (1f - (progress - 0.75f) / 0.25f)
+            val hiss = (Random.nextFloat() * 2f - 1f) * 0.55f
+            val chirp = if (progress > 0.72f) sin(2.0 * PI * 1450.0 * t).toFloat() * 0.25f else 0f
+            (hiss + chirp) * env * amp
+        }
+    }
+
+    fun playSwitchClick() {
+        val amp = 0.30f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 45) { t, progress ->
+            val env = (1f - progress) * (1f - progress) * (1f - progress)
+            val click = sin(2.0 * PI * 980.0 * t).toFloat() * 0.6f + (Random.nextFloat() * 2f - 1f) * 0.4f
+            click * env * amp
+        }
+    }
+
+    fun playInteractConfirm() {
+        val amp = 0.20f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 95) { t, progress ->
+            val freq = if (progress < 0.45f) 440.0 else 660.0
+            val env = (1f - progress * 0.85f)
+            sin(2.0 * PI * freq * t).toFloat() * env * amp
+        }
+    }
+
+    fun playCoffeeOrStove() {
+        val amp = 0.20f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 190) { _, progress ->
+            val env = sin(progress * PI).toFloat()
+            val crackle = (Random.nextFloat() * 2f - 1f) * 0.5f
+            crackle * env * amp
+        }
+    }
+
+    private fun playBurst(durationMs: Int, generator: (t: Double, progress: Float) -> Float) {
+        thread(isDaemon = true) {
+            val count = (sampleRate * durationMs / 1000).coerceAtLeast(128)
+            val buf = ShortArray(count)
+            for (i in 0 until count) {
+                val t = i.toDouble() / sampleRate
+                val p = i.toFloat() / count
+                buf[i] = (generator(t, p) * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+            }
+            val track = runCatching {
+                AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(buf.size * 2)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+            }.getOrNull() ?: return@thread
+
+            runCatching {
+                track.write(buf, 0, buf.size)
+                track.play()
+                Thread.sleep(durationMs.toLong() + 45L)
+                track.stop()
+                track.release()
+            }
+        }
+    }
+
+    fun release() {
+        running = false
+        ambientPaused = true
+        ambientThread = null
+    }
+}

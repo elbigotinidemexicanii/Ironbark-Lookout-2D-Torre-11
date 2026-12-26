@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Ironbark 2D</string>
+    <string name="menu_play">JUGAR</string>
+    <string name="menu_continue">CONTINUAR</string>
+    <string name="menu_options">OPCIONES</string>
+    <string name="menu_credits">CRÉDITOS</string>
+    <string name="menu_exit">SALIR</string>
+    <string name="pause_title">PAUSA</string>
+    <string name="pause_resume">REANUDAR</string>
+    <string name="pause_restart">REINICIAR CABINA</string>
+    <string name="pause_main_menu">MENÚ PRINCIPAL</string>
+    <string name="options_title">OPCIONES</string>
+    <string name="options_back">VOLVER</string>
+    <string name="action_label">ACCIÓN</string>
+    <string name="flashlight_label">LINTE</string>
+    <string name="stealth_label">SIGILO</string>
+    <string name="cd_pause">Pausar juego</string>
+    <string name="cd_inventory">Inventario</string>
+    <string name="cd_action">Interactuar</string>
+    <string name="cd_flashlight">Encender o apagar linterna</string>
+    <string name="cd_stealth">Activar o desactivar sigilo</string>
+    <string name="cd_close">Cerrar</string>
+</resources>

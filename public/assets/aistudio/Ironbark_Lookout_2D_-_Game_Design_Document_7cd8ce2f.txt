@@ -1,0 +1,190 @@
+================================================================================
+GAME DESIGN DOCUMENT (GDD): IRONBARK LOOKOUT 2D (ADAPTACIÓN MÓVIL ANDROID)
+================================================================================
+Inspiración principal: Fears to Fathom - Ironbark Lookout (Rayll)
+Estilo artístico objetivo: 2D Top-Down / Tilemap estilo RPG Maker (To the Moon)
+Plataforma objetivo: Android (APK compilado vía Web/HTML5 Canvas + Capacitor/WebView o GitHub Actions)
+Orientación de pantalla: Horizontal (Landscape) obligatoria
+Duración estimada: 15 - 25 minutos (1 episodio completo / Noche de turno)
+
+--------------------------------------------------------------------------------
+1. DIRECCIÓN DE ARTE Y ATMÓSFERA (ESTILO RPG MAKER / TO THE MOON)
+--------------------------------------------------------------------------------
+El jugador encarna a Jack Nelson, un guardabosques de 24 años asignado a la 
+torre de vigilancia Ironbark, ubicada en lo profundo de un parque estatal. 
+Lo que empieza como una noche tranquila y melancólica de rutina laboral se 
+convierte en una pesadilla de paranoia cuando comienzan a ocurrir anomalías 
+entre los árboles y una presencia desconocida acecha la torre.
+
+Claves visuales obligatorias ("To the Moon" aplicado al terror):
+- Resolución base y escalado: Lienzo interno fijo en 480x270 (16:9) escalado 
+  al tamaño completo del teléfono usando `image-rendering: pixelated` (sin 
+  difuminados ni suavizado de píxeles).
+- Cuadrícula (Tilemap): Tiles de 16x16 o 32x32 píxeles con bordes limpios, 
+  profundidad por capas (suelo, paredes/muebles, personaje, copas de árboles 
+  y techo que se desvanece al entrar).
+- Paleta de colores: Tonos otoñales apagados (maderas cálidas, ocres, verdes 
+  musgo) al atardecer, pasando a azules nocturnos profundos en la oscuridad 
+  del bosque, contrastando con la luz ámbar/naranja de las lámparas y la estufa.
+- Iluminación dinámica 2D: Cono de visión de la linterna, oscuridad radial 
+  fuera de la torre, parpadeo sutil de luces, partículas de lluvia/niebla y 
+  overlay opcional de grano retro/VHS.
+- Narrativa visual: Cuadros de diálogo estilo RPG Maker en la parte inferior 
+  con retrato pixel art del hablante (ej. Jack, Connor) e iconos de emoción 
+  sobre los sprites (exclamación `!`, interrogación `?`, silencio `...`).
+
+--------------------------------------------------------------------------------
+2. ARQUITECTURA DE MAPAS Y CONEXIONES (ESCENARIOS 2D)
+--------------------------------------------------------------------------------
+Lista cerrada de escenarios y cómo se conectan entre sí:
+
+1. Cabina de la Torre 11 (Interior) [Spawn principal]
+   - Conexión: Trampilla/puerta sur -> Balcón de la Torre.
+   - Elementos: Escritorio con radio CB, mapa del parque, cuaderno de registro, 
+     teléfono fijo antiguo, ventanales en los 4 bordes, cama, estufa/cocina, 
+     cafetera, refrigerador y clóset (escondite).
+
+2. Balcón / Pasarela de la Torre (Exterior alto)
+   - Conexiones: Puerta norte -> Cabina de la Torre | Escalera este -> Base de la Torre.
+   - Elementos: Barandal de madera, binoculares montados (punto de observación) 
+     y vista panorámica oscura hacia la línea de árboles.
+
+3. Base de la Torre y Estacionamiento (Exterior bajo)
+   - Conexiones: Escalera oeste -> Balcón | Sendero norte -> Sendero del Bosque.
+   - Elementos: Generador eléctrico (hay que bajar a reiniciarlo), camioneta 
+     del guardabosques, cobertizo con leña/gasolina y letrina externa.
+
+4. Sendero del Bosque / Lazy Trail (Exterior denso)
+   - Conexión: Sur -> Base de la Torre.
+   - Elementos: Camino estrecho rodeado de pinos altos, niebla espesa, rocas y 
+     señalizaciones viejas. Aquí aparecen huellas, fogatas sospechosas y siluetas.
+
+--------------------------------------------------------------------------------
+3. INVENTARIO Y OBJETOS INTERACTIVOS (UI TÁCTIL)
+--------------------------------------------------------------------------------
+Para no tapar la pantalla del teléfono, el inventario es una barra compacta 
+en la esquina superior izquierda (o icono de mochila desplegable):
+- Linterna: Se activa con botón rápido; ilumina en la dirección que mira Jack.
+- Radio CB: Accesible desde el escritorio o portátil; muestra menú de diálogo.
+- Binoculares: Activan la vista de desplazamiento táctil desde el balcón.
+- Bidón de gasolina / Leña: Objeto temporal para recargar el generador o estufa.
+- Cámara fotográfica: Permite tomar fotos de anomalías como evidencia (flash 
+  breve que revela siluetas en la oscuridad).
+- Spray anti-osos (Bear Spray): Objeto defensivo opcional de un solo uso.
+
+--------------------------------------------------------------------------------
+4. FLUJO NARRATIVO Y EVENTOS (ACTOS DEL EPISODIO)
+--------------------------------------------------------------------------------
+ACTO 1: LLEGADA Y RUTINA (Atardecer)
+- Jack llega en su camioneta, sube a la torre con su equipo y habla por radio 
+  con Connor (Torre 12), quien sirve como ancla de seguridad y humor ligero.
+- Tutorial orgánico: Preparar café, encender la estufa, revisar el mapa y 
+  hacer el primer reporte de clima y visibilidad por radio.
+
+ACTO 2: PRIMERAS ANOMALÍAS (Anochecer)
+- El jugador usa los binoculares desde el balcón para inspeccionar el bosque 
+  y reportar una fogata ilegal a lo lejos (campistas).
+- Al volver a mirar, el jugador nota una silueta o una figura extraña mirando 
+  fijamente hacia la torre desde la línea de árboles.
+- Cae la noche por completo. El filtro de luz se vuelve azul oscuro/negro.
+
+ACTO 3: LA PARANOIA (Medianoche)
+- Connor deja de responder de forma normal o la radio se llena de estática 
+  con sonidos extraños (respiración, voces distorsionadas).
+- El generador falla y las luces de la torre se apagan. El jugador debe bajar 
+  a la Base de la Torre usando únicamente su linterna 2D para reiniciar el 
+  generador con gasolina.
+- Al volver a subir, encuentra señales de que alguien estuvo cerca (pasos, 
+  la puerta entreabierta o una nota/mensaje inquietante).
+
+ACTO 4: EL ACECHO Y CLÍMAX (Madrugada)
+- Se escuchan pasos pesados subiendo por la escalera de madera de la torre.
+- Objetivo crítico: Apagar la luz de la cabina, agacharse/esconderse en el 
+  clóset o debajo del escritorio y MANTENER SILENCIO.
+- Mecánica de micrófono real: Si el jugador habla, suspira o hace ruido real 
+  en Android, el medidor de decibelios sube y el intruso entra (Game Over).
+- El intruso camina por el balcón mirando por las ventanas con una linterna. 
+  Finalmente se retira tras unos segundos de tensión extrema.
+
+ACTO 5: DESENLACE (Amanecer)
+- El jugador llama a emergencias/guardabosques por la radio y escapa hacia 
+  la camioneta (o llega el amanecer con las sirenas a lo lejos).
+- Pantalla final con texto narrativo tipo "epílogo real" sobre fondo negro.
+
+--------------------------------------------------------------------------------
+5. DISEÑO DE AUDIO Y SUBTÍTULOS OBLIGATORIOS
+--------------------------------------------------------------------------------
+- Subtítulos obligatorios: Todo diálogo por radio, pensamiento de Jack o sonido 
+  clave (ej. "[Pasos pesados en la escalera]") debe mostrarse en texto legible 
+  con el nombre del hablante (ej. `Connor (Torre 12): ...`) para quienes juegan 
+  en Android sin audífonos o con volumen bajo.
+- Audio en bucle (Ambiental): Viento en los pinos, crujido de madera de la 
+  torre, estática suave de radio y grillos/lluvia lejana.
+- Audio espacial 2D: Los pasos y ruidos del intruso aumentan o disminuyen de 
+  volumen dependiendo de la distancia al jugador.
+
+--------------------------------------------------------------------------------
+6. MENÚ PRINCIPAL, PAUSA, CHECKPOINTS Y GAME OVER
+--------------------------------------------------------------------------------
+1. Menú Principal Minimalista:
+   - Fondo animado de la torre de vigilancia en 2D con niebla y lluvia/viento.
+   - Botones grandes, legibles para el pulgar:
+     * [JUGAR] - Inicia el episodio desde el Acto 1.
+     * [CONTINUAR] - Carga el último checkpoint guardado en `localStorage`.
+     * [OPCIONES] - Abre el panel de ajustes.
+     * [CRÉDITOS / SALIR]
+
+2. Sistema de Guardado Automático (Checkpoints):
+   - El juego guarda automáticamente en `localStorage` al iniciar cada Acto y 
+     al completar objetivos críticos (ej. tras encender el generador).
+   - Esto protege al jugador si Android cierra la app al recibir una llamada.
+
+3. Estados de Game Over:
+   - Si el intruso descubre al jugador (por no esconderse o por ruido en el 
+     micrófono), se muestra un susto breve (pantalla oscura/silueta + audio + 
+     vibración fuerte).
+   - Texto corto indicando la causa (ej. "Escuchó un ruido dentro de la cabina") 
+     y botón grande de [REINTENTAR ACTO] para no frustrar al jugador.
+
+4. Panel de Opciones (Ajustes):
+   - Audio: Sliders para Volumen General, Efectos (SFX) y Ambiente.
+   - Micrófono Real: Toggle (ON/OFF) + botón de "Calibrar Sensibilidad".
+   - Gráficos/Retro: Toggle para Filtro VHS/Grano CRT.
+   - Controles: Selector "Joystick Virtual" o "D-Pad en Cruz" + opacidad.
+   - Vibración Háptica: Toggle (ON/OFF).
+
+5. Menú de Pausa (Esquina superior derecha):
+   - [REANUDAR], [OPCIONES], [REINICIAR ACTO], [MENÚ PRINCIPAL].
+   - Pausa automáticamente el audio y el detector de micrófono.
+
+--------------------------------------------------------------------------------
+7. CONTROLES Y ADAPTABILIDAD TÁCTIL (ANDROID)
+--------------------------------------------------------------------------------
+- Movimiento (Esquina inferior izquierda): D-Pad en cruz o Joystick virtual 
+  translúcido con soporte multitáctil real.
+- Botones de Acción (Esquina inferior derecha):
+  * [ACCIÓN / E]: Circular grande, cambia icono según contexto (mano, ojo, radio).
+  * [LINTE]: Secundario encima del botón de acción.
+  * [SIGILO / CORRER]: Toggle táctil para agacharse o caminar más rápido.
+- Safe Areas y Pantalla Completa: Modo inmersivo en Android (ocultar barras) 
+  respetando muescas (notch) con `safe-area-inset`.
+
+--------------------------------------------------------------------------------
+8. MECÁNICA DE MICRÓFONO REAL (DETECCIÓN DE VOZ)
+--------------------------------------------------------------------------------
+- Permiso en AndroidManifest.xml: `<uses-permission android:name="android.permission.RECORD_AUDIO" />`
+- Captura en tiempo real: `navigator.mediaDevices.getUserMedia({ audio: true })` 
+  conectado a un `AnalyserNode` para medir amplitud/volumen (RMS en dB).
+- HUD de Escondite: Barra/onda de ruido (Verde: silencio seguro | Amarillo: 
+  alerta, el intruso se detiene | Rojo: ruido fuerte -> Game Over).
+- Fallback Táctil: Si se deniega o desactiva el micrófono, se activa la 
+  mecánica de "Contener la respiración" (mantener pulsado un botón o ritmo).
+
+--------------------------------------------------------------------------------
+9. REQUERIMIENTOS TÉCNICOS PARA EXPORTACIÓN A ANDROID (APK)
+--------------------------------------------------------------------------------
+- Estructura web limpia (HTML5 + CSS + JS) empaquetable con Capacitor o WebView.
+- Rendimiento objetivo: 60 FPS estables en teléfonos Android de gama media/baja.
+- Bloqueo de pantalla: Evitar suspensión (Wake Lock API / FLAG_KEEP_SCREEN_ON).
+- Manejo de botón "Atrás" de Android: En juego abre Pausa; en Menú pide salir.
+================================================================================

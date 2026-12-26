@@ -1,0 +1,858 @@
+package com.example.game
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Pure 2D pixel-perfect renderer (480x270 internal resolution) in RPG Maker / To the Moon style.
+ * Renders both the playable Tower 11 cabin interior and the animated main menu lookout backdrop.
+ */
+class PixelRenderer {
+    val buffer = PixelBuffer(CabinMap.INTERNAL_WIDTH, CabinMap.INTERNAL_HEIGHT)
+
+    private val stars = List(34) { i ->
+        val x = ((i * 73 + 17) % 468) + 6
+        val y = ((i * 41 + 9) % 118) + 4
+        val phase = i * 0.7f
+        Triple(x, y, phase)
+    }
+
+    private val exteriorPinesBack = List(20) { i ->
+        val x = i * 26 - 8
+        val h = 42 + ((i * 19) % 28)
+        x to h
+    }
+
+    private val exteriorPinesSide = listOf(
+        Pair(26, 178), Pair(58, 198), Pair(82, 165),
+        Pair(398, 170), Pair(424, 202), Pair(456, 176),
+        Pair(34, 88), Pair(72, 102), Pair(406, 98), Pair(444, 86)
+    )
+
+    private val rainDrops = List(42) { i ->
+        FloatArray(3) { k ->
+            when (k) {
+                0 -> ((i * 53) % 480).toFloat()
+                1 -> ((i * 29) % 270).toFloat()
+                else -> 1.6f + (i % 4) * 0.45f
+            }
+        }
+    }
+
+    private val dustMotes = List(16) { i ->
+        Pair(134 + (i * 37) % 212, 76 + (i * 23) % 128)
+    }
+
+    fun renderCabinFrame(
+        timeSec: Float,
+        frameTick: Int,
+        state: GameUiState
+    ) {
+        val night = state.progress.nightMood
+        drawExteriorForest(timeSec, night)
+        drawBalconyRim()
+        drawCabinWallsAndWindows(night)
+        drawCabinFloorAndRug()
+        drawSouthDoorAndSwitch(state.progress.lightsOn)
+
+        // Depth-sorted props & Jack Nelson (sorted by feet/bottom Y)
+        val drawList = mutableListOf<Pair<Float, () -> Unit>>()
+        drawList.add(CabinMap.DESK_RECT.bottom to { drawDeskWithEquipment(timeSec, state.progress) })
+        drawList.add(CabinMap.MAP_TABLE_RECT.bottom to { drawMapTable(state.progress.mapChecked) })
+        drawList.add(CabinMap.BED_RECT.bottom to { drawBed() })
+        drawList.add(CabinMap.CLOSET_RECT.bottom to { drawCloset() })
+        drawList.add(CabinMap.STOVE_RECT.bottom to { drawStove(timeSec, state.progress.stoveLit) })
+        drawList.add(CabinMap.COUNTER_RECT.bottom to { drawCoffeeCounter(timeSec, state.progress.coffeeBrewed) })
+        drawList.add(CabinMap.FRIDGE_RECT.bottom to { drawFridge() })
+        drawList.add(CabinMap.STOOL_RECT.bottom to { drawStool() })
+        drawList.add(state.playerY to {
+            drawJackSprite(
+                x = state.playerX.roundToInt(),
+                y = state.playerY.roundToInt(),
+                facing = state.facing,
+                isMoving = state.isMoving,
+                isStealth = state.isStealth,
+                flashlightOn = state.flashlightOn,
+                timeSec = timeSec
+            )
+        })
+
+        drawList.sortBy { it.first }
+        for (entry in drawList) entry.second()
+
+        // Hanging warm lamp wire silhouette at top center
+        drawCeilingLampShade(state.progress.lightsOn)
+
+        // Emotion icon above Jack (!, ?, ...)
+        if (state.emotion != Emotion.NONE) {
+            drawEmotionBubble(
+                cx = state.playerX.roundToInt(),
+                topY = state.playerY.roundToInt() - (if (state.isStealth) 28 else 32),
+                emotion = state.emotion,
+                timeSec = timeSec
+            )
+        }
+
+        // Interaction marker above nearby hotspot
+        state.nearbyInteractable?.let { target ->
+            if (state.activeDialogue == null) {
+                val mx = (target.zone.centerX + target.promptOffsetX).roundToInt()
+                val my = (target.zone.centerY + target.promptOffsetY + sin(timeSec * 5f) * 1.8f).roundToInt()
+                drawInteractMarker(mx, my)
+            }
+        }
+
+        // Atmospheric particles
+        drawDustMotes(timeSec, state.progress.lightsOn)
+        drawExteriorRain(timeSec, onlyOutsideCabin = true)
+
+        // Dynamic 2D lighting pass
+        applyCabinLighting(timeSec, state)
+
+        if (state.settings.vhsFilterEnabled) {
+            buffer.applyVhsOverlay(frameTick)
+        }
+        buffer.flush()
+    }
+
+    fun renderMainMenuBackdrop(timeSec: Float, frameTick: Int, vhsEnabled: Boolean) {
+        val w = buffer.width
+        val h = buffer.height
+
+        // Deep autumn twilight-to-indigo sky gradient
+        for (y in 0 until h) {
+            val t = y.toFloat() / h
+            val r = lerpInt(12, 42, t.coerceIn(0f, 1f))
+            val g = lerpInt(18, 34, t.coerceIn(0f, 1f))
+            val b = lerpInt(36, 48, t.coerceIn(0f, 1f))
+            val col = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            val row = y * w
+            for (x in 0 until w) buffer.pixels[row + x] = col
+        }
+        // Subtle warm sunset band along horizon
+        buffer.blendRect(0, 128, w, 34, 0xFFB86A3C.toInt(), 36)
+        buffer.blendRect(0, 146, w, 26, 0xFFD98744.toInt(), 24)
+
+        // Twinkling pixel stars
+        for ((sx, sy, phase) in stars) {
+            val twinkle = 0.45f + 0.55f * sin(timeSec * 2.1f + phase)
+            if (twinkle > 0.35f) {
+                val c = if (twinkle > 0.8f) 0xFFEAF0FA.toInt() else 0xFF8C9BB8.toInt()
+                buffer.setPixel(sx, sy, c)
+            }
+        }
+
+        // Crescent moon upper left
+        buffer.addGlowCircle(118, 56, 38, 120, 105, 80, 0.25f)
+        buffer.fillRect(110, 48, 16, 16, 0xFFEADCC2.toInt())
+        buffer.fillRect(112, 46, 12, 20, 0xFFEADCC2.toInt())
+        buffer.fillRect(108, 50, 20, 12, 0xFFEADCC2.toInt())
+        buffer.fillRect(114, 48, 13, 14, 0xFF141D30.toInt())
+
+        // Distant mountain silhouette
+        for (x in 0 until w) {
+            val ridge = 148 + (sin(x * 0.015) * 14 + cos(x * 0.04) * 6).toInt()
+            for (y in ridge until h) buffer.pixels[y * w + x] = 0xFF131B26.toInt()
+        }
+
+        // Drifting mist band #1
+        val mistShift1 = ((timeSec * 8f) % w).toInt()
+        for (i in 0..4) {
+            val mx = ((i * 130 + mistShift1) % (w + 120)) - 90
+            buffer.blendRect(mx, 152 + (i % 2) * 8, 120, 18, 0xFF6B7F94.toInt(), 24)
+        }
+
+        // Midground pine ridge
+        for ((px, ph) in exteriorPinesBack) {
+            drawPineSilhouette(px, 198, ph, 0xFF0E161E.toInt())
+        }
+
+        // Iconic Lookout Tower 11 centered slightly right (leaves crisp space on left for menu buttons!)
+        val tx = 312
+        val ty = 78
+        // Legs & cross bracing
+        buffer.fillRect(tx - 16, ty + 48, 5, 118, 0xFF121216.toInt())
+        buffer.fillRect(tx + 11, ty + 48, 5, 118, 0xFF121216.toInt())
+        buffer.fillRect(tx - 16, ty + 78, 32, 3, 0xFF1A1616.toInt())
+        buffer.fillRect(tx - 18, ty + 112, 36, 3, 0xFF1A1616.toInt())
+        buffer.fillRect(tx - 20, ty + 146, 40, 3, 0xFF1A1616.toInt())
+        buffer.blendLine(tx - 14, ty + 50, tx + 14, ty + 78, 0xFF1F1918.toInt(), 255)
+        buffer.blendLine(tx + 14, ty + 50, tx - 14, ty + 78, 0xFF1F1918.toInt(), 255)
+        buffer.blendLine(tx - 15, ty + 80, tx + 15, ty + 112, 0xFF1F1918.toInt(), 255)
+        buffer.blendLine(tx + 15, ty + 80, tx - 15, ty + 112, 0xFF1F1918.toInt(), 255)
+        // Side staircase silhouette
+        buffer.blendLine(tx + 16, ty + 48, tx + 34, ty + 80, 0xFF181416.toInt(), 255)
+        buffer.blendLine(tx + 34, ty + 80, tx + 16, ty + 112, 0xFF181416.toInt(), 255)
+
+        // Balcony platform & railing
+        buffer.fillRect(tx - 38, ty + 44, 76, 5, 0xFF1A1514.toInt())
+        buffer.fillRect(tx - 38, ty + 35, 76, 2, 0xFF221A17.toInt())
+        for (rx in (tx - 38)..(tx + 36) step 12) {
+            buffer.fillRect(rx, ty + 35, 2, 10, 0xFF1B1513.toInt())
+        }
+
+        // Cabin walls & pitched roof
+        buffer.fillRect(tx - 28, ty + 12, 56, 32, 0xFF2B1F19.toInt())
+        buffer.fillTriangle(tx - 36, ty + 14, tx, ty - 6, tx + 36, ty + 14, 0xFF181312.toInt())
+        buffer.fillRect(tx - 28, ty + 12, 56, 2, 0xFF473225.toInt())
+        // Antenna / lightning rod
+        buffer.fillRect(tx, ty - 19, 1, 14, 0xFF3E4A59.toInt())
+        val blink = (sin(timeSec * 3.2f) > 0.35f)
+        if (blink) buffer.setPixel(tx, ty - 20, 0xFFFF594A.toInt())
+
+        // Warm glowing cabin windows (flickering gently!)
+        val flicker = 0.86f + 0.14f * sin(timeSec * 7.5f) * cos(timeSec * 3.1f)
+        buffer.fillRect(tx - 23, ty + 18, 20, 14, 0xFFF2A649.toInt())
+        buffer.fillRect(tx + 3, ty + 18, 20, 14, 0xFFF2A649.toInt())
+        buffer.fillRect(tx - 21, ty + 19, 16, 7, 0xFFFFE18A.toInt())
+        buffer.fillRect(tx + 5, ty + 19, 16, 7, 0xFFFFE18A.toInt())
+        // Subtle tiny ranger silhouette inside window
+        buffer.fillRect(tx - 15, ty + 23, 5, 9, 0xFF5A3720.toInt())
+        // Window mullions
+        buffer.fillRect(tx - 13, ty + 18, 1, 14, 0xFF2B1F19.toInt())
+        buffer.fillRect(tx + 13, ty + 18, 1, 14, 0xFF2B1F19.toInt())
+        // Warm glow halo radiating into the misty night
+        buffer.addGlowCircle(tx, ty + 25, 78, 210, 130, 55, 0.36f * flicker)
+
+        // Foreground pines framing bottom
+        for (i in 0..11) {
+            val px = i * 44 - 6 + ((i * 11) % 12)
+            val ph = if (px in 260..360) 44 else 72 + (i % 3) * 18
+            drawPineSilhouette(px, h + 10, ph, 0xFF070C12.toInt())
+        }
+
+        // Foreground drifting mist & falling rain
+        val mistShift2 = ((timeSec * 15f) % w).toInt()
+        for (i in 0..4) {
+            val mx = ((i * 124 + mistShift2) % (w + 150)) - 100
+            buffer.blendRect(mx, 206 + (i % 2) * 16, 140, 24, 0xFF495C70.toInt(), 30)
+        }
+        drawExteriorRain(timeSec, onlyOutsideCabin = false)
+
+        if (vhsEnabled) {
+            buffer.applyVhsOverlay(frameTick)
+        }
+        buffer.flush()
+    }
+
+    private fun drawExteriorForest(timeSec: Float, night: Boolean) {
+        val w = buffer.width
+        val h = buffer.height
+
+        val topR = if (night) 7 else 18
+        val topG = if (night) 12 else 24
+        val topB = if (night) 22 else 42
+        val botR = if (night) 14 else 48
+        val botG = if (night) 22 else 36
+        val botB = if (night) 34 else 44
+
+        for (y in 0 until h) {
+            val t = (y.toFloat() / h).coerceIn(0f, 1f)
+            val col = (0xFF shl 24) or
+                (lerpInt(topR, botR, t) shl 16) or
+                (lerpInt(topG, botG, t) shl 8) or
+                lerpInt(topB, botB, t)
+            val row = y * w
+            for (x in 0 until w) buffer.pixels[row + x] = col
+        }
+
+        // Faint stars above cabin
+        for ((sx, sy, phase) in stars) {
+            if (sy < 110 && (sx < 112 || sx > 368 || sy < 40)) {
+                val tw = 0.5f + 0.5f * sin(timeSec * 2.2f + phase)
+                if (tw > 0.4f) buffer.setPixel(sx, sy, 0xFFC7D5EC.toInt())
+            }
+        }
+
+        // Deep autumn valley canopy silhouettes around the tower
+        val pineColorBack = if (night) 0xFF0A1118.toInt() else 0xFF152028.toInt()
+        val pineColorFront = if (night) 0xFF070C12.toInt() else 0xFF1B2823.toInt()
+        val sway = (sin(timeSec * 1.1f) * 1.6f).roundToInt()
+
+        for ((px, ph) in exteriorPinesBack) {
+            drawPineSilhouette(px + sway, 150, ph, pineColorBack)
+        }
+        for ((px, py) in exteriorPinesSide) {
+            drawPineSilhouette(px + sway, py, 56, pineColorFront)
+        }
+
+        // Subtle drifting fog outside
+        val fogX = ((timeSec * 10f) % 480f).toInt()
+        buffer.blendRect((fogX - 80), 22, 130, 14, 0xFF6B7F94.toInt(), 22)
+        buffer.blendRect(((fogX + 180) % 520) - 60, 240, 140, 18, 0xFF53697D.toInt(), 24)
+    }
+
+    private fun drawPineSilhouette(cx: Int, baseY: Int, height: Int, color: Int) {
+        val tiers = 4
+        for (t in 0 until tiers) {
+            val ty = baseY - height + t * (height / (tiers + 1))
+            val th = (height / 2) - t * 3
+            val halfW = 8 + t * 5
+            buffer.fillTriangle(cx, ty - 6, cx - halfW, ty + th, cx + halfW, ty + th, color)
+        }
+        buffer.fillRect(cx - 2, baseY - 12, 4, 14, color)
+    }
+
+    private fun drawBalconyRim() {
+        val l = CabinMap.BALCONY_LEFT
+        val t = CabinMap.BALCONY_TOP
+        val r = CabinMap.BALCONY_RIGHT
+        val b = CabinMap.BALCONY_BOTTOM
+
+        // Balcony deck boards
+        buffer.fillRect(l, t, r - l, b - t, 0xFF33241B.toInt())
+        for (y in t until b step 6) {
+            buffer.fillRect(l, y, r - l, 1, 0xFF231812.toInt())
+        }
+        // Railing outer border
+        buffer.rectBorder(l, t, r - l, b - t, 0xFF573E2D.toInt())
+        buffer.rectBorder(l - 1, t - 1, r - l + 2, b - t + 2, 0xFF1A120D.toInt())
+        // Corner railing posts
+        val postCol = 0xFF6B4C37.toInt()
+        buffer.fillRect(l - 1, t - 1, 5, 5, postCol)
+        buffer.fillRect(r - 4, t - 1, 5, 5, postCol)
+        buffer.fillRect(l - 1, b - 4, 5, 5, postCol)
+        buffer.fillRect(r - 4, b - 4, 5, 5, postCol)
+    }
+
+    private fun drawCabinWallsAndWindows(night: Boolean) {
+        val cl = CabinMap.CABIN_LEFT
+        val ct = CabinMap.CABIN_TOP
+        val cr = CabinMap.CABIN_RIGHT
+        val cb = CabinMap.CABIN_BOTTOM
+        val woodDark = 0xFF3A261A.toInt()
+        val woodMid = 0xFF5E3E29.toInt()
+        val woodTrim = 0xFF7D563B.toInt()
+        val glassCol = if (night) 0xFF16283A.toInt() else 0xFF2C4558.toInt()
+
+        // North wall (top panoramic windows + wood wainscot)
+        buffer.fillRect(cl - 4, ct - 4, (cr - cl) + 8, 24, woodDark)
+        buffer.fillRect(cl, ct, cr - cl, 10, glassCol)
+        // Subtle twilight horizon inside glass
+        buffer.blendRect(cl, ct + 5, cr - cl, 5, if (night) 0xFF101C28.toInt() else 0xFF78513E.toInt(), 90)
+        // Glass highlights
+        for (wx in (cl + 8) until cr step 32) {
+            buffer.blendLine(wx, ct + 1, wx + 6, ct + 8, 0xFFA4C6E0.toInt(), 55)
+            buffer.fillRect(wx - 8, ct - 1, 3, 12, woodMid) // window mullion
+        }
+        // Wainscoting below north window
+        buffer.fillRect(cl, ct + 10, cr - cl, 10, woodMid)
+        buffer.fillRect(cl, ct + 10, cr - cl, 1, woodTrim)
+        buffer.fillRect(cl, ct + 18, cr - cl, 2, woodDark)
+        for (wx in cl until cr step 16) {
+            buffer.fillRect(wx, ct + 11, 1, 7, 0xFF472E1E.toInt())
+        }
+
+        // West panoramic wall
+        buffer.fillRect(cl - 4, ct, 10, cb - ct, woodDark)
+        buffer.fillRect(cl - 2, ct + 20, 6, cb - ct - 42, glassCol)
+        for (wy in (ct + 46) until (cb - 24) step 30) {
+            buffer.fillRect(cl - 3, wy, 8, 3, woodMid)
+        }
+        buffer.fillRect(cl + 5, ct + 18, 1, cb - ct - 18, woodTrim)
+
+        // East panoramic wall
+        buffer.fillRect(cr - 6, ct, 10, cb - ct, woodDark)
+        buffer.fillRect(cr - 4, ct + 20, 6, cb - ct - 42, glassCol)
+        for (wy in (ct + 46) until (cb - 24) step 30) {
+            buffer.fillRect(cr - 5, wy, 8, 3, woodMid)
+        }
+        buffer.fillRect(cr - 6, ct + 18, 1, cb - ct - 18, woodTrim)
+
+        // South wall (lower rim framing doorway)
+        buffer.fillRect(cl - 4, cb - 6, cr - cl + 8, 12, woodDark)
+        buffer.fillRect(cl, cb - 5, 104, 5, woodMid)
+        buffer.fillRect(cr - 104, cb - 5, 104, 5, woodMid)
+        buffer.fillRect(cl, cb - 2, 104, 3, glassCol)
+        buffer.fillRect(cr - 104, cb - 2, 104, 3, glassCol)
+        buffer.fillRect(cl, cb - 6, 104, 1, woodTrim)
+        buffer.fillRect(cr - 104, cb - 6, 104, 1, woodTrim)
+    }
+
+    private fun drawCabinFloorAndRug() {
+        val fl = CabinMap.FLOOR_LEFT.toInt()
+        val ft = CabinMap.FLOOR_TOP.toInt()
+        val fr = CabinMap.FLOOR_RIGHT.toInt()
+        val fb = CabinMap.FLOOR_BOTTOM.toInt()
+
+        val tones = intArrayOf(
+            0xFF7B5438.toInt(),
+            0xFF734D32.toInt(),
+            0xFF82593C.toInt(),
+            0xFF6E482E.toInt()
+        )
+        // Cedar plank rows (8px high planks)
+        var rowIdx = 0
+        for (y in ft until fb step 8) {
+            val h = minOf(8, fb - y)
+            val baseCol = tones[rowIdx % tones.size]
+            buffer.fillRect(fl, y, fr - fl, h, baseCol)
+            // Plank seam line
+            buffer.fillRect(fl, y + h - 1, fr - fl, 1, 0xFF4F3421.toInt())
+            // Vertical butt joints staggered
+            val offset = (rowIdx * 23) % 44
+            for (x in (fl + offset) until fr step 44) {
+                buffer.fillRect(x, y, 1, h, 0xFF563924.toInt())
+                buffer.setPixel(x + 2, y + 2, 0xFF3E291A.toInt())
+                buffer.setPixel(x + 2, y + h - 3, 0xFF3E291A.toInt())
+            }
+            rowIdx++
+        }
+
+        // Soft interior wall shadow
+        buffer.blendRect(fl, ft, fr - fl, 5, 0xFF1A100A.toInt(), 90)
+        buffer.blendRect(fl, ft, 4, fb - ft, 0xFF1A100A.toInt(), 65)
+        buffer.blendRect(fr - 4, ft, 4, fb - ft, 0xFF1A100A.toInt(), 65)
+
+        // Cozy autumn woven rug in the center
+        val rx = CabinMap.RUG_RECT.x.toInt()
+        val ry = CabinMap.RUG_RECT.y.toInt()
+        val rw = CabinMap.RUG_RECT.w.toInt()
+        val rh = CabinMap.RUG_RECT.h.toInt()
+        buffer.fillRect(rx, ry, rw, rh, 0xFF6A2F2A.toInt())
+        buffer.rectBorder(rx, ry, rw, rh, 0xFF3D1917.toInt())
+        buffer.rectBorder(rx + 3, ry + 3, rw - 6, rh - 6, 0xFFC59656.toInt())
+        buffer.fillRect(rx + 8, ry + 8, rw - 16, rh - 16, 0xFF7B3831.toInt())
+        // Inner woven diamond pattern
+        val dcx = rx + rw / 2
+        val dcy = ry + rh / 2
+        buffer.fillTriangle(dcx, dcy - 8, dcx - 14, dcy, dcx + 14, dcy, 0xFFB8884B.toInt())
+        buffer.fillTriangle(dcx, dcy + 8, dcx - 14, dcy, dcx + 14, dcy, 0xFFB8884B.toInt())
+        buffer.fillTriangle(dcx, dcy - 4, dcx - 7, dcy, dcx + 7, dcy, 0xFF566B4C.toInt())
+        buffer.fillTriangle(dcx, dcy + 4, dcx - 7, dcy, dcx + 7, dcy, 0xFF566B4C.toInt())
+        // Rug fringe
+        for (fx in (rx + 2) until (rx + rw - 2) step 4) {
+            buffer.fillRect(fx, ry - 2, 2, 2, 0xFFC5A882.toInt())
+            buffer.fillRect(fx, ry + rh, 2, 2, 0xFFC5A882.toInt())
+        }
+    }
+
+    private fun drawSouthDoorAndSwitch(lightsOn: Boolean) {
+        val d = CabinMap.DOOR_RECT
+        val dx = d.x.toInt()
+        val dy = d.y.toInt()
+        // Doormat
+        buffer.fillRect(dx + 2, dy - 7, 28, 8, 0xFF524432.toInt())
+        buffer.rectBorder(dx + 2, dy - 7, 28, 8, 0xFF33291E.toInt())
+        // Doorway wooden trapdoor frame
+        buffer.fillRect(dx, dy, d.w.toInt(), 11, 0xFF472F1F.toInt())
+        buffer.rectBorder(dx, dy, d.w.toInt(), 11, 0xFF21140C.toInt())
+        buffer.fillRect(dx + 14, dy + 1, 2, 9, 0xFF2C1D13.toInt())
+        // Brass doorknob
+        buffer.fillRect(dx + 24, dy + 4, 3, 2, 0xFFD9AE55.toInt())
+        // Subtle exit arrow chevron on mat
+        buffer.fillRect(dx + 15, dy - 4, 2, 2, 0xFFA3885E.toInt())
+        buffer.fillRect(dx + 14, dy - 3, 4, 1, 0xFFA3885E.toInt())
+
+        // Light switch plate right of door
+        val swCol = if (lightsOn) 0xFFE8C868.toInt() else 0xFF556270.toInt()
+        buffer.fillRect(264, 211, 7, 6, 0xFFD8D0C0.toInt())
+        buffer.rectBorder(264, 211, 7, 6, 0xFF36322B.toInt())
+        buffer.fillRect(266, 212, 3, 3, swCol)
+    }
+
+    private fun drawDeskWithEquipment(timeSec: Float, p: CabinProgress) {
+        val d = CabinMap.DESK_RECT
+        val x = d.x.toInt()
+        val y = d.y.toInt()
+        val w = d.w.toInt()
+        val h = d.h.toInt()
+
+        // Shadow & desk body
+        buffer.blendRect(x + 2, y + h, w - 2, 4, 0xFF1A100A.toInt(), 100)
+        buffer.fillRect(x, y, w, h, 0xFF5C3B24.toInt())
+        buffer.fillRect(x, y, w, 13, 0xFF704A2F.toInt()) // desktop surface
+        buffer.rectBorder(x, y, w, h, 0xFF2E1B0F.toInt())
+        // Front drawer panels
+        buffer.fillRect(x + 6, y + 15, 22, 5, 0xFF472C1A.toInt())
+        buffer.fillRect(x + 60, y + 15, 22, 5, 0xFF472C1A.toInt())
+        buffer.fillRect(x + 15, y + 17, 4, 1, 0xFFC59B52.toInt())
+        buffer.fillRect(x + 69, y + 17, 4, 1, 0xFFC59B52.toInt())
+
+        // CB Radio (left)
+        buffer.fillRect(x + 7, y + 1, 18, 10, 0xFF2E373D.toInt())
+        buffer.rectBorder(x + 7, y + 1, 18, 10, 0xFF14181B.toInt())
+        buffer.fillRect(x + 9, y + 3, 8, 4, 0xFF1E4C4A.toInt()) // screen
+        val ledOn = sin(timeSec * 4.5f) > -0.2f
+        buffer.fillRect(x + 19, y + 3, 3, 2, if (p.reportSent) 0xFFE07A5F.toInt() else if (ledOn) 0xFF68E8C8.toInt() else 0xFF225C52.toInt())
+        buffer.fillRect(x + 21, y - 8, 1, 9, 0xFF9AA7B5.toInt()) // antenna
+        buffer.fillRect(x + 2, y + 4, 4, 5, 0xFF20262B.toInt()) // mic handset
+
+        // Logbook (center)
+        buffer.fillRect(x + 36, y + 3, 16, 9, 0xFFECE2C8.toInt())
+        buffer.rectBorder(x + 36, y + 3, 16, 9, 0xFF5C402B.toInt())
+        buffer.fillRect(x + 43, y + 3, 2, 9, 0xFF7D5C40.toInt()) // spine
+        buffer.fillRect(x + 38, y + 5, 4, 1, 0xFF7A7368.toInt())
+        buffer.fillRect(x + 38, y + 7, 4, 1, 0xFF7A7368.toInt())
+        buffer.fillRect(x + 46, y + 5, 4, 1, 0xFF7A7368.toInt())
+
+        // Old Rotary Phone (right)
+        buffer.fillRect(x + 63, y + 2, 16, 9, 0xFF332924.toInt())
+        buffer.fillRect(x + 61, y + 0, 20, 3, 0xFF473A32.toInt()) // receiver
+        buffer.fillRect(x + 68, y + 5, 6, 5, 0xFFB8A98E.toInt()) // dial
+        buffer.fillRect(x + 70, y + 6, 2, 2, 0xFF2E2622.toInt())
+    }
+
+    private fun drawMapTable(checked: Boolean) {
+        val m = CabinMap.MAP_TABLE_RECT
+        val x = m.x.toInt()
+        val y = m.y.toInt()
+        val w = m.w.toInt()
+        val h = m.h.toInt()
+        buffer.blendRect(x + 2, y + h, w - 2, 4, 0xFF1A100A.toInt(), 95)
+        buffer.fillRect(x, y, w, h, 0xFF593923.toInt())
+        buffer.fillRect(x, y, w, 14, 0xFF6B462C.toInt())
+        buffer.rectBorder(x, y, w, h, 0xFF2C1B0F.toInt())
+
+        // Unrolled park map
+        buffer.fillRect(x + 6, y + 2, w - 12, 11, 0xFFDCCEA8.toInt())
+        buffer.rectBorder(x + 6, y + 2, w - 12, 11, 0xFF8C7654.toInt())
+        // Topographic green & trail lines
+        buffer.fillRect(x + 9, y + 4, 12, 5, 0xFF6B8A5E.toInt())
+        buffer.fillRect(x + 25, y + 5, 14, 4, 0xFF5B7A50.toInt())
+        buffer.blendLine(x + 8, y + 10, x + 42, y + 4, 0xFF8B4F2C.toInt(), 210)
+        // Red marker dot for Tower 11
+        buffer.fillRect(x + 22, y + 6, 3, 3, if (checked) 0xFF4FB39B.toInt() else 0xFFD94A38.toInt())
+    }
+
+    private fun drawStool() {
+        val s = CabinMap.STOOL_RECT
+        val x = s.x.toInt()
+        val y = s.y.toInt()
+        buffer.blendRect(x + 1, y + 8, 12, 3, 0xFF1A100A.toInt(), 85)
+        buffer.fillRect(x, y, 14, 6, 0xFF855B3D.toInt())
+        buffer.rectBorder(x, y, 14, 6, 0xFF3A2516.toInt())
+        buffer.fillRect(x + 2, y + 6, 2, 4, 0xFF3A2516.toInt())
+        buffer.fillRect(x + 10, y + 6, 2, 4, 0xFF3A2516.toInt())
+    }
+
+    private fun drawBed() {
+        val b = CabinMap.BED_RECT
+        val x = b.x.toInt()
+        val y = b.y.toInt()
+        val w = b.w.toInt()
+        val h = b.h.toInt()
+        buffer.blendRect(x + 2, y + h, w - 1, 3, 0xFF1A100A.toInt(), 90)
+        // Bed frame
+        buffer.fillRect(x, y, w, h, 0xFF4A2E1C.toInt())
+        buffer.rectBorder(x, y, w, h, 0xFF21130A.toInt())
+        // Mattress sheet
+        buffer.fillRect(x + 2, y + 4, w - 4, h - 7, 0xFFDCD3BF.toInt())
+        // Pillow
+        buffer.fillRect(x + 5, y + 6, w - 10, 9, 0xFFF2ECE0.toInt())
+        buffer.rectBorder(x + 5, y + 6, w - 10, 9, 0xFFABA08E.toInt())
+        // Autumn plaid blanket
+        buffer.fillRect(x + 2, y + 20, w - 4, h - 23, 0xFF7D3B2E.toInt())
+        buffer.fillRect(x + 2, y + 26, w - 4, 2, 0xFFB87F46.toInt())
+        buffer.fillRect(x + 2, y + 36, w - 4, 2, 0xFFB87F46.toInt())
+        buffer.fillRect(x + 9, y + 20, 2, h - 23, 0xFF52241B.toInt())
+        buffer.fillRect(x + 18, y + 20, 2, h - 23, 0xFF52241B.toInt())
+    }
+
+    private fun drawCloset() {
+        val c = CabinMap.CLOSET_RECT
+        val x = c.x.toInt()
+        val y = c.y.toInt()
+        val w = c.w.toInt()
+        val h = c.h.toInt()
+        buffer.blendRect(x + 2, y + h, w, 3, 0xFF1A100A.toInt(), 110)
+        buffer.fillRect(x, y - 6, w, h + 6, 0xFF472C1A.toInt())
+        buffer.fillRect(x, y - 6, w, 10, 0xFF5C3A23.toInt()) // top crown
+        buffer.rectBorder(x, y - 6, w, h + 6, 0xFF1E120A.toInt())
+        // Double doors + slats
+        buffer.fillRect(x + 13, y + 5, 2, h - 7, 0xFF23150C.toInt())
+        for (sy in (y + 10) until (y + h - 8) step 4) {
+            buffer.fillRect(x + 4, sy, 7, 1, 0xFF2C1B10.toInt())
+            buffer.fillRect(x + 17, sy, 7, 1, 0xFF2C1B10.toInt())
+        }
+        // Brass knobs
+        buffer.fillRect(x + 10, y + 20, 2, 2, 0xFFD9AE55.toInt())
+        buffer.fillRect(x + 16, y + 20, 2, 2, 0xFFD9AE55.toInt())
+    }
+
+    private fun drawStove(timeSec: Float, lit: Boolean) {
+        val s = CabinMap.STOVE_RECT
+        val x = s.x.toInt()
+        val y = s.y.toInt()
+        val w = s.w.toInt()
+        val h = s.h.toInt()
+        buffer.blendRect(x - 1, y + h, w + 1, 3, 0xFF1A100A.toInt(), 100)
+        // Heat-shield stone mat underneath
+        buffer.fillRect(x - 4, y - 2, w + 6, h + 5, 0xFF3E3B38.toInt())
+        // Cast-iron wood stove body
+        buffer.fillRect(x + 2, y, w - 4, h, 0xFF25272B.toInt())
+        buffer.rectBorder(x + 2, y, w - 4, h, 0xFF121316.toInt())
+        // Chimney pipe going up
+        buffer.fillRect(x + 12, y - 16, 6, 18, 0xFF1B1D21.toInt())
+        buffer.fillRect(x + 13, y - 16, 2, 18, 0xFF363B42.toInt())
+        // Stove firebox window
+        val fireColor = if (lit) {
+            if (sin(timeSec * 14f) > 0f) 0xFFFFB242.toInt() else 0xFFEB6B2F.toInt()
+        } else 0xFF16171A.toInt()
+        buffer.fillRect(x + 6, y + 14, 14, 8, fireColor)
+        if (lit) {
+            buffer.fillRect(x + 9, y + 17, 8, 4, 0xFFFFE58A.toInt())
+            // Tiny rising spark above chimney
+            val sparkY = y + 10 - ((timeSec * 12f) % 10f).toInt()
+            buffer.blendRect(x + 11 + (sin(timeSec * 6f) * 3).toInt(), sparkY, 2, 2, 0xFFFFC460.toInt(), 140)
+        }
+        // Kettle on top
+        buffer.fillRect(x + 6, y + 3, 7, 6, 0xFF6B737D.toInt())
+        buffer.fillRect(x + 8, y + 1, 3, 2, 0xFF2B2F36.toInt())
+    }
+
+    private fun drawCoffeeCounter(timeSec: Float, brewed: Boolean) {
+        val c = CabinMap.COUNTER_RECT
+        val x = c.x.toInt()
+        val y = c.y.toInt()
+        val w = c.w.toInt()
+        val h = c.h.toInt()
+        buffer.fillRect(x, y, w, h, 0xFF523522.toInt())
+        buffer.fillRect(x + 2, y + 2, w - 4, h - 4, 0xFF6E4B32.toInt())
+        buffer.rectBorder(x, y, w, h, 0xFF28180E.toInt())
+
+        // Coffee maker base
+        buffer.fillRect(x + 6, y + 7, 14, 16, 0xFF262A30.toInt())
+        buffer.rectBorder(x + 6, y + 7, 14, 16, 0xFF101214.toInt())
+        // Glass pot filled with dark coffee
+        buffer.fillRect(x + 8, y + 14, 8, 7, if (brewed) 0xFF472515.toInt() else 0xFF8AA4B5.toInt())
+        buffer.fillRect(x + 10, y + 14, 2, 5, if (brewed) 0xFF7D4B30.toInt() else 0xFFC5DBE8.toInt())
+        // Power LED
+        buffer.fillRect(x + 17, y + 10, 2, 2, if (brewed) 0xFFFF6B4A.toInt() else 0xFF505B63.toInt())
+
+        // Ceramic mug next to maker
+        buffer.fillRect(x + 9, y + 27, 7, 6, 0xFFE5DAC4.toInt())
+        buffer.fillRect(x + 10, y + 28, 5, 2, if (brewed) 0xFF4A2513.toInt() else 0xFFC4B79E.toInt())
+
+        // Rising steam wisps when coffee is brewed
+        if (brewed) {
+            for (i in 0..2) {
+                val p = (timeSec * 0.9f + i * 0.33f) % 1f
+                val sy = (y + 13 - p * 12f).toInt()
+                val sx = (x + 11 + sin(timeSec * 3.5f + i * 2f) * 2.5f).toInt()
+                buffer.blendRect(sx, sy, 2, 2, 0xFFEAF2FA.toInt(), ((1f - p) * 145f).toInt())
+            }
+        }
+    }
+
+    private fun drawFridge() {
+        val f = CabinMap.FRIDGE_RECT
+        val x = f.x.toInt()
+        val y = f.y.toInt()
+        val w = f.w.toInt()
+        val h = f.h.toInt()
+        buffer.blendRect(x - 1, y + h, w + 1, 3, 0xFF1A100A.toInt(), 95)
+        // Retro pale sage/cream fridge
+        buffer.fillRect(x, y - 5, w, h + 5, 0xFFAAB5A8.toInt())
+        buffer.fillRect(x + 2, y - 3, w - 4, 8, 0xFFC2CCC0.toInt())
+        buffer.rectBorder(x, y - 5, w, h + 5, 0xFF3E453D.toInt())
+        // Freezer seam + door handles
+        buffer.fillRect(x + 1, y + 10, w - 2, 1, 0xFF5A6359.toInt())
+        buffer.fillRect(x + 3, y + 14, 2, 9, 0xFF5A6359.toInt())
+        buffer.fillRect(x + 3, y + 2, 2, 5, 0xFF5A6359.toInt())
+    }
+
+    private fun drawJackSprite(
+        x: Int,
+        y: Int,
+        facing: Direction,
+        isMoving: Boolean,
+        isStealth: Boolean,
+        flashlightOn: Boolean,
+        timeSec: Float
+    ) {
+        // Ground contact shadow
+        buffer.blendRect(x - 7, y - 2, 14, 5, 0xFF0E0906.toInt(), 115)
+
+        val stepCycle = if (isMoving) {
+            val f = ((timeSec * (if (isStealth) 5.5f else 9f)).toInt()) % 4
+            when (f) {
+                1 -> -1
+                3 -> 1
+                else -> 0
+            }
+        } else 0
+
+        val crouch = if (isStealth) 3 else 0
+        val bob = if (isMoving && stepCycle != 0) -1 else 0
+        val topY = y - 25 + crouch + bob
+
+        val bootCol = 0xFF211711.toInt()
+        val pantsCol = 0xFF2D3947.toInt()
+        val jacketCol = 0xFF506B47.toInt()
+        val jacketDark = 0xFF384C32.toInt()
+        val skinCol = 0xFFE2B48E.toInt()
+        val hairCol = 0xFF4B2E1E.toInt()
+        val hairHi = 0xFF6E4730.toInt()
+
+        // Legs & boots
+        val lFootY = y - 4 + (if (stepCycle == -1) -1 else 0)
+        val rFootY = y - 4 + (if (stepCycle == 1) -1 else 0)
+        buffer.fillRect(x - 4, lFootY - 4, 3, 6, pantsCol)
+        buffer.fillRect(x + 1, rFootY - 4, 3, 6, pantsCol)
+        buffer.fillRect(x - 4, lFootY + 1, 3, 2, bootCol)
+        buffer.fillRect(x + 1, rFootY + 1, 3, 2, bootCol)
+
+        // Ranger jacket torso
+        buffer.fillRect(x - 5, topY + 11, 10, 9 - crouch / 2, jacketCol)
+        buffer.fillRect(x - 5, topY + 17 - crouch / 2, 10, 2, jacketDark)
+        // Small gold badge if facing down
+        if (facing == Direction.DOWN) {
+            buffer.fillRect(x + 2, topY + 13, 2, 2, 0xFFE8BC58.toInt())
+        }
+        // Arms
+        val armShift = stepCycle
+        buffer.fillRect(x - 7, topY + 11 - armShift, 2, 7, jacketDark)
+        buffer.fillRect(x + 5, topY + 11 + armShift, 2, 7, jacketDark)
+        if (flashlightOn) {
+            val fx = when (facing) {
+                Direction.LEFT -> x - 8
+                Direction.RIGHT -> x + 6
+                else -> x + 5
+            }
+            buffer.fillRect(fx, topY + 15, 3, 2, 0xFFFFEA99.toInt())
+        }
+
+        // Head
+        buffer.fillRect(x - 5, topY + 2, 10, 9, skinCol)
+        buffer.fillRect(x - 5, topY, 10, 4, hairCol)
+        buffer.fillRect(x - 3, topY, 6, 1, hairHi)
+        when (facing) {
+            Direction.UP -> {
+                buffer.fillRect(x - 5, topY + 1, 10, 9, hairCol)
+                buffer.fillRect(x - 3, topY + 2, 6, 2, hairHi)
+            }
+            Direction.DOWN -> {
+                buffer.fillRect(x - 5, topY + 2, 2, 3, hairCol)
+                buffer.fillRect(x + 3, topY + 2, 2, 3, hairCol)
+                buffer.fillRect(x - 3, topY + 6, 2, 2, 0xFF14181F.toInt())
+                buffer.fillRect(x + 1, topY + 6, 2, 2, 0xFF14181F.toInt())
+            }
+            Direction.LEFT -> {
+                buffer.fillRect(x - 1, topY + 2, 6, 7, hairCol)
+                buffer.fillRect(x - 4, topY + 6, 2, 2, 0xFF14181F.toInt())
+            }
+            Direction.RIGHT -> {
+                buffer.fillRect(x - 5, topY + 2, 6, 7, hairCol)
+                buffer.fillRect(x + 2, topY + 6, 2, 2, 0xFF14181F.toInt())
+            }
+        }
+    }
+
+    private fun drawCeilingLampShade(lightsOn: Boolean) {
+        // Subtle tiny overhead hanging lamp fixture anchored slightly above center
+        val lx = 240
+        val ly = 56
+        buffer.fillRect(lx, 42, 1, 14, 0xFF1E1A18.toInt())
+        buffer.fillRect(lx - 4, ly, 9, 3, 0xFF363C42.toInt())
+        buffer.fillRect(lx - 2, ly + 3, 5, 2, if (lightsOn) 0xFFFFE594.toInt() else 0xFF4F555E.toInt())
+    }
+
+    private fun drawEmotionBubble(cx: Int, topY: Int, emotion: Emotion, timeSec: Float) {
+        val by = topY + (sin(timeSec * 8f) * 1.2f).roundToInt()
+        buffer.fillRect(cx - 6, by - 10, 12, 10, 0xFFF4EFE4.toInt())
+        buffer.rectBorder(cx - 6, by - 10, 12, 10, 0xFF1A222E.toInt())
+        buffer.fillRect(cx - 1, by, 3, 2, 0xFFF4EFE4.toInt())
+        when (emotion) {
+            Emotion.EXCLAMATION -> {
+                buffer.fillRect(cx - 1, by - 8, 2, 4, 0xFFD94A38.toInt())
+                buffer.fillRect(cx - 1, by - 3, 2, 1, 0xFFD94A38.toInt())
+            }
+            Emotion.QUESTION -> {
+                buffer.fillRect(cx - 2, by - 8, 4, 1, 0xFF28588A.toInt())
+                buffer.fillRect(cx + 1, by - 7, 1, 2, 0xFF28588A.toInt())
+                buffer.fillRect(cx - 1, by - 5, 2, 1, 0xFF28588A.toInt())
+                buffer.fillRect(cx - 1, by - 3, 2, 1, 0xFF28588A.toInt())
+            }
+            Emotion.SILENCE -> {
+                buffer.fillRect(cx - 4, by - 5, 2, 2, 0xFF4A5360.toInt())
+                buffer.fillRect(cx - 1, by - 5, 2, 2, 0xFF4A5360.toInt())
+                buffer.fillRect(cx + 2, by - 5, 2, 2, 0xFF4A5360.toInt())
+            }
+            Emotion.NONE -> Unit
+        }
+    }
+
+    private fun drawInteractMarker(cx: Int, cy: Int) {
+        // Crisp glowing amber diamond bobbing above the nearby object
+        buffer.fillRect(cx - 3, cy - 3, 6, 6, 0xFF1B1510.toInt())
+        buffer.fillRect(cx - 2, cy - 2, 4, 4, 0xFFF2A649.toInt())
+        buffer.fillRect(cx - 1, cy - 1, 2, 2, 0xFFFFEBAA.toInt())
+    }
+
+    private fun drawDustMotes(timeSec: Float, lightsOn: Boolean) {
+        if (!lightsOn) return
+        for (i in dustMotes.indices) {
+            val (bx, by) = dustMotes[i]
+            val mx = (bx + sin(timeSec * 0.6f + i) * 7f).toInt()
+            val my = (by + cos(timeSec * 0.45f + i * 1.3f) * 5f).toInt()
+            buffer.blendRect(mx, my, 1, 1, 0xFFFFE5A6.toInt(), 95)
+        }
+    }
+
+    private fun drawExteriorRain(timeSec: Float, onlyOutsideCabin: Boolean) {
+        val cl = CabinMap.CABIN_LEFT
+        val cr = CabinMap.CABIN_RIGHT
+        val ct = CabinMap.CABIN_TOP
+        val cb = CabinMap.CABIN_BOTTOM
+        for (drop in rainDrops) {
+            val speed = drop[2]
+            val rx = ((drop[0] + timeSec * 42f * speed) % buffer.width).toInt()
+            val ry = ((drop[1] + timeSec * 140f * speed) % buffer.height).toInt()
+            if (onlyOutsideCabin && rx in cl..cr && ry in ct..cb) continue
+            buffer.blendLine(rx, ry, rx + 2, ry + 6, 0xFF9FB8D4.toInt(), 65)
+        }
+    }
+
+    private fun applyCabinLighting(timeSec: Float, state: GameUiState) {
+        val lightsOn = state.progress.lightsOn
+        val night = state.progress.nightMood
+
+        // Base atmospheric grade (dusk warm vs midnight cool dark)
+        when {
+            !lightsOn && night -> buffer.applyTintMultiply(0.32f, 0.40f, 0.62f)
+            !lightsOn -> buffer.applyTintMultiply(0.46f, 0.52f, 0.72f)
+            night -> buffer.applyTintMultiply(0.76f, 0.78f, 0.90f)
+            else -> buffer.applyTintMultiply(0.95f, 0.90f, 0.86f)
+        }
+
+        // Warm overhead lamp glow when switched on
+        if (lightsOn) {
+            val flicker = 0.93f + 0.07f * sin(timeSec * 6.5f) * cos(timeSec * 2.7f)
+            buffer.addGlowCircle(240, 128, 128, 120, 78, 34, 0.44f * flicker)
+        }
+
+        // Stove crackling fire glow
+        if (state.progress.stoveLit) {
+            val stoveFlicker = 0.86f + 0.14f * sin(timeSec * 13.0f)
+            buffer.addGlowCircle(338, 114, 72, 210, 96, 30, 0.58f * stoveFlicker)
+        }
+
+        // CB Radio subtle teal glow
+        buffer.addGlowCircle(176, 72, 26, 40, 145, 130, 0.35f)
+
+        // Jack's directional flashlight cone!
+        if (state.flashlightOn) {
+            val dirAngle = when (state.facing) {
+                Direction.RIGHT -> 0f
+                Direction.DOWN -> (PI / 2.0).toFloat()
+                Direction.LEFT -> PI.toFloat()
+                Direction.UP -> (-PI / 2.0).toFloat()
+            }
+            val oy = state.playerY - 12f
+            val ox = state.playerX
+            buffer.addFlashlightCone(
+                ox = ox,
+                oy = oy,
+                dirAngle = dirAngle,
+                range = 128f,
+                halfSpreadRad = 0.46f,
+                strength = if (lightsOn) 0.52f else 0.95f
+            )
+        }
+    }
+
+    private fun lerpInt(a: Int, b: Int, t: Float): Int = (a + (b - a) * t).toInt().coerceIn(0, 255)
+}
