@@ -27,10 +27,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.game.AppScreen
 import com.example.game.GameViewModel
+import com.example.game.SceneId
 import com.example.ui.CreditsOverlay
 import com.example.ui.ExitConfirmOverlay
 import com.example.ui.GameCanvasView
 import com.example.ui.InGameHudAndDialogue
+import com.example.ui.IntroSequenceOverlay
 import com.example.ui.InventoryOverlay
 import com.example.ui.MainMenuOverlay
 import com.example.ui.OptionsPanelOverlay
@@ -77,6 +79,7 @@ private fun IronbarkApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val lang = uiState.settings.language
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -122,7 +125,7 @@ private fun IronbarkApp(
                         true
                     }
                     Key.E, Key.Spacebar, Key.Enter -> {
-                        if (isDown && uiState.screen == AppScreen.PLAYING) {
+                        if (isDown && uiState.screen == AppScreen.PLAYING && uiState.scene != SceneId.PROLOGUE_INTRO) {
                             viewModel.onActionPressed()
                             true
                         } else false
@@ -140,7 +143,6 @@ private fun IronbarkApp(
                 }
             }
     ) {
-        // Always-rendered 480x270 pixel-perfect canvas (Tower 11 or animated menu backdrop)
         GameCanvasView(
             uiState = uiState,
             viewModel = viewModel
@@ -150,6 +152,8 @@ private fun IronbarkApp(
             AppScreen.MAIN_MENU -> {
                 MainMenuOverlay(
                     hasSavedGame = uiState.hasSavedGame,
+                    language = lang,
+                    onLanguageSelected = { selected -> viewModel.setLanguage(selected) },
                     onPlay = { viewModel.startNewGame() },
                     onContinue = { viewModel.continueGame() },
                     onOptions = { viewModel.openOptions(true) },
@@ -158,25 +162,33 @@ private fun IronbarkApp(
                 )
             }
             AppScreen.PLAYING, AppScreen.PAUSED -> {
-                TouchControlsOverlay(
-                    uiState = uiState,
-                    onMoveInput = { x, y -> viewModel.setMoveInput(x, y) },
-                    onActionPressed = { viewModel.onActionPressed() },
-                    onFlashlightToggle = { viewModel.toggleFlashlight() },
-                    onStealthToggle = { viewModel.toggleStealth() }
-                )
-                InGameHudAndDialogue(
-                    uiState = uiState,
-                    onPauseClick = { viewModel.pauseGame() },
-                    onInventoryClick = { viewModel.toggleInventoryPanel() },
-                    onAdvanceDialogue = { viewModel.advanceDialogue() },
-                    onChoiceSelected = { id -> viewModel.onChoiceSelected(id) }
-                )
+                if (uiState.scene == SceneId.PROLOGUE_INTRO) {
+                    IntroSequenceOverlay(
+                        language = lang,
+                        onComplete = { viewModel.finishIntroSequence() }
+                    )
+                } else {
+                    TouchControlsOverlay(
+                        uiState = uiState,
+                        onMoveInput = { x, y -> viewModel.setMoveInput(x, y) },
+                        onActionPressed = { viewModel.onActionPressed() },
+                        onFlashlightToggle = { viewModel.toggleFlashlight() },
+                        onStealthToggle = { viewModel.toggleStealth() }
+                    )
+                    InGameHudAndDialogue(
+                        uiState = uiState,
+                        onPauseClick = { viewModel.pauseGame() },
+                        onInventoryClick = { viewModel.toggleInventoryPanel() },
+                        onAdvanceDialogue = { viewModel.advanceDialogue() },
+                        onChoiceSelected = { id -> viewModel.onChoiceSelected(id) }
+                    )
+                }
             }
         }
 
         if (uiState.screen == AppScreen.PAUSED && !uiState.showOptions) {
             PauseMenuOverlay(
+                language = lang,
                 onResume = { viewModel.resumeGame() },
                 onOptions = { viewModel.openOptions(true) },
                 onRestart = { viewModel.restartCabin() },
@@ -186,6 +198,7 @@ private fun IronbarkApp(
 
         if (uiState.showInventoryPanel) {
             InventoryOverlay(
+                language = lang,
                 items = uiState.inventory,
                 onToggleFlashlight = { viewModel.toggleFlashlight() },
                 onClose = { viewModel.toggleInventoryPanel() }
@@ -201,11 +214,44 @@ private fun IronbarkApp(
         }
 
         if (uiState.showCredits) {
-            CreditsOverlay(onClose = { viewModel.openCredits(false) })
+            CreditsOverlay(
+                language = lang,
+                onClose = { viewModel.openCredits(false) }
+            )
+        }
+
+        if (uiState.showMissingBoard) {
+            com.example.ui.MissingBoardOverlay(
+                onClose = { viewModel.closeMissingBoard() }
+            )
+        }
+
+        if (uiState.showRulesBoard) {
+            com.example.ui.TowerRulesBoardOverlay(
+                onClose = { viewModel.closeRulesBoard() }
+            )
+        }
+
+        if (uiState.showRainbowComputer) {
+            com.example.ui.RainbowOsOverlay(
+                mode = uiState.rainbowMode,
+                passwordError = uiState.passwordError,
+                onStartUpdate = { viewModel.startRainbowUpdate() },
+                onUpdateFinished = { viewModel.finishRainbowUpdate() },
+                onSubmitPassword = { pw -> viewModel.submitRainbowPassword(pw) },
+                onOpenMode = { m -> viewModel.setRainbowMode(m) },
+                onSubmitReport = { t, w, c, h, r -> viewModel.submitServiceReport(t, w, c, h, r) },
+                onExitComputer = { viewModel.exitRainbowComputer() }
+            )
+        }
+
+        uiState.showTimeCardText?.let { timeCard ->
+            com.example.ui.TimeInterludeOverlay(timeText = timeCard)
         }
 
         if (uiState.showExitConfirm) {
             ExitConfirmOverlay(
+                language = lang,
                 onConfirmExit = onExitApp,
                 onCancel = { viewModel.openExitConfirm(false) }
             )

@@ -26,16 +26,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.example.game.AppLanguage
 import com.example.game.ControlMode
 import com.example.game.GameSettings
+import com.example.game.GameStrings
 import com.example.game.InventoryItem
 import com.example.ui.theme.AmberBright
 import com.example.ui.theme.AmberGlow
@@ -49,15 +50,17 @@ import com.example.ui.theme.SlatePanelSolid
 
 @Composable
 fun PauseMenuOverlay(
+    language: AppLanguage,
     onResume: () -> Unit,
     onOptions: () -> Unit,
     onRestart: () -> Unit,
     onMainMenu: () -> Unit
 ) {
+    val s = remember(language) { GameStrings.of(language) }
     ModalBackdrop {
-        PixelPanelCard(title = stringResource(R.string.pause_title), maxWidth = 310) {
+        PixelPanelCard(title = s.pauseTitle, maxWidth = 310) {
             MenuActionButton(
-                label = stringResource(R.string.pause_resume),
+                label = s.resume,
                 primary = true,
                 onClick = onResume,
                 modifier = Modifier
@@ -65,7 +68,7 @@ fun PauseMenuOverlay(
                     .testTag("pause_resume_button")
             )
             MenuActionButton(
-                label = stringResource(R.string.menu_options),
+                label = s.options,
                 primary = false,
                 onClick = onOptions,
                 modifier = Modifier
@@ -73,7 +76,7 @@ fun PauseMenuOverlay(
                     .testTag("pause_options_button")
             )
             MenuActionButton(
-                label = stringResource(R.string.pause_restart),
+                label = s.restart,
                 primary = false,
                 onClick = onRestart,
                 modifier = Modifier
@@ -81,7 +84,7 @@ fun PauseMenuOverlay(
                     .testTag("pause_restart_button")
             )
             MenuActionButton(
-                label = stringResource(R.string.pause_main_menu),
+                label = s.mainMenu,
                 primary = false,
                 onClick = onMainMenu,
                 modifier = Modifier
@@ -98,72 +101,89 @@ fun OptionsPanelOverlay(
     onUpdate: ((GameSettings) -> GameSettings) -> Unit,
     onClose: () -> Unit
 ) {
+    val s = remember(settings.language) { GameStrings.of(settings.language) }
     ModalBackdrop {
-        PixelPanelCard(title = stringResource(R.string.options_title), maxWidth = 480) {
+        PixelPanelCard(title = s.optionsTitle, maxWidth = 480) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 210.dp)
+                    .heightIn(max = 216.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SectionLabel("AUDIO")
+                SectionLabel(s.languageSection)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppLanguage.entries.forEach { lang ->
+                        ModeChip(
+                            label = lang.label.uppercase(),
+                            selected = settings.language == lang,
+                            onClick = { onUpdate { it.copy(language = lang) } },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = SlateBorder.copy(alpha = 0.5f))
+                SectionLabel(s.audioSection)
                 SettingSliderRow(
-                    label = "Volumen General",
+                    label = s.masterVol,
                     value = settings.masterVolume,
                     onValueChange = { v -> onUpdate { it.copy(masterVolume = v) } }
                 )
                 SettingSliderRow(
-                    label = "Efectos (SFX)",
+                    label = s.sfxVol,
                     value = settings.sfxVolume,
                     onValueChange = { v -> onUpdate { it.copy(sfxVolume = v) } }
                 )
                 SettingSliderRow(
-                    label = "Ambiente",
+                    label = s.ambientVol,
                     value = settings.ambientVolume,
                     onValueChange = { v -> onUpdate { it.copy(ambientVolume = v) } }
                 )
 
                 HorizontalDivider(color = SlateBorder.copy(alpha = 0.5f))
-                SectionLabel("CONTROLES TÁCTILES")
+                SectionLabel(s.controlsSection)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ModeChip(
-                        label = "D-PAD EN CRUZ",
+                        label = s.dpadLabel,
                         selected = settings.controlMode == ControlMode.DPAD,
                         onClick = { onUpdate { it.copy(controlMode = ControlMode.DPAD) } },
                         modifier = Modifier.weight(1f)
                     )
                     ModeChip(
-                        label = "JOYSTICK VIRTUAL",
+                        label = s.joystickLabel,
                         selected = settings.controlMode == ControlMode.JOYSTICK,
                         onClick = { onUpdate { it.copy(controlMode = ControlMode.JOYSTICK) } },
                         modifier = Modifier.weight(1f)
                     )
                 }
                 SettingSliderRow(
-                    label = "Opacidad Controles",
+                    label = s.controlsOpacity,
                     value = settings.controlsOpacity,
                     valueRange = 0.35f..1f,
                     onValueChange = { v -> onUpdate { it.copy(controlsOpacity = v) } }
                 )
 
                 HorizontalDivider(color = SlateBorder.copy(alpha = 0.5f))
-                SectionLabel("VISUAL Y ACCESIBILIDAD")
+                SectionLabel(s.visualSection)
                 SettingSwitchRow(
-                    label = "Filtro VHS / Grano CRT",
+                    label = s.vhsFilter,
                     checked = settings.vhsFilterEnabled,
                     onCheckedChange = { c -> onUpdate { it.copy(vhsFilterEnabled = c) } }
                 )
                 SettingSwitchRow(
-                    label = "Vibración Háptica",
+                    label = s.haptics,
                     checked = settings.hapticsEnabled,
                     onCheckedChange = { c -> onUpdate { it.copy(hapticsEnabled = c) } }
                 )
                 SettingSwitchRow(
-                    label = "Subtítulos Ambientales",
+                    label = s.ambientSubtitles,
                     checked = settings.ambientSubtitlesEnabled,
                     onCheckedChange = { c -> onUpdate { it.copy(ambientSubtitlesEnabled = c) } }
                 )
@@ -171,7 +191,7 @@ fun OptionsPanelOverlay(
 
             Spacer(modifier = Modifier.height(4.dp))
             MenuActionButton(
-                label = stringResource(R.string.options_back),
+                label = s.back,
                 primary = true,
                 onClick = onClose,
                 modifier = Modifier
@@ -184,12 +204,14 @@ fun OptionsPanelOverlay(
 
 @Composable
 fun InventoryOverlay(
+    language: AppLanguage,
     items: List<InventoryItem>,
     onToggleFlashlight: () -> Unit,
     onClose: () -> Unit
 ) {
+    val s = remember(language) { GameStrings.of(language) }
     ModalBackdrop {
-        PixelPanelCard(title = "INVENTARIO · TORRE 11", maxWidth = 420) {
+        PixelPanelCard(title = s.inventoryTitle, maxWidth = 420) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items.forEach { item ->
                     Row(
@@ -234,7 +256,7 @@ fun InventoryOverlay(
                                     modifier = Modifier.padding(horizontal = 12.dp)
                                 ) {
                                     Text(
-                                        text = if (item.active) "APAGAR" else "ENCENDER",
+                                        text = if (item.active) s.turnOff else s.turnOn,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             color = if (item.active) NightInk else ParchmentText
                                         )
@@ -246,7 +268,7 @@ fun InventoryOverlay(
                 }
             }
             MenuActionButton(
-                label = stringResource(R.string.options_back),
+                label = s.back,
                 primary = true,
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth()
@@ -256,23 +278,24 @@ fun InventoryOverlay(
 }
 
 @Composable
-fun CreditsOverlay(onClose: () -> Unit) {
+fun CreditsOverlay(language: AppLanguage, onClose: () -> Unit) {
+    val s = remember(language) { GameStrings.of(language) }
     ModalBackdrop {
-        PixelPanelCard(title = "CRÉDITOS", maxWidth = 390) {
+        PixelPanelCard(title = s.creditsTitle, maxWidth = 390) {
             Text(
-                text = "Ironbark Lookout 2D — Prototipo inicial basado en el GDD de adaptación móvil.",
+                text = s.creditsLine1,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp)
             )
             Text(
-                text = "Estilo visual: 2D Top-Down pixel-perfect (480×270 escalado sin suavizado), inspirado en RPG Maker y To the Moon.",
+                text = s.creditsLine2,
                 style = MaterialTheme.typography.bodyMedium.copy(color = MutedSlateText, fontSize = 17.sp)
             )
             Text(
-                text = "Alcance actual: Cabina interior de la Torre 11, movimiento táctil, interacción, subtítulos obligatorios, audio procedural y menú/pausa.",
+                text = s.creditsLine3,
                 style = MaterialTheme.typography.bodyMedium.copy(color = AmberBright, fontSize = 17.sp)
             )
             MenuActionButton(
-                label = stringResource(R.string.options_back),
+                label = s.back,
                 primary = true,
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth()
@@ -283,13 +306,15 @@ fun CreditsOverlay(onClose: () -> Unit) {
 
 @Composable
 fun ExitConfirmOverlay(
+    language: AppLanguage,
     onConfirmExit: () -> Unit,
     onCancel: () -> Unit
 ) {
+    val s = remember(language) { GameStrings.of(language) }
     ModalBackdrop {
-        PixelPanelCard(title = "¿SALIR DEL JUEGO?", maxWidth = 320) {
+        PixelPanelCard(title = s.exitTitle, maxWidth = 320) {
             Text(
-                text = "Tu progreso en la cabina se guarda automáticamente.",
+                text = s.exitMessage,
                 style = MaterialTheme.typography.bodyMedium.copy(color = MutedSlateText, fontSize = 17.sp)
             )
             Row(
@@ -297,13 +322,13 @@ fun ExitConfirmOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 MenuActionButton(
-                    label = "CANCELAR",
+                    label = s.cancel,
                     primary = false,
                     onClick = onCancel,
                     modifier = Modifier.weight(1f)
                 )
                 MenuActionButton(
-                    label = "SALIR",
+                    label = s.exit,
                     primary = true,
                     onClick = onConfirmExit,
                     modifier = Modifier.weight(1f)

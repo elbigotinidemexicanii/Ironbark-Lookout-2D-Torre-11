@@ -7,15 +7,73 @@ enum class AppScreen {
 }
 
 enum class SceneId(val displayTitle: String) {
+    PROLOGUE_INTRO("IRONBARK"),
     PROLOGUE_DRIVE_DAY("RUTA 19 — DÍA"),
+    PROLOGUE_DINER_EXTERIOR("ESTACIONAMIENTO"),
     PROLOGUE_DINER("CAFETERÍA DE RUTA"),
     PROLOGUE_BATHROOM("BAÑO"),
     PROLOGUE_DRIVE_NIGHT("RUTA 19 — NOCHE"),
     PROLOGUE_RANGER_OUTSIDE("ENTRADA DEL PARQUE"),
     PROLOGUE_RANGER_OFFICE("OFICINA DEL JEFE"),
+    PROLOGUE_TRAIL_BRIDGE("PUENTE Y ANTENA"),
+    PROLOGUE_TRAIL_CROSSROADS("BIFURCACIÓN"),
     PROLOGUE_TOWER_BASE("BASE TORRE 11"),
+    PROLOGUE_TOWER_STAIRS("ESCALERAS TORRE 11"),
     TOWER_CABIN("TORRE 11")
 }
+
+enum class TowerArrivalStage {
+    LIGHTS_OFF,
+    DROP_SUITCASE,
+    CLOSE_DOOR,
+    SIT_RADIO_STATIC,
+    COMPUTER_UPDATE,
+    FIND_PASSWORD,
+    COMPUTER_LOGIN,
+    RAINBOW_OS,
+    CONNOR_CALL,
+    DONE_LOCKED
+}
+
+enum class RainbowScreenMode {
+    OLD_TERMINAL,
+    UPDATE,
+    LOGIN,
+    DESKTOP,
+    REPORT_FORM
+}
+
+enum class BillyStage {
+    NOT_SCARED,
+    CHATTING,
+    CHECKING_COMPUTER,
+    OPENING_PATH,
+    DONE
+}
+
+enum class DinerStage {
+    ENTER_GREETING,
+    CHOOSE_SEAT,
+    WAITING_BARBARA_FIRST,
+    WAIT_RETRY_ORDER,
+    ORDERING,
+    WAITING_FOR_BATHROOM_THOUGHT,
+    NEED_BATHROOM,
+    WAITING_FOR_FOOD,
+    EATING_FOOD,
+    AFTER_MEAL_CHAT,
+    WAITING_KAYLA_AND_BILL,
+    PAYING_BILL,
+    DONE_LEAVE
+}
+
+data class TrafficVehicle(
+    val x: Float,
+    val y: Float,
+    val speed: Float,
+    val isCamper: Boolean,
+    val color: Int
+)
 
 enum class Direction {
     DOWN,
@@ -42,7 +100,9 @@ enum class Speaker {
     CONNOR,
     MOM,
     WAITRESS,
-    CHIEF
+    CHIEF,
+    MITCH,
+    KAYLA
 }
 
 enum class PortraitMood {
@@ -89,18 +149,30 @@ enum class InteractableId {
     WINDOW_WEST,
     WINDOW_EAST,
 
+    // Diner Exterior
+    DINER_EXT_DOOR,
+    DINER_EXT_CAMPER,
+
     // Diner
     DINER_BOOTH,
+    DINER_BOOTH_LEFT,
+    DINER_BOOTH_BOTTOM,
     DINER_COUNTER,
+    DINER_CUSTOMER_1,
+    DINER_CUSTOMER_2,
+    DINER_CUSTOMER_3,
     DINER_BATHROOM_DOOR,
     DINER_EXIT_DOOR,
 
     // Bathroom
     BATHROOM_TOILET,
+    BATHROOM_FLUSH,
     BATHROOM_SINK,
+    BATHROOM_TOWEL,
     BATHROOM_EXIT_DOOR,
 
     // Ranger Station Exterior
+    RANGER_BULLETIN_BOARD,
     RANGER_OFFICE_DOOR,
     RANGER_PARK_SIGN,
     RANGER_CAMPER,
@@ -109,12 +181,28 @@ enum class InteractableId {
     // Ranger Office Interior
     OFFICE_CENTER_TRIGGER,
     OFFICE_CHIEF,
+    OFFICE_COMPUTER,
     OFFICE_MAP,
     OFFICE_EXIT_DOOR,
 
-    // Tower Base Exterior
+    // Night Trail: Bridge & Signal Tower
+    TRAIL_SIGNAL_TOWER,
+    TRAIL_BRIDGE_EAST,
+
+    // Night Trail: Crossroads
+    CROSSROADS_SIGN,
+    CROSSROADS_LEFT_TOWER,
+    CROSSROADS_RIGHT_GOLD_CREEK,
+
+    // Tower Base Exterior & Stairs
+    TOWER_OUTHOUSE,
     TOWER_STAIRS,
-    TOWER_SIGN
+    TOWER_SIGN,
+    STAIRS_TOP_DOOR,
+
+    // Tower 11 Arrival additions
+    CABIN_SUITCASE_SPOT,
+    CABIN_COMPUTER
 }
 
 data class PixelRect(
@@ -149,7 +237,10 @@ data class DialogueLine(
     val mood: PortraitMood = PortraitMood.CALM,
     val emotion: Emotion = Emotion.NONE,
     val soundCue: String? = null,
-    val isPhoneMessage: Boolean = false
+    val isPhoneMessage: Boolean = false,
+    val chatHeader: String? = null,
+    val showIdCard: Boolean = false,
+    val triggerTruckPass: Boolean = false
 )
 
 data class ChoiceOption(
@@ -172,7 +263,8 @@ data class GameSettings(
     val controlMode: ControlMode = ControlMode.DPAD,
     val controlsOpacity: Float = 0.72f,
     val hapticsEnabled: Boolean = true,
-    val ambientSubtitlesEnabled: Boolean = true
+    val ambientSubtitlesEnabled: Boolean = true,
+    val language: AppLanguage = AppLanguage.ES
 )
 
 data class CabinProgress(
@@ -194,17 +286,43 @@ data class CabinProgress(
 data class PrologueProgress(
     val familyTextStage: Int = 0,
     val dayDriveDone: Boolean = false,
+    val sawDinerSign: Boolean = false,
+    val parkedAtDiner: Boolean = false,
+    val dinerStage: DinerStage = DinerStage.ENTER_GREETING,
+    val chosenSeatId: InteractableId? = null,
     val foodOrdered: String? = null,
+    val drinkOrdered: String? = null,
     val foodEaten: Boolean = false,
     val tipPercent: Int? = null,
+    val billPaid: Boolean = false,
     val needsBathroom: Boolean = false,
     val peed: Boolean = false,
+    val flushed: Boolean = false,
     val handsWashed: Boolean = false,
+    val handsDried: Boolean = false,
     val nightDriveDone: Boolean = false,
+    val saw802Time: Boolean = false,
+    val parkedAtRanger: Boolean = false,
+    val sawMissingBoard: Boolean = false,
+    val billyStage: BillyStage = BillyStage.NOT_SCARED,
+    val hasTowerKeys: Boolean = false,
     val chiefScareDone: Boolean = false,
     val talkedToChief: Boolean = false,
     val hasFlashlight: Boolean = false,
-    val arrivedTowerCabin: Boolean = false
+    val saw1132Time: Boolean = false,
+    val crossedBridge: Boolean = false,
+    val sawSignalTower: Boolean = false,
+    val sawCrossroadsSign: Boolean = false,
+    val arrivedTowerCabin: Boolean = false,
+    val towerArrivalStage: TowerArrivalStage = TowerArrivalStage.LIGHTS_OFF,
+    val suitcaseDropped: Boolean = false,
+    val doorClosed: Boolean = false,
+    val radioStaticHeard: Boolean = false,
+    val rainbowUpdated: Boolean = false,
+    val sawRulesPassword: Boolean = false,
+    val rainbowUnlocked: Boolean = false,
+    val reportFormSubmitted: Boolean = false,
+    val connorCallDone: Boolean = false
 )
 
 data class InventoryItem(
@@ -232,6 +350,8 @@ data class GameUiState(
     val showCredits: Boolean = false,
     val showExitConfirm: Boolean = false,
     val showInventoryPanel: Boolean = false,
+    val showMissingBoard: Boolean = false,
+    val showTimeCardText: String? = null,
     val hasSavedGame: Boolean = false,
     val settings: GameSettings = GameSettings(),
     val playerX: Float = 240f,
@@ -240,6 +360,7 @@ data class GameUiState(
     val isMoving: Boolean = false,
     val isStealth: Boolean = false,
     val flashlightOn: Boolean = false,
+    val carryingSuitcase: Boolean = false,
     val emotion: Emotion = Emotion.NONE,
     val nearbyInteractable: Interactable? = null,
     val progress: CabinProgress = CabinProgress(),
@@ -255,12 +376,31 @@ data class GameUiState(
     val inventory: List<InventoryItem> = emptyList(),
     // Drive & cinematic effects
     val driveScroll: Float = 0f,
-    val driveLaneOffset: Float = 0f,
+    val driveSpeed: Float = 155f,
+    val driveLaneOffset: Float = 38f,
+    val truckActive: Boolean = false,
+    val truckY: Float = -180f,
+    val drivingInLot: Boolean = false,
+    val camperLotX: Float = 66f,
+    val camperLotY: Float = 198f,
+    val barbaraX: Float = 192f,
+    val barbaraY: Float = 66f,
+    val barbaraTargetX: Float = 192f,
+    val barbaraTargetY: Float = 66f,
+    val trafficVehicles: List<TrafficVehicle> = emptyList(),
+    val plateOnTable: Boolean = false,
     val chiefVisible: Boolean = false,
     val chiefX: Float = 240f,
-    val chiefY: Float = 112f,
+    val chiefY: Float = 122f,
+    val chiefTargetX: Float = 240f,
+    val chiefTargetY: Float = 122f,
     val screenShake: Float = 0f,
     val scareFlashAlpha: Float = 0f,
     val sceneFadeAlpha: Float = 0f,
-    val sittingAtBooth: Boolean = false
+    val sittingAtBooth: Boolean = false,
+    val sittingAtDesk: Boolean = false,
+    val showRulesBoard: Boolean = false,
+    val showRainbowComputer: Boolean = false,
+    val rainbowMode: RainbowScreenMode = RainbowScreenMode.OLD_TERMINAL,
+    val passwordError: String? = null
 )

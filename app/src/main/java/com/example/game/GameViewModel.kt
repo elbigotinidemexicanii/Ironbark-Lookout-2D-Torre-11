@@ -42,8 +42,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var emotionClearJob: Job? = null
     private var toastClearJob: Job? = null
     private var fadeJob: Job? = null
+    private var barbaraTimerJob: Job? = null
     private var ambientCycleTimer = 0f
     private var footstepTimer = 0f
+    private var trafficSpawnTimer = 0f
+    private var customerChatSeed = 0
     private var timeSec = 0f
     private var ambientIdx = 0
 
@@ -60,48 +63,129 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun startNewGame() {
         dialogueQueue.clear()
         typewriterJob?.cancel()
+        barbaraTimerJob?.cancel()
         onDialogueComplete = null
         val freshCabin = CabinProgress()
         val freshPrologue = PrologueProgress()
         _uiState.update {
             it.copy(
                 screen = AppScreen.PLAYING,
-                scene = SceneId.PROLOGUE_DRIVE_DAY,
+                scene = SceneId.PROLOGUE_INTRO,
                 showOptions = false,
                 showCredits = false,
                 showExitConfirm = false,
                 showInventoryPanel = false,
+                showMissingBoard = false,
+                showTimeCardText = null,
                 playerX = 240f,
                 playerY = 160f,
                 facing = Direction.UP,
                 isMoving = false,
                 isStealth = false,
                 flashlightOn = false,
+                carryingSuitcase = false,
                 emotion = Emotion.NONE,
                 progress = freshCabin,
                 prologue = freshPrologue,
                 activeDialogue = null,
                 activeChoice = null,
-                ambientSubtitle = "[Motor constante sobre el asfalto]",
+                ambientSubtitle = null,
                 clockLabel = "13:15",
                 routineCompleteBanner = false,
                 driveScroll = 0f,
-                driveLaneOffset = 0f,
+                driveSpeed = 155f,
+                driveLaneOffset = 38f,
+                truckActive = false,
+                truckY = -180f,
+                drivingInLot = false,
+                camperLotX = 78f,
+                camperLotY = 186f,
+                barbaraX = 192f,
+                barbaraY = 66f,
+                barbaraTargetX = 192f,
+                barbaraTargetY = 66f,
+                trafficVehicles = emptyList(),
+                plateOnTable = false,
                 chiefVisible = false,
+                chiefX = 240f,
+                chiefY = 122f,
+                chiefTargetX = 240f,
+                chiefTargetY = 122f,
                 sittingAtBooth = false,
+                sittingAtDesk = false,
+                showRulesBoard = false,
+                showRainbowComputer = false,
+                rainbowMode = RainbowScreenMode.OLD_TERMINAL,
+                passwordError = null,
                 screenShake = 0f,
                 scareFlashAlpha = 0f,
                 sceneFadeAlpha = 0f,
                 inventory = buildInventory(false, freshCabin, freshPrologue)
             )
         }
+        audio.setEngineMode(false)
+        audio.setAmbientPaused(true)
+    }
+
+    fun finishIntroSequence() {
+        if (_uiState.value.scene != SceneId.PROLOGUE_INTRO) return
+        _uiState.update {
+            it.copy(
+                scene = SceneId.PROLOGUE_DRIVE_DAY,
+                ambientSubtitle = "[Motor constante sobre el asfalto]",
+                clockLabel = "13:15",
+                driveLaneOffset = 38f,
+                truckActive = false,
+                truckY = -180f,
+                sceneFadeAlpha = 0f
+            )
+        }
         audio.setEngineMode(true)
         audio.startAmbientLoop()
         audio.setAmbientPaused(false)
         saveCurrentCheckpoint()
-        enqueueDialogue(PrologueMaps.dayDriveStartLines()) {
-            showChoice(PrologueMaps.FAMILY_REPLY_CHOICE)
+        startDayDriveSequence()
+    }
+
+    private fun startDayDriveSequence() {
+        enqueueDialogue(RoadChats.fullDayDriveSequence()) {
+            _uiState.update {
+                it.copy(prologue = it.prologue.copy(dayDriveDone = true, sawDinerSign = true, familyTextStage = 2))
+            }
+            enqueueDialogue(
+                listOf(
+                    DialogueLine(
+                        speaker = Speaker.JACK,
+                        speakerName = "Jack Nelson",
+                        text = "Vi el restaurante del que hablaba Kayla.",
+                        mood = PortraitMood.CALM,
+                        emotion = Emotion.EXCLAMATION
+                    ),
+                    DialogueLine(
+                        speaker = Speaker.NARRATOR,
+                        speakerName = "ROSEBURG",
+                        text = "Pasas unas casas y una gasolinera. Entra al estacionamiento de la cafetería y estaciona tu camper."
+                    )
+                )
+            ) {
+                transitionToScene(SceneId.PROLOGUE_DINER_EXTERIOR, 240f, 128f, Direction.UP, "14:25") {
+                    _uiState.update {
+                        it.copy(
+                            drivingInLot = true,
+                            camperLotX = 82f,
+                            camperLotY = 182f
+                        )
+                    }
+                    audio.setEngineMode(true)
+                    showToast("Estaciona tu camper en el cuadro amarillo")
+                }
+            }
         }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        updateSettings { it.copy(language = language) }
+        audio.playSwitchClick()
     }
 
     fun continueGame() {
@@ -118,17 +202,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showCredits = false,
                 showExitConfirm = false,
                 showInventoryPanel = false,
+                showMissingBoard = false,
+                showTimeCardText = null,
                 playerX = cp.playerX,
                 playerY = cp.playerY,
                 facing = cp.facing,
                 flashlightOn = cp.flashlightOn && (cp.prologue.hasFlashlight || cp.scene == SceneId.TOWER_CABIN),
+                carryingSuitcase = cp.prologue.parkedAtRanger && !cp.prologue.suitcaseDropped,
                 progress = cp.progress,
                 prologue = cp.prologue,
                 activeDialogue = null,
                 activeChoice = null,
                 clockLabel = cp.savedAtText,
                 chiefVisible = cp.prologue.chiefScareDone && cp.scene == SceneId.PROLOGUE_RANGER_OFFICE,
+                chiefX = 240f,
+                chiefY = 122f,
+                chiefTargetX = 240f,
+                chiefTargetY = 122f,
                 sittingAtBooth = false,
+                sittingAtDesk = false,
+                showRulesBoard = false,
+                showRainbowComputer = false,
+                passwordError = null,
                 routineCompleteBanner = cp.progress.completedRoutineCount == 4,
                 inventory = buildInventory(cp.flashlightOn, cp.progress, cp.prologue)
             )
@@ -136,11 +231,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         audio.setEngineMode(isDriving)
         audio.startAmbientLoop()
         audio.setAmbientPaused(false)
-        showToast("Continuando — ${cp.scene.displayTitle}")
-        if (cp.scene == SceneId.PROLOGUE_DRIVE_DAY && !cp.prologue.dayDriveDone) {
-            enqueueDialogue(PrologueMaps.dayDriveStartLines()) { showChoice(PrologueMaps.FAMILY_REPLY_CHOICE) }
+        showToast("Continuando — ${GameStrings.sceneTitle(cp.scene, _uiState.value.settings.language)}")
+        if (cp.scene == SceneId.PROLOGUE_INTRO) {
+            audio.setAmbientPaused(true)
+        } else if (cp.scene == SceneId.PROLOGUE_DRIVE_DAY && !cp.prologue.dayDriveDone) {
+            startDayDriveSequence()
+        } else if (cp.scene == SceneId.PROLOGUE_DINER_EXTERIOR && !cp.prologue.parkedAtDiner) {
+            _uiState.update { it.copy(drivingInLot = true, camperLotX = 82f, camperLotY = 182f) }
         } else if (cp.scene == SceneId.PROLOGUE_DRIVE_NIGHT && !cp.prologue.nightDriveDone) {
-            enqueueDialogue(PrologueMaps.nightDriveLines()) { transitionToScene(SceneId.PROLOGUE_RANGER_OUTSIDE, 146f, 152f, Direction.RIGHT, "20:24") }
+            startNightDriveSequence()
+        } else if (cp.scene == SceneId.PROLOGUE_RANGER_OUTSIDE && !cp.prologue.parkedAtRanger) {
+            _uiState.update { it.copy(drivingInLot = true, camperLotX = 365f, camperLotY = 165f) }
+        }
+    }
+
+    private fun startNightDriveSequence() {
+        enqueueDialogue(PrologueMaps.nightDriveLines()) {
+            _uiState.update {
+                it.copy(
+                    clockLabel = "20:02",
+                    prologue = it.prologue.copy(nightDriveDone = true, saw802Time = true)
+                )
+            }
+            enqueueDialogue(DinerScript.nightArrival802Lines()) {
+                transitionToScene(SceneId.PROLOGUE_RANGER_OUTSIDE, 118f, 150f, Direction.UP, "20:02") {
+                    _uiState.update {
+                        it.copy(
+                            drivingInLot = true,
+                            camperLotX = 340f,
+                            camperLotY = 178f
+                        )
+                    }
+                    audio.setEngineMode(true)
+                    showToast("8:02 pm — Estaciona la camper en la grava")
+                }
+            }
         }
     }
 
@@ -168,6 +293,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         inputX = 0f
         inputY = 0f
         typewriterJob?.cancel()
+        barbaraTimerJob?.cancel()
         dialogueQueue.clear()
         onDialogueComplete = null
         saveCurrentCheckpoint()
@@ -191,6 +317,145 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun openCredits(open: Boolean) = _uiState.update { it.copy(showCredits = open) }
     fun openExitConfirm(open: Boolean) = _uiState.update { it.copy(showExitConfirm = open) }
     fun toggleInventoryPanel() = _uiState.update { it.copy(showInventoryPanel = !it.showInventoryPanel) }
+    fun closeMissingBoard() {
+        audio.playSwitchClick()
+        _uiState.update { it.copy(showMissingBoard = false) }
+        if (_uiState.value.prologue.sawMissingBoard) {
+            enqueueDialogue(
+                listOf(
+                    DialogueLine(
+                        speaker = Speaker.JACK,
+                        speakerName = "Jack Nelson",
+                        text = "Tres personas desaparecidas cerca de aquí... Mejor entro ya a la oficina del guardabosques.",
+                        mood = PortraitMood.CONCERNED
+                    )
+                )
+            )
+        }
+    }
+
+    fun closeRulesBoard() {
+        audio.playSwitchClick()
+        val firstSaw = !_uiState.value.prologue.sawRulesPassword
+        _uiState.update {
+            val nextStage = if (it.prologue.rainbowUpdated && !it.prologue.rainbowUnlocked) {
+                TowerArrivalStage.COMPUTER_LOGIN
+            } else it.prologue.towerArrivalStage
+            it.copy(
+                showRulesBoard = false,
+                prologue = it.prologue.copy(
+                    sawRulesPassword = true,
+                    towerArrivalStage = nextStage
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        if (firstSaw) {
+            enqueueDialogue(TowerArrivalScript.rulesFoundPasswordLines())
+        }
+    }
+
+    fun startRainbowUpdate() {
+        audio.playInteractConfirm()
+        _uiState.update { it.copy(rainbowMode = RainbowScreenMode.UPDATE) }
+    }
+
+    fun finishRainbowUpdate() {
+        audio.playPhoneChime()
+        _uiState.update {
+            it.copy(
+                rainbowMode = RainbowScreenMode.LOGIN,
+                passwordError = null,
+                prologue = it.prologue.copy(
+                    rainbowUpdated = true,
+                    towerArrivalStage = if (it.prologue.sawRulesPassword) TowerArrivalStage.COMPUTER_LOGIN else TowerArrivalStage.FIND_PASSWORD
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun submitRainbowPassword(rawPassword: String) {
+        val cleaned = rawPassword.trim().lowercase()
+        val valid = cleaned == "ironbark" || cleaned == "ironbark11" || cleaned == "ironbark 11"
+        if (valid) {
+            audio.playPhoneChime()
+            triggerHaptic(22L)
+            _uiState.update {
+                it.copy(
+                    rainbowMode = RainbowScreenMode.DESKTOP,
+                    passwordError = null,
+                    prologue = it.prologue.copy(
+                        rainbowUnlocked = true,
+                        towerArrivalStage = TowerArrivalStage.RAINBOW_OS
+                    )
+                )
+            }
+            saveCurrentCheckpoint()
+        } else {
+            audio.playSwitchClick()
+            _uiState.update {
+                it.copy(passwordError = "Contraseña incorrecta. Revisa el pizarrón del mapa.")
+            }
+        }
+    }
+
+    fun setRainbowMode(mode: RainbowScreenMode) {
+        audio.playSwitchClick()
+        _uiState.update { it.copy(rainbowMode = mode) }
+    }
+
+    fun submitServiceReport(
+        temp: String,
+        wind: String,
+        weather: String,
+        hikers: String,
+        reportedBy: String
+    ) {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                prologue = it.prologue.copy(reportFormSubmitted = true),
+                progress = it.progress.copy(reportSent = true)
+            )
+        }
+        saveCurrentCheckpoint()
+        showToast("Reporte meteorológico guardado ($weather)")
+    }
+
+    fun exitRainbowComputer() {
+        val s = _uiState.value
+        audio.playSwitchClick()
+        _uiState.update { it.copy(showRainbowComputer = false, passwordError = null) }
+        val pr = s.prologue
+        when {
+            pr.rainbowUnlocked && !pr.connorCallDone -> {
+                _uiState.update {
+                    it.copy(
+                        sittingAtDesk = true,
+                        prologue = it.prologue.copy(towerArrivalStage = TowerArrivalStage.CONNOR_CALL)
+                    )
+                }
+                triggerConnorRadioCall()
+            }
+            pr.rainbowUpdated && !pr.rainbowUnlocked -> {
+                _uiState.update { it.copy(sittingAtDesk = false) }
+                if (!pr.sawRulesPassword) {
+                    enqueueDialogue(TowerArrivalScript.passwordHintLines())
+                }
+            }
+            else -> {
+                _uiState.update { it.copy(sittingAtDesk = false) }
+            }
+        }
+    }
+
+    private fun triggerConnorRadioCall() {
+        audio.playRadioSquelch()
+        enqueueDialogue(TowerArrivalScript.connorIncomingAlert()) {
+            showChoice(TowerArrivalScript.CONNOR_CHOICE_1)
+        }
+    }
 
     fun updateSettings(transform: (GameSettings) -> GameSettings) {
         val next = transform(_uiState.value.settings)
@@ -233,21 +498,244 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(activeChoice = null) }
 
         when (choice.id) {
-            "family_reply" -> {
-                _uiState.update { it.copy(prologue = it.prologue.copy(dayDriveDone = true, familyTextStage = 2)) }
-                enqueueDialogue(PrologueMaps.dayDriveAfterReplyLines(optionId)) {
-                    transitionToScene(SceneId.PROLOGUE_DINER, 240f, 194f, Direction.UP, "14:25") {
-                        enqueueDialogue(
-                            listOf(
-                                DialogueLine(
-                                    speaker = Speaker.JACK,
-                                    speakerName = "Jack Nelson",
-                                    text = "Qué olor tan rico a café y parrilla. Voy a sentarme en esa mesa para pedir algo de comer.",
-                                    mood = PortraitMood.CALM
-                                )
+            "connor_c1" -> {
+                val reply = TowerArrivalScript.CONNOR_CHOICE_1.options.firstOrNull { it.id == optionId }?.label ?: "Soy Jack"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply)) +
+                        TowerArrivalScript.connorAfterChoice1()
+                ) {
+                    showChoice(TowerArrivalScript.CONNOR_CHOICE_2)
+                }
+            }
+            "connor_c2" -> {
+                val reply = TowerArrivalScript.CONNOR_CHOICE_2.options.firstOrNull { it.id == optionId }?.label ?: "¿Quién?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply)) +
+                        TowerArrivalScript.connorAfterChoice2()
+                ) {
+                    showChoice(TowerArrivalScript.CONNOR_CHOICE_3)
+                }
+            }
+            "connor_c3" -> {
+                val reply = TowerArrivalScript.CONNOR_CHOICE_3.options.firstOrNull { it.id == optionId }?.label ?: "Solo buscando un cambio"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply)) +
+                        TowerArrivalScript.connorClosingChat(optionId)
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 122f,
+                            facing = Direction.DOWN,
+                            prologue = it.prologue.copy(
+                                connorCallDone = true,
+                                towerArrivalStage = TowerArrivalStage.DONE_LOCKED
+                            ),
+                            progress = it.progress.copy(checkedInConnor = true)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Fin de la actualización actual — Torre 11")
+                }
+            }
+            "billy_scare" -> {
+                val reply = BillyOfficeScript.CHOICE_1_SCARE.options.firstOrNull { it.id == optionId }?.label ?: "Me asusté"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        BillyOfficeScript.afterScareChoice()
+                ) {
+                    showChoice(BillyOfficeScript.CHOICE_2_PERMIT)
+                }
+            }
+            "billy_permit" -> {
+                val reply = BillyOfficeScript.CHOICE_2_PERMIT.options.firstOrNull { it.id == optionId }?.label ?: "Oh, no soy un campista"
+                enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply))) {
+                    showChoice(BillyOfficeScript.CHOICE_3_TRANSFER)
+                }
+            }
+            "billy_transfer" -> {
+                val reply = BillyOfficeScript.CHOICE_3_TRANSFER.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Soy el recién transferido a la torre de vigía"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply)) +
+                        BillyOfficeScript.afterTransferChoice()
+                ) {
+                    // Billy walks over to his computer to verify Jack's transfer!
+                    _uiState.update {
+                        it.copy(
+                            chiefTargetX = 224f,
+                            chiefTargetY = 120f,
+                            prologue = it.prologue.copy(billyStage = BillyStage.CHECKING_COMPUTER)
+                        )
+                    }
+                    showToast("Billy revisando en la computadora...")
+                    viewModelScope.launch {
+                        delay(2600L)
+                        _uiState.update {
+                            it.copy(
+                                chiefTargetX = 240f,
+                                chiefTargetY = 124f,
+                                prologue = it.prologue.copy(billyStage = BillyStage.CHATTING)
+                            )
+                        }
+                        delay(600L)
+                        enqueueDialogue(BillyOfficeScript.afterComputerCheck()) {
+                            showChoice(BillyOfficeScript.CHOICE_4_TAKE_KEYS)
+                        }
+                    }
+                }
+            }
+            "billy_take_keys" -> {
+                audio.playInteractConfirm()
+                _uiState.update { st ->
+                    val up = st.prologue.copy(hasTowerKeys = true, billyStage = BillyStage.OPENING_PATH)
+                    st.copy(
+                        prologue = up,
+                        inventory = buildInventory(st.flashlightOn, st.progress, up)
+                    )
+                }
+                showToast("Llaves de la Torre 11 obtenidas")
+                // Billy walks toward door to open the path!
+                _uiState.update { it.copy(chiefTargetX = 240f, chiefTargetY = 176f) }
+                enqueueDialogue(BillyOfficeScript.openPathThenOfferFlashlight()) {
+                    _uiState.update { it.copy(chiefTargetX = 240f, chiefTargetY = 124f) }
+                    showChoice(BillyOfficeScript.CHOICE_5_FLASHLIGHT_REPLY)
+                }
+            }
+            "billy_flash_reply" -> {
+                val reply = BillyOfficeScript.CHOICE_5_FLASHLIGHT_REPLY.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Gracias Billy"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply)) +
+                        BillyOfficeScript.offerFlashlightPrompt()
+                ) {
+                    showChoice(BillyOfficeScript.CHOICE_6_TAKE_FLASHLIGHT)
+                }
+            }
+            "billy_take_flashlight" -> {
+                audio.playSwitchClick()
+                _uiState.update { st ->
+                    val up = st.prologue.copy(hasFlashlight = true)
+                    st.copy(
+                        flashlightOn = true,
+                        prologue = up,
+                        inventory = buildInventory(true, st.progress, up)
+                    )
+                }
+                showToast("Linterna obtenida")
+                enqueueDialogue(BillyOfficeScript.welcomeAndTower12()) {
+                    showChoice(BillyOfficeScript.CHOICE_7_CONNOR_REPLY)
+                }
+            }
+            "billy_connor_reply" -> {
+                val reply = BillyOfficeScript.CHOICE_7_CONNOR_REPLY.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Gracias Billy"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply)) +
+                        BillyOfficeScript.northAdvice()
+                ) {
+                    showChoice(BillyOfficeScript.CHOICE_8_NORTH_WARNING)
+                }
+            }
+            "billy_north_warning" -> {
+                enqueueDialogue(BillyOfficeScript.finalDangerExplanation(askedWhy = optionId == "why")) {
+                    _uiState.update {
+                        it.copy(
+                            prologue = it.prologue.copy(
+                                talkedToChief = true,
+                                billyStage = BillyStage.DONE
                             )
                         )
                     }
+                    saveCurrentCheckpoint()
+                    showToast("Sal de la oficina y toma el sendero este →")
+                }
+            }
+            "barbara_ready" -> {
+                if (optionId == "yes") {
+                    _uiState.update { it.copy(prologue = it.prologue.copy(dinerStage = DinerStage.ORDERING)) }
+                    showChoice(DinerScript.FOOD_CHOICE)
+                } else {
+                    _uiState.update { it.copy(prologue = it.prologue.copy(dinerStage = DinerStage.WAIT_RETRY_ORDER)) }
+                    enqueueDialogue(DinerScript.barbaraNotReady()) {
+                        sendBarbaraToCounter()
+                        barbaraTimerJob?.cancel()
+                        barbaraTimerJob = viewModelScope.launch {
+                            delay(3500L)
+                            if (_uiState.value.scene == SceneId.PROLOGUE_DINER &&
+                                _uiState.value.prologue.dinerStage == DinerStage.WAIT_RETRY_ORDER
+                            ) {
+                                sendBarbaraToChosenSeat()
+                                delay(1400L)
+                                enqueueDialogue(DinerScript.barbaraApproaches()) {
+                                    showChoice(DinerScript.READY_TO_ORDER_CHOICE)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            "barbara_food" -> {
+                val foodLabel = DinerScript.FOOD_CHOICE.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Hamburguesa de queso con papas fritas"
+                _uiState.update { it.copy(prologue = it.prologue.copy(foodOrdered = foodLabel)) }
+                enqueueDialogue(DinerScript.barbaraAfterFood()) {
+                    showChoice(DinerScript.DRINK_CHOICE)
+                }
+            }
+            "barbara_drink" -> {
+                val drinkLabel = DinerScript.DRINK_CHOICE.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Café"
+                _uiState.update { it.copy(prologue = it.prologue.copy(drinkOrdered = drinkLabel)) }
+                showChoice(DinerScript.ANYTHING_ELSE_CHOICE)
+            }
+            "barbara_more" -> {
+                enqueueDialogue(DinerScript.barbaraBringSoon()) {
+                    showChoice(DinerScript.ACK_ORDER_CHOICE)
+                }
+            }
+            "barbara_ack" -> {
+                _uiState.update { it.copy(prologue = it.prologue.copy(dinerStage = DinerStage.WAITING_FOR_BATHROOM_THOUGHT)) }
+                sendBarbaraToCounter()
+                barbaraTimerJob?.cancel()
+                barbaraTimerJob = viewModelScope.launch {
+                    delay(1800L)
+                    if (_uiState.value.scene == SceneId.PROLOGUE_DINER &&
+                        _uiState.value.prologue.dinerStage == DinerStage.WAITING_FOR_BATHROOM_THOUGHT
+                    ) {
+                        enqueueDialogue(DinerScript.bathroomHabitThought()) {
+                            standUpFromBooth()
+                            _uiState.update {
+                                it.copy(prologue = it.prologue.copy(dinerStage = DinerStage.NEED_BATHROOM, needsBathroom = true))
+                            }
+                            saveCurrentCheckpoint()
+                        }
+                    }
+                }
+            }
+            "barbara_bill" -> {
+                val pct = optionId.toIntOrNull() ?: 0
+                audio.playCashRegister()
+                _uiState.update {
+                    it.copy(
+                        prologue = it.prologue.copy(
+                            tipPercent = pct,
+                            billPaid = true,
+                            dinerStage = DinerStage.DONE_LEAVE
+                        )
+                    )
+                }
+                saveCurrentCheckpoint()
+                enqueueDialogue(DinerScript.barbaraThanksAfterBill(pct)) {
+                    standUpFromBooth()
+                    sendBarbaraToCounter()
+                }
+            }
+            "family_reply" -> {
+                _uiState.update { it.copy(prologue = it.prologue.copy(dayDriveDone = true, familyTextStage = 2)) }
+                enqueueDialogue(PrologueMaps.dayDriveAfterReplyLines(optionId)) {
+                    transitionToScene(SceneId.PROLOGUE_DINER, 240f, 194f, Direction.UP, "14:25")
                 }
             }
             "food_menu" -> {
@@ -272,7 +760,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         playerX = 244f,
                         playerY = 152f,
                         facing = Direction.DOWN,
-                        prologue = it.prologue.copy(tipPercent = pct, needsBathroom = true)
+                        prologue = it.prologue.copy(tipPercent = pct, billPaid = true, needsBathroom = true)
                     )
                 }
                 saveCurrentCheckpoint()
@@ -290,6 +778,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        // Parking & exiting the camper in exterior lots
+        if (s.drivingInLot) {
+            handleLotParkAndExit()
+            return
+        }
+
+        // Eating & drinking when seated after Bárbara serves food
+        if (s.scene == SceneId.PROLOGUE_DINER && s.sittingAtBooth &&
+            s.prologue.dinerStage == DinerStage.EATING_FOOD && s.plateOnTable
+        ) {
+            handleEatServedMeal()
+            return
+        }
+
         val target = s.nearbyInteractable ?: run {
             showEmotion(Emotion.SILENCE, 1000L)
             return
@@ -298,15 +800,112 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         handleInteract(target.id)
     }
 
+    private fun handleLotParkAndExit() {
+        val s = _uiState.value
+        val camperBox = PixelRect(s.camperLotX - 24f, s.camperLotY - 12f, 48f, 24f)
+        when (s.scene) {
+            SceneId.PROLOGUE_DINER_EXTERIOR -> {
+                if (PrologueMaps.DINER_EXT_PARKING_BAY.intersects(camperBox)) {
+                    audio.playSwitchClick()
+                    audio.setEngineMode(false)
+                    triggerHaptic(25L)
+                    _uiState.update {
+                        it.copy(
+                            drivingInLot = false,
+                            camperLotX = PrologueMaps.DINER_EXT_PARKING_BAY.centerX,
+                            camperLotY = PrologueMaps.DINER_EXT_PARKING_BAY.centerY,
+                            playerX = PrologueMaps.DINER_EXT_PARKING_BAY.centerX,
+                            playerY = PrologueMaps.DINER_EXT_PARKING_BAY.y - 6f,
+                            facing = Direction.UP,
+                            prologue = it.prologue.copy(parkedAtDiner = true)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Camper estacionada — Entra a la cafetería")
+                } else {
+                    showToast("Estaciona dentro del cuadro amarillo")
+                }
+            }
+            SceneId.PROLOGUE_RANGER_OUTSIDE -> {
+                if (PrologueMaps.RANGER_PARKING_BAY.intersects(camperBox)) {
+                    audio.playSwitchClick()
+                    audio.setEngineMode(false)
+                    triggerHaptic(25L)
+                    _uiState.update {
+                        it.copy(
+                            drivingInLot = false,
+                            carryingSuitcase = true,
+                            camperLotX = 95f,
+                            camperLotY = 182f,
+                            playerX = 148f,
+                            playerY = 154f,
+                            facing = Direction.UP,
+                            prologue = it.prologue.copy(parkedAtRanger = true)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(
+                                speaker = Speaker.JACK,
+                                speakerName = "Jack Nelson",
+                                text = "Bajé con mi maleta. Antes de entrar a la oficina, voy a revisar el tablero de madera con avisos."
+                            )
+                        )
+                    )
+                } else {
+                    showToast("Estaciona la camper en el espacio amarillo de grava")
+                }
+            }
+            else -> Unit
+        }
+    }
+
     private fun handleInteract(id: InteractableId) {
         val s = _uiState.value
         when (s.scene) {
             SceneId.TOWER_CABIN -> handleCabinInteract(id)
+            SceneId.PROLOGUE_DINER_EXTERIOR -> handleDinerExteriorInteract(id)
             SceneId.PROLOGUE_DINER -> handleDinerInteract(id)
             SceneId.PROLOGUE_BATHROOM -> handleBathroomInteract(id)
             SceneId.PROLOGUE_RANGER_OUTSIDE -> handleRangerOutsideInteract(id)
             SceneId.PROLOGUE_RANGER_OFFICE -> handleRangerOfficeInteract(id)
+            SceneId.PROLOGUE_TRAIL_BRIDGE -> handleTrailBridgeInteract(id)
+            SceneId.PROLOGUE_TRAIL_CROSSROADS -> handleTrailCrossroadsInteract(id)
             SceneId.PROLOGUE_TOWER_BASE -> handleTowerBaseInteract(id)
+            SceneId.PROLOGUE_TOWER_STAIRS -> handleTowerStairsInteract(id)
+            else -> Unit
+        }
+    }
+
+    private fun handleDinerExteriorInteract(id: InteractableId) {
+        val pr = _uiState.value.prologue
+        when (id) {
+            InteractableId.DINER_EXT_DOOR -> {
+                if (pr.billPaid) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya comí y pagué. Mejor subo a la camper.")))
+                } else {
+                    audio.playSwitchClick()
+                    transitionToScene(SceneId.PROLOGUE_DINER, 240f, 194f, Direction.UP, "14:28") {
+                        if (pr.dinerStage == DinerStage.ENTER_GREETING) {
+                            enqueueDialogue(DinerScript.enterDinerGreeting()) {
+                                _uiState.update { it.copy(prologue = it.prologue.copy(dinerStage = DinerStage.CHOOSE_SEAT)) }
+                                saveCurrentCheckpoint()
+                            }
+                        }
+                    }
+                }
+            }
+            InteractableId.DINER_EXT_CAMPER -> {
+                if (!pr.billPaid) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Tengo mucha hambre. Primero entro a comer a la cafetería.")))
+                } else {
+                    audio.playSwitchClick()
+                    transitionToScene(SceneId.PROLOGUE_DRIVE_NIGHT, 240f, 160f, Direction.UP, "19:52") {
+                        startNightDriveSequence()
+                    }
+                }
+            }
             else -> Unit
         }
     }
@@ -314,86 +913,128 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun handleDinerInteract(id: InteractableId) {
         val pr = _uiState.value.prologue
         when (id) {
-            InteractableId.DINER_BOOTH, InteractableId.DINER_COUNTER -> {
-                when {
-                    !pr.foodEaten && pr.foodOrdered == null -> {
+            InteractableId.DINER_CUSTOMER_1,
+            InteractableId.DINER_CUSTOMER_2,
+            InteractableId.DINER_CUSTOMER_3 -> {
+                customerChatSeed++
+                audio.playInteractConfirm()
+                enqueueDialogue(DinerScript.customerDialogue(id, customerChatSeed))
+            }
+            InteractableId.DINER_BOOTH_LEFT,
+            InteractableId.DINER_BOOTH,
+            InteractableId.DINER_BOOTH_BOTTOM -> {
+                when (pr.dinerStage) {
+                    DinerStage.ENTER_GREETING, DinerStage.CHOOSE_SEAT -> {
                         audio.playInteractConfirm()
-                        showChoice(PrologueMaps.FOOD_MENU_CHOICE)
-                    }
-                    pr.tipPercent == null -> {
-                        showChoice(PrologueMaps.TIP_CHOICE)
-                    }
-                    !pr.handsWashed -> {
-                        enqueueDialogue(
-                            listOf(
-                                DialogueLine(
-                                    speaker = Speaker.JACK,
-                                    speakerName = "Jack Nelson",
-                                    text = "Mejor voy al baño antes de salir a la carretera."
+                        _uiState.update {
+                            it.copy(
+                                sittingAtBooth = true,
+                                prologue = it.prologue.copy(
+                                    chosenSeatId = id,
+                                    dinerStage = DinerStage.WAITING_BARBARA_FIRST
                                 )
                             )
-                        )
+                        }
+                        showToast("Esperando a Bárbara...")
+                        sendBarbaraToChosenSeat()
+                        barbaraTimerJob?.cancel()
+                        barbaraTimerJob = viewModelScope.launch {
+                            delay(1700L)
+                            if (_uiState.value.scene == SceneId.PROLOGUE_DINER &&
+                                _uiState.value.prologue.dinerStage == DinerStage.WAITING_BARBARA_FIRST
+                            ) {
+                                enqueueDialogue(DinerScript.barbaraApproaches()) {
+                                    showChoice(DinerScript.READY_TO_ORDER_CHOICE)
+                                }
+                            }
+                        }
                     }
-                    else -> {
-                        enqueueDialogue(
-                            listOf(
-                                DialogueLine(
-                                    speaker = Speaker.WAITRESS,
-                                    speakerName = "Camarera",
-                                    text = "¡Buen viaje hacia Ironbark! Tu camper te espera afuera."
-                                )
+                    DinerStage.WAITING_FOR_FOOD -> {
+                        audio.playInteractConfirm()
+                        val seatId = pr.chosenSeatId ?: id
+                        _uiState.update {
+                            it.copy(
+                                sittingAtBooth = true,
+                                prologue = it.prologue.copy(chosenSeatId = seatId)
                             )
-                        )
+                        }
+                        showToast("Esperando tu comida...")
+                        sendBarbaraToChosenSeat()
+                        barbaraTimerJob?.cancel()
+                        barbaraTimerJob = viewModelScope.launch {
+                            delay(1900L)
+                            val st = _uiState.value
+                            if (st.scene == SceneId.PROLOGUE_DINER && st.prologue.dinerStage == DinerStage.WAITING_FOR_FOOD) {
+                                _uiState.update {
+                                    it.copy(
+                                        plateOnTable = true,
+                                        prologue = it.prologue.copy(dinerStage = DinerStage.EATING_FOOD)
+                                    )
+                                }
+                                val food = st.prologue.foodOrdered ?: "tu comida"
+                                val drink = st.prologue.drinkOrdered ?: "tu bebida"
+                                enqueueDialogue(DinerScript.barbaraDeliversFood(food, drink)) {
+                                    sendBarbaraToCounter()
+                                    showToast("Presiona ACCIÓN para comer y beber")
+                                }
+                            }
+                        }
                     }
+                    DinerStage.EATING_FOOD -> handleEatServedMeal()
+                    DinerStage.NEED_BATHROOM -> enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero voy al baño antes de que llegue mi comida."))
+                    )
+                    DinerStage.DONE_LEAVE -> enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya pagué la cuenta. Hora de salir a la camper."))
+                    )
+                    else -> Unit
                 }
             }
+            InteractableId.DINER_COUNTER -> {
+                val line = when (pr.dinerStage) {
+                    DinerStage.CHOOSE_SEAT -> "¡Elige cualquier mesa libre y en un momento voy a atenderte!"
+                    DinerStage.NEED_BATHROOM -> "El baño está allí al fondo a la derecha. Tu orden ya se está preparando."
+                    DinerStage.DONE_LEAVE -> "¡Gracias por venir, buen viaje hacia Ironbark!"
+                    else -> "Siéntate tranquilo en tu mesa, enseguida me acerco."
+                }
+                enqueueDialogue(listOf(DialogueLine(Speaker.WAITRESS, "Bárbara", line)))
+            }
             InteractableId.DINER_BATHROOM_DOOR -> {
-                if (!pr.foodEaten) {
+                if (pr.dinerStage == DinerStage.NEED_BATHROOM || pr.dinerStage == DinerStage.WAITING_FOR_FOOD && !pr.handsDried) {
+                    audio.playSwitchClick()
+                    transitionToScene(SceneId.PROLOGUE_BATHROOM, 240f, 184f, Direction.UP, "14:46")
+                } else {
                     enqueueDialogue(
                         listOf(
                             DialogueLine(
                                 speaker = Speaker.JACK,
                                 speakerName = "Jack Nelson",
-                                text = "Primero tengo demasiada hambre. Voy a sentarme a pedir comida."
+                                text = "Primero voy a sentarme y pedir algo de comer."
                             )
                         )
                     )
-                } else {
-                    audio.playSwitchClick()
-                    transitionToScene(SceneId.PROLOGUE_BATHROOM, 240f, 184f, Direction.UP, "15:05")
                 }
             }
             InteractableId.DINER_EXIT_DOOR -> {
-                when {
-                    !pr.foodEaten -> enqueueDialogue(
-                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Me muero de hambre... mejor pido algo antes de irme."))
-                    )
-                    pr.tipPercent == null -> enqueueDialogue(
-                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Aún no he dejado la propina."))
-                    )
-                    !pr.peed -> enqueueDialogue(
-                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "No aguanto el viaje sin pasar al baño primero."))
-                    )
-                    !pr.handsWashed -> enqueueDialogue(
-                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero voy a lavarme las manos."))
-                    )
-                    else -> {
-                        audio.playSwitchClick()
-                        transitionToScene(SceneId.PROLOGUE_DRIVE_NIGHT, 240f, 160f, Direction.UP, "20:10") {
-                            enqueueDialogue(PrologueMaps.nightDriveLines()) {
-                                transitionToScene(SceneId.PROLOGUE_RANGER_OUTSIDE, 146f, 152f, Direction.RIGHT, "20:24") {
-                                    enqueueDialogue(
-                                        listOf(
-                                            DialogueLine(
-                                                speaker = Speaker.JACK,
-                                                speakerName = "Jack Nelson",
-                                                text = "Llegué. Ahí está la oficina del guardabosques principal."
-                                            )
-                                        )
-                                    )
-                                }
-                            }
-                        }
+                if (!pr.billPaid) {
+                    val reason = when (pr.dinerStage) {
+                        DinerStage.NEED_BATHROOM -> "Primero debo pasar al baño."
+                        DinerStage.EATING_FOOD -> "Primero termino de comer."
+                        DinerStage.PAYING_BILL -> "No puedo irme sin pagar la cuenta."
+                        else -> "Aún no termino en la cafetería."
+                    }
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reason)))
+                } else {
+                    audio.playSwitchClick()
+                    transitionToScene(
+                        SceneId.PROLOGUE_DINER_EXTERIOR,
+                        PrologueMaps.DINER_EXT_PARKING_BAY.centerX,
+                        PrologueMaps.DINER_EXT_PARKING_BAY.y - 6f,
+                        Direction.DOWN,
+                        "15:18"
+                    ) {
+                        _uiState.update { it.copy(drivingInLot = false) }
+                        showToast("Sube a tu camper para continuar a Ironbark")
                     }
                 }
             }
@@ -401,46 +1042,170 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun handleEatServedMeal() {
+        val pr = _uiState.value.prologue
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                plateOnTable = false,
+                prologue = it.prologue.copy(foodEaten = true, dinerStage = DinerStage.AFTER_MEAL_CHAT)
+            )
+        }
+        val food = pr.foodOrdered ?: "comida"
+        val drink = pr.drinkOrdered ?: "bebida"
+        enqueueDialogue(
+            listOf(
+                DialogueLine(
+                    speaker = Speaker.NARRATOR,
+                    speakerName = "CAFETERÍA",
+                    text = "Comes tu $food y bebes tu $drink mientras observas el tráfico en la carretera.",
+                    soundCue = "[Cubiertos suaves sobre el plato]"
+                )
+            )
+        ) {
+            sendBarbaraToChosenSeat()
+            barbaraTimerJob?.cancel()
+            barbaraTimerJob = viewModelScope.launch {
+                delay(1500L)
+                enqueueDialogue(DinerScript.afterMealBarbaraChat()) {
+                    _uiState.update { it.copy(prologue = it.prologue.copy(dinerStage = DinerStage.WAITING_KAYLA_AND_BILL)) }
+                    sendBarbaraToCounter()
+                    barbaraTimerJob?.cancel()
+                    barbaraTimerJob = viewModelScope.launch {
+                        delay(1300L)
+                        enqueueDialogue(DinerScript.kaylaAfterMealSms(food)) {
+                            sendBarbaraToChosenSeat()
+                            barbaraTimerJob?.cancel()
+                            barbaraTimerJob = viewModelScope.launch {
+                                delay(1400L)
+                                _uiState.update { it.copy(prologue = it.prologue.copy(dinerStage = DinerStage.PAYING_BILL)) }
+                                enqueueDialogue(DinerScript.barbaraBringsBill()) {
+                                    showChoice(DinerScript.PAY_BILL_CHOICE)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun standUpFromBooth() {
+        val chosen = _uiState.value.prologue.chosenSeatId
+        val exitPos = when (chosen) {
+            InteractableId.DINER_BOOTH_LEFT -> 124f to 124f
+            InteractableId.DINER_BOOTH_BOTTOM -> 298f to 136f
+            else -> 210f to 124f
+        }
+        _uiState.update {
+            it.copy(
+                sittingAtBooth = false,
+                playerX = exitPos.first,
+                playerY = exitPos.second,
+                facing = Direction.RIGHT
+            )
+        }
+    }
+
+    private fun sendBarbaraToCounter() {
+        _uiState.update { it.copy(barbaraTargetX = 192f, barbaraTargetY = 66f) }
+    }
+
+    private fun sendBarbaraToChosenSeat() {
+        val chosen = _uiState.value.prologue.chosenSeatId
+        val target = when (chosen) {
+            InteractableId.DINER_BOOTH_LEFT -> 122f to 130f
+            InteractableId.DINER_BOOTH_BOTTOM -> 298f to 144f
+            else -> 210f to 130f
+        }
+        _uiState.update { it.copy(barbaraTargetX = target.first, barbaraTargetY = target.second) }
+    }
+
     private fun handleBathroomInteract(id: InteractableId) {
         val pr = _uiState.value.prologue
         when (id) {
             InteractableId.BATHROOM_TOILET -> {
-                audio.playWaterFlow()
                 if (!pr.peed) {
+                    audio.playWaterFlow()
                     _uiState.update { it.copy(prologue = it.prologue.copy(peed = true)) }
                     saveCurrentCheckpoint()
                     enqueueDialogue(
                         listOf(
-                            DialogueLine(Speaker.NARRATOR, "BAÑO", "Terminas de hacer pipí.", soundCue = "[Agua de la cisterna]"),
-                            DialogueLine(Speaker.JACK, "Jack Nelson", "Mucho mejor. Ahora a lavarme las manos en el lavamanos.")
+                            DialogueLine(Speaker.NARRATOR, "BAÑO", "Usas el baño.", soundCue = "[Alivio]"),
+                            DialogueLine(Speaker.JACK, "Jack Nelson", "Ahora tengo que bajar la palanca.")
                         )
                     )
                 } else {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya usé el baño.")))
+                }
+            }
+            InteractableId.BATHROOM_FLUSH -> {
+                if (!pr.peed) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero voy a usar el baño.")))
+                } else if (!pr.flushed) {
+                    audio.playWaterFlow()
+                    _uiState.update { it.copy(prologue = it.prologue.copy(flushed = true)) }
+                    saveCurrentCheckpoint()
                     enqueueDialogue(
-                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya estoy listo. Mejor me lavo las manos si no lo hice."))
+                        listOf(
+                            DialogueLine(Speaker.NARRATOR, "INODORO", "Bajas la palanca.", soundCue = "[Agua de la cisterna]"),
+                            DialogueLine(Speaker.JACK, "Jack Nelson", "Ahora a lavarme las manos en el lavamanos.")
+                        )
                     )
+                } else {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya bajé la palanca.")))
                 }
             }
             InteractableId.BATHROOM_SINK -> {
-                audio.playWaterFlow()
-                if (!pr.peed) {
-                    enqueueDialogue(
-                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero voy a usar el baño."))
-                    )
-                } else {
+                if (!pr.flushed) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo terminar en el inodoro y bajar la palanca.")))
+                } else if (!pr.handsWashed) {
+                    audio.playWaterFlow()
                     _uiState.update { it.copy(prologue = it.prologue.copy(handsWashed = true)) }
                     saveCurrentCheckpoint()
                     enqueueDialogue(
                         listOf(
                             DialogueLine(Speaker.NARRATOR, "LAVAMANOS", "Te lavas bien las manos con agua fría y jabón.", soundCue = "[Agua del grifo corriendo]"),
-                            DialogueLine(Speaker.JACK, "Jack Nelson", "Listo. De vuelta a la camper, ya casi oscurece.")
+                            DialogueLine(Speaker.JACK, "Jack Nelson", "Listo, ahora me seco las manos con las toallas de papel.")
                         )
                     )
+                } else {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya me lavé las manos.")))
+                }
+            }
+            InteractableId.BATHROOM_TOWEL -> {
+                if (!pr.handsWashed) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo lavarme las manos.")))
+                } else if (!pr.handsDried) {
+                    audio.playSwitchClick()
+                    _uiState.update {
+                        it.copy(
+                            prologue = it.prologue.copy(
+                                handsDried = true,
+                                dinerStage = DinerStage.WAITING_FOR_FOOD
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(Speaker.NARRATOR, "SECADOR", "Te secas las manos con papel.", soundCue = "[Papel crujiendo]"),
+                            DialogueLine(Speaker.JACK, "Jack Nelson", "Listo. Vuelvo a mi mesa a esperar la comida.")
+                        )
+                    )
+                } else {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya tengo las manos secas.")))
                 }
             }
             InteractableId.BATHROOM_EXIT_DOOR -> {
-                audio.playSwitchClick()
-                transitionToScene(SceneId.PROLOGUE_DINER, 326f, 88f, Direction.DOWN, "15:12")
+                if (!pr.handsDried && pr.dinerStage == DinerStage.NEED_BATHROOM) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Me falta terminar aquí (usar baño, bajar palanca, lavar y secar manos).")))
+                } else {
+                    audio.playSwitchClick()
+                    transitionToScene(SceneId.PROLOGUE_DINER, 326f, 88f, Direction.DOWN, "14:52") {
+                        showToast("Vuelve a tu mesa para esperar la comida")
+                    }
+                }
             }
             else -> Unit
         }
@@ -449,7 +1214,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun handleRangerOutsideInteract(id: InteractableId) {
         val pr = _uiState.value.prologue
         when (id) {
+            InteractableId.RANGER_BULLETIN_BOARD -> {
+                audio.playInteractConfirm()
+                _uiState.update {
+                    it.copy(
+                        showMissingBoard = true,
+                        prologue = it.prologue.copy(sawMissingBoard = true)
+                    )
+                }
+                saveCurrentCheckpoint()
+            }
             InteractableId.RANGER_OFFICE_DOOR -> {
+                if (!pr.sawMissingBoard && !pr.chiefScareDone) {
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(
+                                speaker = Speaker.JACK,
+                                speakerName = "Jack Nelson",
+                                text = "Antes de entrar, debería echar un vistazo a los postes de madera con información y carteles."
+                            )
+                        )
+                    )
+                    return
+                }
                 audio.playSwitchClick()
                 if (!pr.chiefScareDone) {
                     enqueueDialogue(
@@ -457,7 +1244,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             DialogueLine(
                                 speaker = Speaker.JACK,
                                 speakerName = "Jack Nelson",
-                                text = "¿Buenas noches? No se ve nadie tras el cristal... voy a entrar a ver si está el jefe.",
+                                text = "¿Buenas noches? No se ve nadie tras el cristal... voy a entrar.",
                                 mood = PortraitMood.CONCERNED,
                                 emotion = Emotion.QUESTION
                             )
@@ -480,30 +1267,93 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             InteractableId.RANGER_DIRT_PATH -> {
-                if (!pr.hasFlashlight) {
+                if (!pr.talkedToChief || !pr.hasFlashlight) {
                     enqueueDialogue(
                         listOf(
                             DialogueLine(
                                 speaker = Speaker.JACK,
                                 speakerName = "Jack Nelson",
-                                text = "Ese camino de tierra está totalmente a oscuras. Primero debo hablar con el guardabosques principal en su oficina.",
+                                text = "Primero debo reportarme con el guardabosques en su oficina para recibir mis llaves y linterna.",
                                 mood = PortraitMood.CONCERNED
                             )
                         )
                     )
                 } else {
-                    audio.playInteractConfirm()
-                    transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 58f, 168f, Direction.RIGHT, "20:38") {
-                        enqueueDialogue(
-                            listOf(
-                                DialogueLine(
-                                    speaker = Speaker.JACK,
-                                    speakerName = "Jack Nelson",
-                                    text = "Con esta linterna puedo seguir el sendero hasta las escaleras de la Torre 11."
-                                )
+                    startWalkTo1132Bridge()
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun startWalkTo1132Bridge() {
+        audio.playFootstep(false)
+        viewModelScope.launch {
+            _uiState.update { it.copy(showTimeCardText = "11:32 PM", clockLabel = "23:32") }
+            delay(2400L)
+            _uiState.update {
+                it.copy(
+                    showTimeCardText = null,
+                    prologue = it.prologue.copy(saw1132Time = true)
+                )
+            }
+            transitionToScene(SceneId.PROLOGUE_TRAIL_BRIDGE, 42f, 152f, Direction.RIGHT, "23:32") {
+                _uiState.update { it.copy(flashlightOn = true, carryingSuitcase = true) }
+                enqueueDialogue(
+                    listOf(
+                        DialogueLine(
+                            speaker = Speaker.JACK,
+                            speakerName = "Jack Nelson",
+                            text = "11:32 PM... El bosque está completamente oscuro. Cruzo este puente pequeño y sigo hacia la Torre 11."
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    private fun handleTrailBridgeInteract(id: InteractableId) {
+        when (id) {
+            InteractableId.TRAIL_SIGNAL_TOWER -> {
+                audio.playInteractConfirm()
+                _uiState.update { it.copy(prologue = it.prologue.copy(sawSignalTower = true)) }
+                enqueueDialogue(BillyOfficeScript.signalTowerWarning())
+            }
+            InteractableId.TRAIL_BRIDGE_EAST -> {
+                audio.playFootstep(false)
+                _uiState.update { it.copy(prologue = it.prologue.copy(crossedBridge = true)) }
+                transitionToScene(SceneId.PROLOGUE_TRAIL_CROSSROADS, 240f, 214f, Direction.UP, "23:39") {
+                    _uiState.update { it.copy(flashlightOn = true, carryingSuitcase = true) }
+                    showToast("Lee el cartel y elige el camino izquierdo")
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun handleTrailCrossroadsInteract(id: InteractableId) {
+        when (id) {
+            InteractableId.CROSSROADS_SIGN -> {
+                audio.playInteractConfirm()
+                _uiState.update { it.copy(prologue = it.prologue.copy(sawCrossroadsSign = true)) }
+                enqueueDialogue(BillyOfficeScript.crossroadsSignLines())
+            }
+            InteractableId.CROSSROADS_RIGHT_GOLD_CREEK -> {
+                enqueueDialogue(BillyOfficeScript.wrongWayGoldCreek())
+            }
+            InteractableId.CROSSROADS_LEFT_TOWER -> {
+                audio.playFootstep(false)
+                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 58f, 168f, Direction.RIGHT, "23:44") {
+                    _uiState.update { it.copy(flashlightOn = true, carryingSuitcase = true) }
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(
+                                speaker = Speaker.JACK,
+                                speakerName = "Jack Nelson",
+                                text = "Ahí está la Torre 11... y un baño de madera al lado. Hora de subir las escaleras."
                             )
                         )
-                    }
+                    )
                 }
             }
             else -> Unit
@@ -521,12 +1371,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         listOf(
                             DialogueLine(
                                 speaker = Speaker.CHIEF,
-                                speakerName = "Jefe Miller",
-                                text = "Tu torre es la 11. Sigue el camino de tierra hacia el este usando tu linterna. ¡No pierdas contacto con Connor!"
+                                speakerName = "Billy",
+                                text = "Sigue el camino de tierra hacia el este usando tu linterna. No te alejes media milla al norte de tu torre."
                             )
                         )
                     )
                 }
+            }
+            InteractableId.OFFICE_COMPUTER -> {
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.NARRATOR, "COMPUTADORA", "Una terminal antigua del servicio forestal con el registro de turnos."))
+                )
             }
             InteractableId.OFFICE_MAP -> {
                 enqueueDialogue(
@@ -538,7 +1393,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     triggerChiefJumpScare()
                 } else {
                     audio.playSwitchClick()
-                    transitionToScene(SceneId.PROLOGUE_RANGER_OUTSIDE, 212f, 134f, Direction.DOWN, "20:32")
+                    transitionToScene(SceneId.PROLOGUE_RANGER_OUTSIDE, 212f, 134f, Direction.DOWN, "20:38")
                 }
             }
             else -> Unit
@@ -553,28 +1408,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 chiefVisible = true,
                 chiefX = 240f,
                 chiefY = 122f,
+                chiefTargetX = 240f,
+                chiefTargetY = 122f,
                 screenShake = 1.0f,
                 scareFlashAlpha = 0.88f,
                 emotion = Emotion.EXCLAMATION,
-                prologue = it.prologue.copy(chiefScareDone = true)
+                prologue = it.prologue.copy(chiefScareDone = true, billyStage = BillyStage.CHATTING)
             )
         }
-        enqueueDialogue(PrologueMaps.chiefScareLines()) {
-            _uiState.update { st ->
-                val updatedPrologue = st.prologue.copy(talkedToChief = true, hasFlashlight = true)
-                st.copy(
-                    flashlightOn = true,
-                    prologue = updatedPrologue,
-                    inventory = buildInventory(true, st.progress, updatedPrologue)
-                )
-            }
-            saveCurrentCheckpoint()
-            showToast("Linterna obtenida — Sal al camino de tierra")
+        enqueueDialogue(BillyOfficeScript.scareOpening()) {
+            showChoice(BillyOfficeScript.CHOICE_1_SCARE)
         }
     }
 
     private fun handleTowerBaseInteract(id: InteractableId) {
         when (id) {
+            InteractableId.TOWER_OUTHOUSE -> {
+                audio.playInteractConfirm()
+                enqueueDialogue(BillyOfficeScript.outhouseLines())
+            }
             InteractableId.TOWER_SIGN -> {
                 enqueueDialogue(
                     listOf(DialogueLine(Speaker.NARRATOR, "SEÑAL", "«TORRE DE VIGILANCIA 11 — SOLO PERSONAL AUTORIZADO»"))
@@ -582,60 +1434,224 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             InteractableId.TOWER_STAIRS -> {
                 audio.playFootstep(false)
-                enqueueDialogue(
-                    listOf(
-                        DialogueLine(
-                            speaker = Speaker.NARRATOR,
-                            speakerName = "ESCALERAS DE LA TORRE",
-                            text = "Subes los escalones de madera que crujen bajo el viento helado hasta llegar a la cabina...",
-                            soundCue = "[Pasos crujiendo en las escaleras]"
+                transitionToScene(SceneId.PROLOGUE_TOWER_STAIRS, 176f, 224f, Direction.UP, "23:46") {
+                    _uiState.update { it.copy(flashlightOn = true, carryingSuitcase = true) }
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(
+                                speaker = Speaker.JACK,
+                                speakerName = "Jack Nelson",
+                                text = "Toca subir todas estas escaleras con mi maleta...",
+                                soundCue = "[Viento helado en altura]"
+                            )
                         )
                     )
-                ) {
-                    _uiState.update {
-                        it.copy(
-                            prologue = it.prologue.copy(arrivedTowerCabin = true),
-                            progress = it.progress.copy(nightMood = true)
-                        )
-                    }
-                    transitionToScene(SceneId.TOWER_CABIN, CabinMap.SPAWN_X, CabinMap.SPAWN_Y, Direction.UP, "20:48") {
-                        enqueueDialogue(CabinMap.introDialogue())
-                    }
                 }
             }
             else -> Unit
         }
     }
 
+    private fun handleTowerStairsInteract(id: InteractableId) {
+        if (id == InteractableId.STAIRS_TOP_DOOR) {
+            audio.playSwitchClick()
+            _uiState.update {
+                it.copy(
+                    carryingSuitcase = true,
+                    flashlightOn = true,
+                    prologue = it.prologue.copy(
+                        arrivedTowerCabin = true,
+                        towerArrivalStage = TowerArrivalStage.LIGHTS_OFF,
+                        suitcaseDropped = false,
+                        doorClosed = false
+                    ),
+                    progress = it.progress.copy(lightsOn = false, nightMood = true)
+                )
+            }
+            transitionToScene(SceneId.TOWER_CABIN, 240f, 194f, Direction.UP, "23:48") {
+                enqueueDialogue(TowerArrivalScript.cabinArrivalDarkLines())
+            }
+        }
+    }
+
     private fun handleCabinInteract(id: InteractableId) {
         val s = _uiState.value
-        val (lines, nextProgress) = CabinMap.buildDialogueFor(id, s.progress)
+        val pr = s.prologue
 
         when (id) {
-            InteractableId.RADIO_DESK -> audio.playRadioSquelch()
-            InteractableId.LIGHT_SWITCH -> audio.playSwitchClick()
-            InteractableId.STOVE, InteractableId.COFFEE_MAKER -> audio.playCoffeeOrStove()
-            else -> audio.playInteractConfirm()
-        }
+            InteractableId.LIGHT_SWITCH -> {
+                audio.playSwitchClick()
+                if (pr.towerArrivalStage == TowerArrivalStage.LIGHTS_OFF && !s.progress.lightsOn) {
+                    _uiState.update {
+                        it.copy(
+                            progress = it.progress.copy(lightsOn = true),
+                            prologue = it.prologue.copy(towerArrivalStage = TowerArrivalStage.DROP_SUITCASE)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(TowerArrivalScript.lightsTurnedOnLines())
+                    return
+                }
+                val (lines, nextProgress) = CabinMap.buildDialogueFor(id, s.progress)
+                _uiState.update { it.copy(progress = nextProgress) }
+                enqueueDialogue(lines)
+                return
+            }
 
-        val routineJustFinished = s.progress.completedRoutineCount < 4 && nextProgress.completedRoutineCount == 4
-        val clock = when {
-            nextProgress.nightMood -> "21:15"
-            nextProgress.completedRoutineCount >= 2 -> "21:00"
-            else -> s.clockLabel
-        }
+            InteractableId.CABIN_SUITCASE_SPOT -> {
+                if (!s.progress.lightsOn && pr.towerArrivalStage == TowerArrivalStage.LIGHTS_OFF) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Está demasiado oscuro. Primero voy a encender la luz.")))
+                    return
+                }
+                if (!pr.suitcaseDropped) {
+                    audio.playInteractConfirm()
+                    _uiState.update {
+                        it.copy(
+                            carryingSuitcase = false,
+                            prologue = it.prologue.copy(
+                                suitcaseDropped = true,
+                                towerArrivalStage = TowerArrivalStage.CLOSE_DOOR
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(TowerArrivalScript.suitcaseDroppedLines())
+                } else {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Mi maleta está segura aquí junto a la cama.")))
+                }
+                return
+            }
 
-        _uiState.update {
-            it.copy(
-                progress = nextProgress,
-                clockLabel = clock,
-                routineCompleteBanner = routineJustFinished || it.routineCompleteBanner,
-                inventory = buildInventory(it.flashlightOn, nextProgress, it.prologue)
-            )
+            InteractableId.SOUTH_DOOR -> {
+                audio.playSwitchClick()
+                when {
+                    !pr.doorClosed -> {
+                        _uiState.update {
+                            it.copy(
+                                prologue = it.prologue.copy(
+                                    doorClosed = true,
+                                    towerArrivalStage = if (it.prologue.suitcaseDropped) {
+                                        TowerArrivalStage.SIT_RADIO_STATIC
+                                    } else it.prologue.towerArrivalStage
+                                )
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(TowerArrivalScript.doorClosedLines())
+                    }
+                    pr.connorCallDone || pr.towerArrivalStage == TowerArrivalStage.DONE_LOCKED -> {
+                        enqueueDialogue(TowerArrivalScript.endOfUpdateLockedDoorLines())
+                    }
+                    else -> {
+                        enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "La puerta está cerrada. Todavía tengo cosas que revisar aquí adentro.")))
+                    }
+                }
+                return
+            }
+
+            InteractableId.RADIO_DESK -> {
+                if (!s.progress.lightsOn || !pr.suitcaseDropped || !pr.doorClosed) {
+                    val msg = when {
+                        !s.progress.lightsOn -> "Primero enciende la luz junto a la puerta."
+                        !pr.suitcaseDropped -> "Primero deja tu maleta en el suelo junto a la cama."
+                        else -> "Primero cierra la puerta principal."
+                    }
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", msg)))
+                    return
+                }
+                audio.playRadioSquelch()
+                if (!pr.radioStaticHeard) {
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = true,
+                            prologue = it.prologue.copy(
+                                radioStaticHeard = true,
+                                towerArrivalStage = TowerArrivalStage.COMPUTER_UPDATE
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(TowerArrivalScript.radioFirstStaticLines()) {
+                        _uiState.update { it.copy(sittingAtDesk = false) }
+                        showToast("Ahora revisa la computadora en el escritorio")
+                    }
+                } else if (pr.rainbowUnlocked && !pr.connorCallDone) {
+                    _uiState.update { it.copy(sittingAtDesk = true) }
+                    triggerConnorRadioCall()
+                } else {
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(
+                                speaker = Speaker.NARRATOR,
+                                speakerName = "RADIO CB — CANAL 4",
+                                text = "*kssht...* Canal despejado. Torre 12 en espera.",
+                                soundCue = "[Estática suave]"
+                            )
+                        )
+                    )
+                }
+                return
+            }
+
+            InteractableId.CABIN_COMPUTER -> {
+                if (!pr.radioStaticHeard) {
+                    enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo encender la luz, dejar mi maleta, cerrar la puerta y probar la radio."))
+                    )
+                    return
+                }
+                audio.playInteractConfirm()
+                val startMode = when {
+                    !pr.rainbowUpdated -> RainbowScreenMode.OLD_TERMINAL
+                    !pr.rainbowUnlocked -> RainbowScreenMode.LOGIN
+                    else -> RainbowScreenMode.DESKTOP
+                }
+                _uiState.update {
+                    it.copy(
+                        sittingAtDesk = true,
+                        showRainbowComputer = true,
+                        rainbowMode = startMode,
+                        passwordError = null
+                    )
+                }
+                return
+            }
+
+            InteractableId.PARK_MAP -> {
+                audio.playInteractConfirm()
+                _uiState.update {
+                    it.copy(
+                        showRulesBoard = true,
+                        progress = it.progress.copy(mapChecked = true)
+                    )
+                }
+                return
+            }
+
+            else -> {
+                val (lines, nextProgress) = CabinMap.buildDialogueFor(id, s.progress)
+                when (id) {
+                    InteractableId.STOVE, InteractableId.COFFEE_MAKER -> audio.playCoffeeOrStove()
+                    else -> audio.playInteractConfirm()
+                }
+                val routineJustFinished = s.progress.completedRoutineCount < 4 && nextProgress.completedRoutineCount == 4
+                val clock = when {
+                    nextProgress.nightMood -> "23:48"
+                    else -> s.clockLabel
+                }
+                _uiState.update {
+                    it.copy(
+                        progress = nextProgress,
+                        clockLabel = clock,
+                        routineCompleteBanner = routineJustFinished || it.routineCompleteBanner,
+                        inventory = buildInventory(it.flashlightOn, nextProgress, it.prologue)
+                    )
+                }
+                saveCurrentCheckpoint()
+                enqueueDialogue(lines)
+                if (routineJustFinished) showToast("Rutina del Acto 1 completada ✓")
+            }
         }
-        saveCurrentCheckpoint()
-        enqueueDialogue(lines)
-        if (routineJustFinished) showToast("Rutina del Acto 1 completada ✓")
     }
 
     private fun transitionToScene(
@@ -656,6 +1672,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             val isDrive = nextScene == SceneId.PROLOGUE_DRIVE_DAY || nextScene == SceneId.PROLOGUE_DRIVE_NIGHT
             audio.setEngineMode(isDrive)
+            if (nextScene != SceneId.PROLOGUE_DINER) {
+                barbaraTimerJob?.cancel()
+            }
             _uiState.update { st ->
                 st.copy(
                     scene = nextScene,
@@ -666,6 +1685,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     nearbyInteractable = null,
                     clockLabel = clock,
                     sittingAtBooth = false,
+                    drivingInLot = false,
+                    trafficVehicles = emptyList(),
+                    barbaraX = if (nextScene == SceneId.PROLOGUE_DINER) 192f else st.barbaraX,
+                    barbaraY = if (nextScene == SceneId.PROLOGUE_DINER) 66f else st.barbaraY,
+                    barbaraTargetX = if (nextScene == SceneId.PROLOGUE_DINER) 192f else st.barbaraTargetX,
+                    barbaraTargetY = if (nextScene == SceneId.PROLOGUE_DINER) 66f else st.barbaraTargetY,
                     chiefVisible = nextScene == SceneId.PROLOGUE_RANGER_OFFICE && st.prologue.chiefScareDone,
                     flashlightOn = if (nextScene == SceneId.PROLOGUE_TOWER_BASE && st.prologue.hasFlashlight) true else st.flashlightOn
                 )
@@ -703,7 +1728,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         timeSec += clampedDt
 
         val s = _uiState.value
-        if (s.screen != AppScreen.PLAYING) return timeSec
+        if (s.screen != AppScreen.PLAYING || s.scene == SceneId.PROLOGUE_INTRO) return timeSec
 
         // Decay jumpscare flash & screen shake
         if (s.screenShake > 0.01f || s.scareFlashAlpha > 0.01f) {
@@ -715,13 +1740,117 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Highway driving scenes scroll smoothly with gentle player steering!
+        // Highway driving scenes scroll smoothly with player speed + lane steering + live traffic!
         if (s.scene == SceneId.PROLOGUE_DRIVE_DAY || s.scene == SceneId.PROLOGUE_DRIVE_NIGHT) {
-            val speed = 155f
-            val newScroll = (s.driveScroll + speed * clampedDt) % 100000f
-            val newLane = (s.driveLaneOffset + inputX * 72f * clampedDt).coerceIn(-44f, 44f)
-            _uiState.update { it.copy(driveScroll = newScroll, driveLaneOffset = newLane) }
+            val targetSpeed = (155f - inputY * 72f).coerceIn(85f, 235f)
+            val newSpeed = s.driveSpeed + (targetSpeed - s.driveSpeed) * (clampedDt * 4f).coerceAtMost(1f)
+            val newScroll = (s.driveScroll + newSpeed * clampedDt) % 100000f
+            val minLane = if (s.truckActive) 22f else 10f
+            val newLane = (s.driveLaneOffset + inputX * 76f * clampedDt).coerceIn(minLane, 48f)
+            var nextTruckActive = s.truckActive
+            var nextTruckY = s.truckY
+            if (s.truckActive) {
+                nextTruckY += 350f * clampedDt
+                if (nextTruckY > 480f) {
+                    nextTruckActive = false
+                    nextTruckY = -180f
+                }
+            }
+
+            trafficSpawnTimer += clampedDt
+            val traffic = s.trafficVehicles.mapNotNull { v ->
+                val ny = v.y + v.speed * clampedDt
+                if (ny in -90f..360f) v.copy(y = ny) else null
+            }.toMutableList()
+            val canSpawnOncoming = traffic.none { it.y < 90f }
+            if (trafficSpawnTimer > 2.6f && traffic.size < 2 && canSpawnOncoming && !s.truckActive) {
+                trafficSpawnTimer = 0f
+                val isCamper = (timeSec * 7).toInt() % 3 == 0
+                val colors = intArrayOf(0xFF426D96.toInt(), 0xFF9C473D.toInt(), 0xFFD9CEB6.toInt(), 0xFF6B7866.toInt())
+                traffic.add(
+                    TrafficVehicle(
+                        x = 182f,
+                        y = -54f,
+                        speed = 138f,
+                        isCamper = isCamper,
+                        color = colors[(traffic.size + (timeSec * 5).toInt()).mod(colors.size)]
+                    )
+                )
+            }
+
+            _uiState.update {
+                it.copy(
+                    driveScroll = newScroll,
+                    driveSpeed = newSpeed,
+                    driveLaneOffset = newLane,
+                    truckActive = nextTruckActive,
+                    truckY = nextTruckY,
+                    trafficVehicles = traffic
+                )
+            }
             return timeSec
+        }
+
+        // Exterior diner parking lot live highway traffic & camper parking drive!
+        if (s.scene == SceneId.PROLOGUE_DINER_EXTERIOR) {
+            trafficSpawnTimer += clampedDt
+            val traffic = s.trafficVehicles.mapNotNull { v ->
+                val nx = v.x + v.speed * clampedDt
+                if (nx in -100f..580f) v.copy(x = nx) else null
+            }.toMutableList()
+            if (trafficSpawnTimer > 1.8f && traffic.size < 4) {
+                trafficSpawnTimer = 0f
+                val goRight = ((timeSec * 5).toInt() % 2 == 0)
+                val isCamper = ((timeSec * 3).toInt() % 3 == 0)
+                val colors = intArrayOf(0xFF426D96.toInt(), 0xFF9C473D.toInt(), 0xFFE5DAC2.toInt(), 0xFF5D7860.toInt())
+                traffic.add(
+                    TrafficVehicle(
+                        x = if (goRight) -70f else 550f,
+                        y = if (goRight) 258f else 230f,
+                        speed = if (goRight) 88f else -96f,
+                        isCamper = isCamper,
+                        color = colors[(traffic.size + (timeSec * 7).toInt()).mod(colors.size)]
+                    )
+                )
+            }
+            if (s.drivingInLot) {
+                val frozen = s.activeDialogue != null || s.activeChoice != null
+                val vx = if (!frozen) inputX * 86f * clampedDt else 0f
+                val vy = if (!frozen) inputY * 68f * clampedDt else 0f
+                val nx = (s.camperLotX + vx).coerceIn(72f, 408f)
+                val ny = (s.camperLotY + vy).coerceIn(114f, 196f)
+                _uiState.update { it.copy(camperLotX = nx, camperLotY = ny, trafficVehicles = traffic) }
+                return timeSec
+            } else {
+                _uiState.update { it.copy(trafficVehicles = traffic) }
+            }
+        }
+
+        // Ranger entrance camper parking drive!
+        if (s.scene == SceneId.PROLOGUE_RANGER_OUTSIDE && s.drivingInLot) {
+            val frozen = s.activeDialogue != null || s.activeChoice != null
+            val vx = if (!frozen) inputX * 84f * clampedDt else 0f
+            val vy = if (!frozen) inputY * 68f * clampedDt else 0f
+            val nx = (s.camperLotX + vx).coerceIn(78f, 404f)
+            val ny = (s.camperLotY + vy).coerceIn(138f, 196f)
+            _uiState.update { it.copy(camperLotX = nx, camperLotY = ny) }
+            return timeSec
+        }
+
+        // Smoothly walk Bárbara inside the diner toward her target position!
+        if (s.scene == SceneId.PROLOGUE_DINER) {
+            val dx = s.barbaraTargetX - s.barbaraX
+            val dy = s.barbaraTargetY - s.barbaraY
+            val dist = sqrt(dx * dx + dy * dy)
+            if (dist > 1.5f) {
+                val step = (68f * clampedDt).coerceAtMost(dist)
+                _uiState.update {
+                    it.copy(
+                        barbaraX = it.barbaraX + (dx / dist) * step,
+                        barbaraY = it.barbaraY + (dy / dist) * step
+                    )
+                }
+            }
         }
 
         // Rotate subtle ambient cue inside Tower 11 cabin
@@ -734,7 +1863,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        val frozen = s.activeDialogue != null || s.activeChoice != null || s.sittingAtBooth
+        // Smoothly walk Billy inside his office toward his computer/door target
+        if (s.scene == SceneId.PROLOGUE_RANGER_OFFICE && s.chiefVisible) {
+            val dx = s.chiefTargetX - s.chiefX
+            val dy = s.chiefTargetY - s.chiefY
+            val dist = sqrt(dx * dx + dy * dy)
+            if (dist > 1.5f) {
+                val step = (56f * clampedDt).coerceAtMost(dist)
+                _uiState.update {
+                    it.copy(
+                        chiefX = it.chiefX + (dx / dist) * step,
+                        chiefY = it.chiefY + (dy / dist) * step
+                    )
+                }
+            }
+        }
+
+        val frozen = s.activeDialogue != null || s.activeChoice != null || s.sittingAtBooth ||
+            s.sittingAtDesk || s.showRulesBoard || s.showRainbowComputer || s.showMissingBoard || s.showTimeCardText != null
         val rawX = if (!frozen) inputX else 0f
         val rawY = if (!frozen) inputY else 0f
         val moving = abs(rawX) > 0.08f || abs(rawY) > 0.08f
@@ -797,29 +1943,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun floorForScene(scene: SceneId): PixelRect = when (scene) {
+        SceneId.PROLOGUE_DINER_EXTERIOR -> PrologueMaps.DINER_EXT_FLOOR
         SceneId.PROLOGUE_DINER -> PrologueMaps.DINER_FLOOR
         SceneId.PROLOGUE_BATHROOM -> PrologueMaps.BATH_FLOOR
         SceneId.PROLOGUE_RANGER_OUTSIDE -> PrologueMaps.RANGER_OUT_FLOOR
         SceneId.PROLOGUE_RANGER_OFFICE -> PrologueMaps.OFFICE_FLOOR
+        SceneId.PROLOGUE_TRAIL_BRIDGE -> PrologueMaps.TRAIL_BRIDGE_FLOOR
+        SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.CROSSROADS_FLOOR
         SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.BASE_FLOOR
+        SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.STAIRS_FLOOR
         else -> PixelRect(CabinMap.FLOOR_LEFT, CabinMap.FLOOR_TOP, CabinMap.FLOOR_RIGHT - CabinMap.FLOOR_LEFT, CabinMap.FLOOR_BOTTOM - CabinMap.FLOOR_TOP)
     }
 
     private fun collidersForScene(scene: SceneId): List<PixelRect> = when (scene) {
+        SceneId.PROLOGUE_DINER_EXTERIOR -> PrologueMaps.dinerExtColliders
         SceneId.PROLOGUE_DINER -> PrologueMaps.dinerColliders
         SceneId.PROLOGUE_BATHROOM -> PrologueMaps.bathColliders
         SceneId.PROLOGUE_RANGER_OUTSIDE -> PrologueMaps.rangerOutColliders
         SceneId.PROLOGUE_RANGER_OFFICE -> PrologueMaps.officeColliders
+        SceneId.PROLOGUE_TRAIL_BRIDGE -> PrologueMaps.bridgeColliders
+        SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.crossroadsColliders
         SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseColliders
+        SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.stairsColliders
         else -> CabinMap.colliders
     }
 
     private fun interactablesForScene(scene: SceneId): List<Interactable> = when (scene) {
+        SceneId.PROLOGUE_DINER_EXTERIOR -> PrologueMaps.dinerExtInteractables
         SceneId.PROLOGUE_DINER -> PrologueMaps.dinerInteractables
         SceneId.PROLOGUE_BATHROOM -> PrologueMaps.bathInteractables
         SceneId.PROLOGUE_RANGER_OUTSIDE -> PrologueMaps.rangerOutInteractables
         SceneId.PROLOGUE_RANGER_OFFICE -> PrologueMaps.officeInteractables
+        SceneId.PROLOGUE_TRAIL_BRIDGE -> PrologueMaps.bridgeInteractables
+        SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.crossroadsInteractables
         SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseInteractables
+        SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.stairsInteractables
         else -> CabinMap.interactables
     }
 
@@ -843,6 +2001,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun handleBackPressed(): Boolean {
         val s = _uiState.value
         return when {
+            s.showRainbowComputer -> { exitRainbowComputer(); true }
+            s.showRulesBoard -> { closeRulesBoard(); true }
+            s.showMissingBoard -> { closeMissingBoard(); true }
             s.showOptions -> { openOptions(false); true }
             s.showCredits -> { openCredits(false); true }
             s.showExitConfirm -> { openExitConfirm(false); true }
@@ -904,8 +2065,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         typewriterJob?.cancel()
         if (line.emotion != Emotion.NONE) showEmotion(line.emotion, 2400L)
         if (line.soundCue != null) showAmbientCue(line.soundCue)
-        if (line.isPhoneMessage && line.speaker == Speaker.MOM) {
+        if (line.isPhoneMessage && (line.speaker == Speaker.MOM || line.speaker == Speaker.MITCH || line.speaker == Speaker.KAYLA)) {
             audio.playPhoneChime()
+        }
+        if (line.triggerTruckPass) {
+            audio.playTruckWhoosh()
+            triggerHaptic(55L)
+            _uiState.update {
+                it.copy(
+                    truckActive = true,
+                    truckY = -60f,
+                    driveLaneOffset = it.driveLaneOffset.coerceAtLeast(28f),
+                    screenShake = 0.24f
+                )
+            }
         }
 
         _uiState.update {
@@ -969,6 +2142,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         prologue: PrologueProgress
     ): List<InventoryItem> {
         val items = mutableListOf<InventoryItem>()
+        if (prologue.hasTowerKeys) {
+            items.add(
+                InventoryItem(
+                    id = "keys",
+                    name = "Llaves Torre 11",
+                    description = "Entregadas por Billy para el mirador.",
+                    active = true
+                )
+            )
+        }
+        if (prologue.parkedAtRanger && !prologue.arrivedTowerCabin) {
+            items.add(
+                InventoryItem(
+                    id = "suitcase",
+                    name = "Maleta",
+                    description = "Tu equipaje para la temporada en Ironbark.",
+                    active = true
+                )
+            )
+        }
         if (prologue.hasFlashlight || prologue.arrivedTowerCabin) {
             items.add(
                 InventoryItem(
@@ -983,7 +2176,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             InventoryItem(
                 id = "phone",
                 name = "Teléfono móvil",
-                description = "Mensajes con mamá y tu familia.",
+                description = "Conversaciones con Mitch Scott y Kayla Nelson.",
                 active = prologue.familyTextStage > 0
             )
         )

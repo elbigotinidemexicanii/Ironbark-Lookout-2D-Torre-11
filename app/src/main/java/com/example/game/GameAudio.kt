@@ -147,6 +147,8 @@ class GameAudio {
             Speaker.MOM -> 490f + Random.nextFloat() * 35f
             Speaker.WAITRESS -> 445f + Random.nextFloat() * 40f
             Speaker.CHIEF -> 185f + Random.nextFloat() * 25f
+            Speaker.MITCH -> 255f + Random.nextFloat() * 35f
+            Speaker.KAYLA -> 515f + Random.nextFloat() * 40f
             Speaker.NARRATOR -> 500f
         }
         playBurst(durationMs = 24) { t, progress ->
@@ -211,6 +213,18 @@ class GameAudio {
             val dissonant = sin(2.0 * PI * 578.0 * t).toFloat() * 0.35f
             val burst = (Random.nextFloat() * 2f - 1f) * (1f - progress) * 0.4f
             (low + shriek + dissonant + burst).coerceIn(-1f, 1f) * env * amp
+        }
+    }
+
+    fun playTruckWhoosh() {
+        val amp = 0.34f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 680) { t, progress ->
+            val env = sin(progress * PI).toFloat()
+            val dopplerFreq = 125.0 - 65.0 * progress
+            val rumble = sin(2.0 * PI * dopplerFreq * t).toFloat() * 0.55f
+            val wind = (Random.nextFloat() * 2f - 1f) * 0.55f
+            (rumble + wind) * env * amp
         }
     }
 

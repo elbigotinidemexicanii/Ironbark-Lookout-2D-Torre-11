@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,15 +20,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.example.game.AppLanguage
+import com.example.game.GameStrings
 import com.example.ui.theme.AmberBright
 import com.example.ui.theme.AmberGlow
 import com.example.ui.theme.MutedSlateText
@@ -40,11 +39,14 @@ import com.example.ui.theme.SlateBorder
 import com.example.ui.theme.SlatePanel
 
 /**
- * Minimalist main menu anchored on the left over the animated 2D lookout tower backdrop.
+ * Minimalist main menu anchored on the left over the animated 2D lookout tower backdrop,
+ * with a prominent top-right 3-language switcher (ES / EN / PT).
  */
 @Composable
 fun MainMenuOverlay(
     hasSavedGame: Boolean,
+    language: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
     onPlay: () -> Unit,
     onContinue: () -> Unit,
     onOptions: () -> Unit,
@@ -52,6 +54,8 @@ fun MainMenuOverlay(
     onExit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = remember(language) { GameStrings.of(language) }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -65,6 +69,44 @@ fun MainMenuOverlay(
             .windowInsetsPadding(WindowInsets.displayCutout)
             .padding(horizontal = 28.dp, vertical = 20.dp)
     ) {
+        // TOP RIGHT: 3-language selector (ES / EN / PT)
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .testTag("language_selector_bar"),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppLanguage.entries.forEach { lang ->
+                val selected = lang == language
+                Surface(
+                    onClick = { onLanguageSelected(lang) },
+                    shape = RoundedCornerShape(3.dp),
+                    color = if (selected) AmberGlow else SlatePanel,
+                    border = BorderStroke(
+                        width = if (selected) 2.dp else 1.5.dp,
+                        color = if (selected) AmberBright else SlateBorder
+                    ),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("lang_button_${lang.code.lowercase()}")
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    ) {
+                        Text(
+                            text = "${lang.code}",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                color = if (selected) NightInk else ParchmentText,
+                                fontSize = 12.sp
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -72,7 +114,7 @@ fun MainMenuOverlay(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "PARQUE ESTATAL · TURNO NOCTURNO",
+                text = strings.menuSubtitleTop,
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = AmberGlow,
                     fontSize = 10.sp,
@@ -88,7 +130,7 @@ fun MainMenuOverlay(
                 )
             )
             Text(
-                text = "TORRE 11 · PROTOTIPO 2D",
+                text = strings.menuSubtitleBottom,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = MutedSlateText,
                     fontSize = 17.sp
@@ -98,7 +140,7 @@ fun MainMenuOverlay(
             Spacer(modifier = Modifier.height(6.dp))
 
             MenuActionButton(
-                label = stringResource(R.string.menu_play),
+                label = strings.play,
                 primary = true,
                 onClick = onPlay,
                 modifier = Modifier
@@ -107,7 +149,7 @@ fun MainMenuOverlay(
             )
 
             MenuActionButton(
-                label = stringResource(R.string.menu_continue),
+                label = strings.continueGame,
                 primary = false,
                 enabled = hasSavedGame,
                 onClick = onContinue,
@@ -117,7 +159,7 @@ fun MainMenuOverlay(
             )
 
             MenuActionButton(
-                label = stringResource(R.string.menu_options),
+                label = strings.options,
                 primary = false,
                 onClick = onOptions,
                 modifier = Modifier
@@ -130,7 +172,7 @@ fun MainMenuOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 MenuActionButton(
-                    label = stringResource(R.string.menu_credits),
+                    label = strings.credits,
                     primary = false,
                     onClick = onCredits,
                     modifier = Modifier
@@ -138,7 +180,7 @@ fun MainMenuOverlay(
                         .testTag("menu_credits_button")
                 )
                 MenuActionButton(
-                    label = stringResource(R.string.menu_exit),
+                    label = strings.exit,
                     primary = false,
                     onClick = onExit,
                     modifier = Modifier
@@ -150,7 +192,7 @@ fun MainMenuOverlay(
 
         // Subtle prototype version badge bottom-right
         Text(
-            text = "v0.2 · PRÓLOGO + TORRE 11",
+            text = strings.versionBadge,
             style = MaterialTheme.typography.labelSmall.copy(
                 color = MutedSlateText.copy(alpha = 0.72f),
                 fontSize = 10.sp

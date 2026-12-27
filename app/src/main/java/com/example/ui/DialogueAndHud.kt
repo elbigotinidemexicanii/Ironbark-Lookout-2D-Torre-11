@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backpack
@@ -54,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.GameUiState
 import com.example.game.PixelPortraits
+import com.example.game.PrologueMaps
 import com.example.game.SceneId
 import com.example.game.Speaker
 import com.example.ui.theme.AmberBright
@@ -133,7 +137,7 @@ fun InGameHudAndDialogue(
                 }
             }
 
-            if (uiState.scene == SceneId.TOWER_CABIN) {
+            if (uiState.scene == SceneId.TOWER_CABIN && uiState.prologue.connorCallDone) {
                 Row(
                     modifier = Modifier
                         .background(SlatePanel, RoundedCornerShape(4.dp))
@@ -186,7 +190,7 @@ fun InGameHudAndDialogue(
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = uiState.scene.displayTitle,
+                    text = com.example.game.GameStrings.sceneTitle(uiState.scene, uiState.settings.language),
                     style = MaterialTheme.typography.labelSmall.copy(color = AmberGlow, fontSize = 10.sp)
                 )
                 Text(
@@ -268,7 +272,7 @@ fun InGameHudAndDialogue(
             }
         }
 
-        // Interactive Choice Overlay (SMS reply, 3 diner food options, 10/20/30% tip)
+        // Interactive Choice Overlay (SMS reply, 3 diner food options, tip, Billy & Connor dialogues)
         val choice = uiState.activeChoice
         if (choice != null) {
             Box(
@@ -276,14 +280,16 @@ fun InGameHudAndDialogue(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color(0x88080D14))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 420.dp)
+                        .widthIn(max = 500.dp)
                         .background(SlatePanelSolid, RoundedCornerShape(4.dp))
                         .border(2.dp, AmberGlow, RoundedCornerShape(4.dp))
-                        .padding(14.dp),
+                        .padding(14.dp)
+                        .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -302,22 +308,25 @@ fun InGameHudAndDialogue(
                             border = BorderStroke(1.5.dp, SlateBorder),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("choice_${opt.id}")
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 12.dp),
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = opt.label,
+                                    maxLines = 2,
                                     style = MaterialTheme.typography.bodyLarge.copy(
                                         color = ParchmentText,
-                                        fontSize = 20.sp
-                                    )
+                                        fontSize = 18.sp,
+                                        lineHeight = 20.sp
+                                    ),
+                                    modifier = Modifier.weight(1f)
                                 )
                                 if (opt.subtitle != null) {
                                     Text(
@@ -325,7 +334,8 @@ fun InGameHudAndDialogue(
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             color = AmberGlow,
                                             fontSize = 9.sp
-                                        )
+                                        ),
+                                        modifier = Modifier.padding(start = 8.dp)
                                     )
                                 }
                             }
@@ -335,7 +345,7 @@ fun InGameHudAndDialogue(
             }
         }
 
-        // RPG Maker Dialogue Box (also styled nicely for SMS Phone Messages!)
+        // RPG Maker Dialogue Box (with SMS chat header + ID Card photo attachment!)
         val dialogue = uiState.activeDialogue
         if (dialogue != null) {
             val shownText = dialogue.text.take(uiState.dialogueCharsShown)
@@ -343,76 +353,104 @@ fun InGameHudAndDialogue(
                 PixelPortraits.getPortrait(dialogue.speaker, dialogue.mood)?.asImageBitmap()
             }
             val speakerAccent = when {
-                dialogue.isPhoneMessage -> Color(0xFF6BE09E)
-                dialogue.speaker == Speaker.CONNOR -> RadioCyan
+                dialogue.speaker == Speaker.MITCH -> Color(0xFF6BB7C9)
+                dialogue.speaker == Speaker.KAYLA -> Color(0xFFD69EE3)
                 dialogue.speaker == Speaker.MOM -> Color(0xFFE09AB2)
+                dialogue.isPhoneMessage && dialogue.speaker == Speaker.JACK -> Color(0xFF6BE09E)
+                dialogue.speaker == Speaker.CONNOR -> RadioCyan
                 dialogue.speaker == Speaker.WAITRESS -> AmberBright
                 dialogue.speaker == Speaker.CHIEF -> Color(0xFFE88D5A)
                 dialogue.speaker == Speaker.JACK -> AmberGlow
                 else -> MutedSlateText
             }
 
-            Box(
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .widthIn(max = 680.dp)
-                    .padding(bottom = 4.dp)
-                    .background(
-                        if (dialogue.isPhoneMessage) Color(0xF2101F1C) else Color(0xF0101721),
-                        RoundedCornerShape(4.dp)
-                    )
-                    .border(2.dp, if (dialogue.isPhoneMessage) speakerAccent else SlateBorder, RoundedCornerShape(4.dp))
-                    .clickable(onClick = onAdvanceDialogue)
-                    .padding(10.dp)
-                    .testTag("dialogue_box")
+                    .padding(bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (portraitBmp != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(66.dp)
-                                .background(Color(0xFF0A0F16), RoundedCornerShape(2.dp))
-                                .border(2.dp, speakerAccent.copy(alpha = 0.85f), RoundedCornerShape(2.dp))
-                                .padding(2.dp)
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                drawImage(
-                                    image = portraitBmp,
-                                    srcOffset = IntOffset.Zero,
-                                    srcSize = IntSize(portraitBmp.width, portraitBmp.height),
-                                    dstOffset = IntOffset.Zero,
-                                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                                    filterQuality = FilterQuality.None
-                                )
-                            }
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                // Phone conversation header chip (Mitch Scott / Kayla Nelson)
+                if (dialogue.isPhoneMessage && dialogue.chatHeader != null) {
+                    Row(
+                        modifier = Modifier
+                            .background(Color(0xE60D1A1E), RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .border(1.5.dp, speakerAccent.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Icon(
+                            imageVector = Icons.Filled.PhoneAndroid,
+                            contentDescription = null,
+                            tint = Color(0xFF6BE09E),
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "CHAT · ${dialogue.chatHeader.uppercase()}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color(0xFF9DF0BE),
+                                fontSize = 10.sp
+                            )
+                        )
+                    }
+                }
+
+                // Official Fire Lookout ID Card photo attachment sent to Kayla!
+                if (dialogue.showIdCard) {
+                    JackIdCardAttachment(
+                        modifier = Modifier.align(Alignment.End)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (dialogue.isPhoneMessage) Color(0xF2101F1C) else Color(0xF0101721),
+                            RoundedCornerShape(4.dp)
+                        )
+                        .border(2.dp, if (dialogue.isPhoneMessage) speakerAccent else SlateBorder, RoundedCornerShape(4.dp))
+                        .clickable(onClick = onAdvanceDialogue)
+                        .padding(10.dp)
+                        .testTag("dialogue_box")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (portraitBmp != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(66.dp)
+                                    .background(Color(0xFF0A0F16), RoundedCornerShape(2.dp))
+                                    .border(2.dp, speakerAccent.copy(alpha = 0.85f), RoundedCornerShape(2.dp))
+                                    .padding(2.dp)
                             ) {
-                                if (dialogue.isPhoneMessage) {
-                                    Icon(
-                                        imageVector = Icons.Filled.PhoneAndroid,
-                                        contentDescription = null,
-                                        tint = speakerAccent,
-                                        modifier = Modifier.size(14.dp)
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    drawImage(
+                                        image = portraitBmp,
+                                        srcOffset = IntOffset.Zero,
+                                        srcSize = IntSize(portraitBmp.width, portraitBmp.height),
+                                        dstOffset = IntOffset.Zero,
+                                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                                        filterQuality = FilterQuality.None
                                     )
                                 }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
                                     text = dialogue.speakerName,
                                     style = MaterialTheme.typography.titleMedium.copy(
@@ -420,40 +458,128 @@ fun InGameHudAndDialogue(
                                         fontSize = 13.sp
                                     )
                                 )
-                            }
-                            if (uiState.settings.ambientSubtitlesEnabled && dialogue.soundCue != null) {
-                                Text(
-                                    text = dialogue.soundCue,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = MutedSlateText,
-                                        fontSize = 10.sp
+                                if (uiState.settings.ambientSubtitlesEnabled && dialogue.soundCue != null) {
+                                    Text(
+                                        text = dialogue.soundCue,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = MutedSlateText,
+                                            fontSize = 10.sp
+                                        )
                                     )
-                                )
+                                }
                             }
+
+                            Text(
+                                text = shownText,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    color = ParchmentText,
+                                    fontSize = 21.sp,
+                                    lineHeight = 23.sp
+                                ),
+                                minLines = 2
+                            )
                         }
 
-                        Text(
-                            text = shownText,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                color = ParchmentText,
-                                fontSize = 21.sp,
-                                lineHeight = 23.sp
-                            ),
-                            minLines = 2
-                        )
+                        if (uiState.dialogueFullyRevealed) {
+                            Text(
+                                text = "▼",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = AmberBright,
+                                    fontSize = 14.sp
+                                ),
+                                modifier = Modifier.align(Alignment.Bottom)
+                            )
+                        }
                     }
+                }
+            }
+        }
+    }
+}
 
-                    if (uiState.dialogueFullyRevealed) {
-                        Text(
-                            text = "▼",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                color = AmberBright,
-                                fontSize = 14.sp
-                            ),
-                            modifier = Modifier.align(Alignment.Bottom)
+@Composable
+private fun JackIdCardAttachment(modifier: Modifier = Modifier) {
+    val jackBmp = remember {
+        PixelPortraits.getPortrait(Speaker.JACK, com.example.game.PortraitMood.CALM)?.asImageBitmap()
+    }
+    Column(
+        modifier = modifier
+            .widthIn(max = 310.dp)
+            .background(Color(0xFFF0E9D8), RoundedCornerShape(5.dp))
+            .border(2.dp, Color(0xFF334E3C), RoundedCornerShape(5.dp))
+            .testTag("jack_id_card")
+    ) {
+        // Green official state header
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF284734))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "ESTADO DE WASHINGTON",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = Color(0xFFF5D882),
+                    fontSize = 10.sp,
+                    letterSpacing = 1.sp
+                )
+            )
+            Text(
+                text = "IRONBARK FIRE DEPARTMENT",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = Color.White,
+                    fontSize = 9.sp
+                )
+            )
+        }
+
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (jackBmp != null) {
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .border(1.5.dp, Color(0xFF284734), RoundedCornerShape(2.dp))
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawImage(
+                            image = jackBmp,
+                            srcOffset = IntOffset.Zero,
+                            srcSize = IntSize(jackBmp.width, jackBmp.height),
+                            dstOffset = IntOffset.Zero,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                            filterQuality = FilterQuality.None
                         )
                     }
                 }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = "JACK NELSON",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        color = Color(0xFF1A221E),
+                        fontSize = 13.sp
+                    )
+                )
+                Text(
+                    text = "Fire Lookout",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = Color(0xFF3A5243),
+                        fontSize = 15.sp
+                    )
+                )
+                Text(
+                    text = "10023X1A002",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = Color(0xFF5A5246),
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp
+                    )
+                )
             }
         }
     }
@@ -462,32 +588,69 @@ fun InGameHudAndDialogue(
 private fun currentObjectiveHint(s: GameUiState): String {
     val pr = s.prologue
     return when (s.scene) {
-        SceneId.PROLOGUE_DRIVE_DAY -> "CONDUCE Y RESPONDE A TU FAMILIA"
-        SceneId.PROLOGUE_DINER -> when {
-            !pr.foodEaten -> "SIÉNTATE Y PIDE COMIDA"
-            pr.tipPercent == null -> "ELIGE LA PROPINA"
-            !pr.peed -> "ENTRA AL BAÑO"
-            !pr.handsWashed -> "LÁVATE LAS MANOS"
-            else -> "SAL A LA CAMPER"
+        SceneId.PROLOGUE_INTRO -> ""
+        SceneId.PROLOGUE_DRIVE_DAY -> if (pr.sawDinerSign) "LLEGANDO A LA CAFETERÍA" else "CONDUCE Y RESPONDE MENSAJES"
+        SceneId.PROLOGUE_DINER_EXTERIOR -> when {
+            s.drivingInLot -> if (PrologueMaps.DINER_EXT_PARKING_BAY.intersects(
+                    com.example.game.PixelRect(s.camperLotX - 24f, s.camperLotY - 12f, 48f, 24f)
+                )
+            ) "ACCIÓN: BAJAR DE LA CAMPER" else "ESTACIONA EN EL CUADRO AMARILLO"
+            pr.billPaid -> "SUBE A LA CAMPER"
+            else -> "ENTRA A LA CAFETERÍA"
+        }
+        SceneId.PROLOGUE_DINER -> when (pr.dinerStage) {
+            com.example.game.DinerStage.ENTER_GREETING,
+            com.example.game.DinerStage.CHOOSE_SEAT -> "ELIGE UNA MESA (O HABLA CON CLIENTES)"
+            com.example.game.DinerStage.WAITING_BARBARA_FIRST,
+            com.example.game.DinerStage.WAIT_RETRY_ORDER -> "ESPERA A BÁRBARA"
+            com.example.game.DinerStage.ORDERING -> "ELIGE TU COMIDA Y BEBIDA"
+            com.example.game.DinerStage.WAITING_FOR_BATHROOM_THOUGHT -> "ESPERANDO..."
+            com.example.game.DinerStage.NEED_BATHROOM -> "VE AL BAÑO"
+            com.example.game.DinerStage.WAITING_FOR_FOOD -> if (!s.sittingAtBooth) "VUELVE A TU MESA" else "ESPERA TU COMIDA"
+            com.example.game.DinerStage.EATING_FOOD -> "ACCIÓN: COMER Y BEBER"
+            com.example.game.DinerStage.AFTER_MEAL_CHAT,
+            com.example.game.DinerStage.WAITING_KAYLA_AND_BILL -> "ESPERA LA CUENTA"
+            com.example.game.DinerStage.PAYING_BILL -> "PAGA LA CUENTA ($6)"
+            com.example.game.DinerStage.DONE_LEAVE -> "SAL A LA CAMPER"
         }
         SceneId.PROLOGUE_BATHROOM -> when {
-            !pr.peed -> "USA EL BAÑO"
-            !pr.handsWashed -> "LÁVATE LAS MANOS"
+            !pr.peed -> "1/4 USA EL BAÑO"
+            !pr.flushed -> "2/4 BAJA LA PALANCA"
+            !pr.handsWashed -> "3/4 LÁVATE LAS MANOS"
+            !pr.handsDried -> "4/4 SÉCATE LAS MANOS"
             else -> "VUELVE A LA CAFETERÍA"
         }
-        SceneId.PROLOGUE_DRIVE_NIGHT -> "CAMINO A IRONBARK"
-        SceneId.PROLOGUE_RANGER_OUTSIDE -> if (!pr.hasFlashlight) {
-            "ENTRA A LA OFICINA DEL JEFE"
-        } else {
-            "SIGUE EL CAMINO DE TIERRA →"
+        SceneId.PROLOGUE_DRIVE_NIGHT -> if (pr.saw802Time) "8:02 PM — IRONBARK" else "CONDUCE HACIA IRONBARK"
+        SceneId.PROLOGUE_RANGER_OUTSIDE -> when {
+            s.drivingInLot -> if (PrologueMaps.RANGER_PARKING_BAY.intersects(
+                    com.example.game.PixelRect(s.camperLotX - 24f, s.camperLotY - 12f, 48f, 24f)
+                )
+            ) "ACCIÓN: BAJAR DE LA CAMPER" else "ESTACIONA EN LA GRAVA"
+            !pr.sawMissingBoard -> "REVISA EL TABLERO DE AVISOS"
+            !pr.talkedToChief -> "ENTRA A LA OFICINA DE BILLY"
+            else -> "SIGUE EL CAMINO DE TIERRA →"
         }
         SceneId.PROLOGUE_RANGER_OFFICE -> if (!pr.talkedToChief) {
-            "BUSCA AL GUARDABOSQUES"
+            "HABLA CON BILLY"
         } else {
             "SAL HACIA EL SENDERO"
         }
+        SceneId.PROLOGUE_TRAIL_BRIDGE -> "CRUZA EL PUENTE →"
+        SceneId.PROLOGUE_TRAIL_CROSSROADS -> "← IZQUIERDA: TORRE 11 (170FT)"
         SceneId.PROLOGUE_TOWER_BASE -> "SUBE LAS ESCALERAS"
-        SceneId.TOWER_CABIN -> "RUTINA TORRE 11"
+        SceneId.PROLOGUE_TOWER_STAIRS -> "CAMINA HASTA LA PUERTA DE ARRIBA"
+        SceneId.TOWER_CABIN -> when (pr.towerArrivalStage) {
+            com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
+            com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"
+            com.example.game.TowerArrivalStage.CLOSE_DOOR -> "CIERRA LA PUERTA"
+            com.example.game.TowerArrivalStage.SIT_RADIO_STATIC -> "USA LA RADIO EN EL ESCRITORIO"
+            com.example.game.TowerArrivalStage.COMPUTER_UPDATE -> "ACTUALIZA LA COMPUTADORA A RAINBOW 98"
+            com.example.game.TowerArrivalStage.FIND_PASSWORD -> "BUSCA LA CLAVE EN EL PIZARRÓN"
+            com.example.game.TowerArrivalStage.COMPUTER_LOGIN -> "ESCRIBE LA CLAVE EN LA PC"
+            com.example.game.TowerArrivalStage.RAINBOW_OS -> "REVISA RAINBOW OS Y SAL DE LA PC"
+            com.example.game.TowerArrivalStage.CONNOR_CALL -> "HABLA CON CONNOR POR RADIO"
+            com.example.game.TowerArrivalStage.DONE_LOCKED -> "FIN DE LA ACTUALIZACIÓN"
+        }
     }
 }
 

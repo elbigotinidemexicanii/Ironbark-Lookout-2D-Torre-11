@@ -1,6 +1,38 @@
 package com.example.game
 
 object PrologueMaps {
+    // ---- DINER EXTERIOR PARKING LOT ----
+    val DINER_EXT_FLOOR = PixelRect(26f, 84f, 428f, 128f)
+    val DINER_EXT_BUILDING = PixelRect(114f, 24f, 252f, 66f)
+    val DINER_EXT_PARKING_BAY = PixelRect(194f, 118f, 92f, 44f)
+    val DINER_EXT_PARKED_CAR_1 = PixelRect(52f, 110f, 62f, 32f)
+    val DINER_EXT_PARKED_CAR_2 = PixelRect(318f, 110f, 62f, 32f)
+    val DINER_EXT_PARKED_CAR_3 = PixelRect(388f, 148f, 58f, 30f)
+
+    val dinerExtColliders = listOf(
+        DINER_EXT_BUILDING,
+        DINER_EXT_PARKED_CAR_1,
+        DINER_EXT_PARKED_CAR_2,
+        DINER_EXT_PARKED_CAR_3
+    )
+
+    val dinerExtInteractables = listOf(
+        Interactable(
+            id = InteractableId.DINER_EXT_DOOR,
+            label = "Entrar cafetería",
+            kind = ActionKind.DOOR,
+            zone = PixelRect(216f, 86f, 48f, 24f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.DINER_EXT_CAMPER,
+            label = "Subir a camper",
+            kind = ActionKind.CAR,
+            zone = PixelRect(184f, 112f, 112f, 54f),
+            promptOffsetY = -10f
+        )
+    )
+
     // ---- DINER INTERIOR ----
     val DINER_FLOOR = PixelRect(86f, 64f, 308f, 152f)
     val DINER_COUNTER = PixelRect(94f, 68f, 200f, 30f)
@@ -22,17 +54,52 @@ object PrologueMaps {
     val dinerInteractables = listOf(
         Interactable(
             id = InteractableId.DINER_COUNTER,
-            label = "Camarera",
+            label = "Bárbara",
             kind = ActionKind.PERSON,
             zone = PixelRect(126f, 94f, 120f, 26f),
             promptOffsetY = -18f
         ),
         Interactable(
+            id = InteractableId.DINER_BOOTH_LEFT,
+            label = "Mesa izquierda",
+            kind = ActionKind.FOOD,
+            zone = PixelRect(90f, 128f, 64f, 54f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
             id = InteractableId.DINER_BOOTH,
-            label = "Sentarse",
+            label = "Mesa central",
             kind = ActionKind.FOOD,
             zone = PixelRect(178f, 126f, 64f, 56f),
             promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.DINER_BOOTH_BOTTOM,
+            label = "Mesa derecha",
+            kind = ActionKind.FOOD,
+            zone = PixelRect(266f, 140f, 66f, 52f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.DINER_CUSTOMER_1,
+            label = "Viajero",
+            kind = ActionKind.PERSON,
+            zone = PixelRect(102f, 100f, 28f, 28f),
+            promptOffsetY = -16f
+        ),
+        Interactable(
+            id = InteractableId.DINER_CUSTOMER_2,
+            label = "Camionera",
+            kind = ActionKind.PERSON,
+            zone = PixelRect(242f, 100f, 28f, 28f),
+            promptOffsetY = -16f
+        ),
+        Interactable(
+            id = InteractableId.DINER_CUSTOMER_3,
+            label = "Cliente",
+            kind = ActionKind.PERSON,
+            zone = PixelRect(326f, 108f, 30f, 28f),
+            promptOffsetY = -16f
         ),
         Interactable(
             id = InteractableId.DINER_BATHROOM_DOOR,
@@ -50,7 +117,7 @@ object PrologueMaps {
         )
     )
 
-    // ---- BATHROOM INTERIOR ----
+    // ---- BATHROOM INTERIOR (4-step: orinar -> bajar palanca -> lavar manos -> secar manos) ----
     val BATH_FLOOR = PixelRect(156f, 74f, 168f, 128f)
     val BATH_STALL = PixelRect(160f, 76f, 52f, 42f)
     val BATH_URINAL = PixelRect(222f, 76f, 34f, 22f)
@@ -67,15 +134,30 @@ object PrologueMaps {
             id = InteractableId.BATHROOM_TOILET,
             label = "Usar baño",
             kind = ActionKind.WATER,
-            zone = PixelRect(162f, 94f, 92f, 34f),
+            zone = PixelRect(162f, 98f, 48f, 32f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.BATHROOM_FLUSH,
+            label = "Bajar la palanca",
+            kind = ActionKind.HAND,
+            zone = PixelRect(212f, 92f, 46f, 30f),
             promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.BATHROOM_SINK,
-            label = "Lavarse manos",
+            label = "Lavarse las manos",
             kind = ActionKind.WATER,
-            zone = PixelRect(268f, 104f, 24f, 52f),
+            zone = PixelRect(264f, 104f, 24f, 32f),
             promptOffsetX = 12f,
+            promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.BATHROOM_TOWEL,
+            label = "Secarse las manos",
+            kind = ActionKind.HAND,
+            zone = PixelRect(264f, 138f, 28f, 34f),
+            promptOffsetX = 10f,
             promptOffsetY = -10f
         ),
         Interactable(
@@ -90,19 +172,29 @@ object PrologueMaps {
     // ---- RANGER STATION EXTERIOR ----
     val RANGER_OUT_FLOOR = PixelRect(34f, 42f, 412f, 192f)
     val RANGER_BUILDING = PixelRect(130f, 44f, 164f, 78f)
+    val RANGER_BULLETIN = PixelRect(306f, 88f, 68f, 32f)
     val RANGER_CAMPER = PixelRect(44f, 160f, 106f, 52f)
+    val RANGER_PARKING_BAY = PixelRect(40f, 152f, 114f, 60f)
     val RANGER_GATE_LEFT = PixelRect(36f, 102f, 46f, 24f)
 
     val rangerOutColliders = listOf(
         RANGER_BUILDING,
+        RANGER_BULLETIN,
         RANGER_CAMPER,
         RANGER_GATE_LEFT
     )
 
     val rangerOutInteractables = listOf(
         Interactable(
+            id = InteractableId.RANGER_BULLETIN_BOARD,
+            label = "Tablero avisos",
+            kind = ActionKind.EYE,
+            zone = PixelRect(302f, 112f, 76f, 28f),
+            promptOffsetY = -14f
+        ),
+        Interactable(
             id = InteractableId.RANGER_OFFICE_DOOR,
-            label = "Oficina Jefe",
+            label = "Oficina Billy",
             kind = ActionKind.DOOR,
             zone = PixelRect(194f, 114f, 38f, 26f),
             promptOffsetY = -10f
@@ -148,10 +240,17 @@ object PrologueMaps {
     val officeInteractables = listOf(
         Interactable(
             id = InteractableId.OFFICE_CHIEF,
-            label = "Jefe Miller",
+            label = "Billy",
             kind = ActionKind.PERSON,
-            zone = PixelRect(216f, 106f, 52f, 34f),
+            zone = PixelRect(212f, 108f, 58f, 40f),
             promptOffsetY = -18f
+        ),
+        Interactable(
+            id = InteractableId.OFFICE_COMPUTER,
+            label = "Computadora",
+            kind = ActionKind.EYE,
+            zone = PixelRect(196f, 108f, 32f, 22f),
+            promptOffsetY = -14f
         ),
         Interactable(
             id = InteractableId.OFFICE_MAP,
@@ -169,17 +268,82 @@ object PrologueMaps {
         )
     )
 
-    // ---- TOWER 11 BASE (DIRT ROAD + STAIRS) ----
+    // ---- NIGHT TRAIL: SMALL BRIDGE & FENCED SIGNAL TOWER ----
+    val TRAIL_BRIDGE_FLOOR = PixelRect(22f, 92f, 436f, 118f)
+    val TRAIL_SIGNAL_FENCE = PixelRect(298f, 64f, 84f, 72f)
+    val bridgeColliders = listOf(
+        TRAIL_SIGNAL_FENCE
+    )
+    val bridgeInteractables = listOf(
+        Interactable(
+            id = InteractableId.TRAIL_SIGNAL_TOWER,
+            label = "Torre de señal",
+            kind = ActionKind.EYE,
+            zone = PixelRect(292f, 128f, 96f, 28f),
+            promptOffsetY = -18f
+        ),
+        Interactable(
+            id = InteractableId.TRAIL_BRIDGE_EAST,
+            label = "Seguir sendero →",
+            kind = ActionKind.STAIRS,
+            zone = PixelRect(418f, 124f, 42f, 62f),
+            promptOffsetX = -10f,
+            promptOffsetY = -12f
+        )
+    )
+
+    // ---- NIGHT TRAIL: CROSSROADS SIGN (LEFT = TOWER 11, RIGHT = GOLD CREEK) ----
+    val CROSSROADS_FLOOR = PixelRect(22f, 54f, 436f, 182f)
+    val CROSSROADS_SIGN_POST = PixelRect(216f, 118f, 48f, 26f)
+    val crossroadsColliders = listOf(
+        CROSSROADS_SIGN_POST
+    )
+    val crossroadsInteractables = listOf(
+        Interactable(
+            id = InteractableId.CROSSROADS_SIGN,
+            label = "Leer cartel",
+            kind = ActionKind.EYE,
+            zone = PixelRect(206f, 134f, 68f, 32f),
+            promptOffsetY = -18f
+        ),
+        Interactable(
+            id = InteractableId.CROSSROADS_LEFT_TOWER,
+            label = "← Torre 11 (170ft)",
+            kind = ActionKind.STAIRS,
+            zone = PixelRect(24f, 108f, 58f, 74f),
+            promptOffsetX = 12f,
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CROSSROADS_RIGHT_GOLD_CREEK,
+            label = "Gold Creek →",
+            kind = ActionKind.EYE,
+            zone = PixelRect(396f, 110f, 58f, 72f),
+            promptOffsetX = -12f,
+            promptOffsetY = -12f
+        )
+    )
+
+    // ---- TOWER 11 BASE (DIRT ROAD + WOODEN OUTHOUSE + STAIRS) ----
     val BASE_FLOOR = PixelRect(28f, 48f, 424f, 186f)
     val BASE_TOWER_FOOTPRINT = PixelRect(272f, 72f, 118f, 90f)
+    val BASE_OUTHOUSE = PixelRect(88f, 84f, 46f, 48f)
     val BASE_SIGN = PixelRect(196f, 118f, 20f, 22f)
 
     val baseColliders = listOf(
         BASE_TOWER_FOOTPRINT,
+        BASE_OUTHOUSE,
         BASE_SIGN
     )
 
     val baseInteractables = listOf(
+        Interactable(
+            id = InteractableId.TOWER_OUTHOUSE,
+            label = "Baño de madera",
+            kind = ActionKind.DOOR,
+            zone = PixelRect(84f, 126f, 54f, 26f),
+            promptOffsetY = -14f
+        ),
         Interactable(
             id = InteractableId.TOWER_STAIRS,
             label = "Subir Torre 11",

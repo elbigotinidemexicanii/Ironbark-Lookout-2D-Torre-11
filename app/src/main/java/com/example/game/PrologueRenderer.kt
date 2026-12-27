@@ -15,13 +15,22 @@ class PrologueRenderer(private val core: PixelRenderer) {
 
     fun renderScene(timeSec: Float, frameTick: Int, state: GameUiState) {
         when (state.scene) {
+            SceneId.PROLOGUE_INTRO -> {
+                buf.clear(0xFF000000.toInt())
+                buf.flush()
+                return
+            }
             SceneId.PROLOGUE_DRIVE_DAY -> renderDriveScene(timeSec, state, isNight = false)
+            SceneId.PROLOGUE_DINER_EXTERIOR -> DinerAndRoadRenderer.renderDinerExterior(core, timeSec, state)
             SceneId.PROLOGUE_DRIVE_NIGHT -> renderDriveScene(timeSec, state, isNight = true)
             SceneId.PROLOGUE_DINER -> renderDiner(timeSec, state)
             SceneId.PROLOGUE_BATHROOM -> renderBathroom(timeSec, state)
             SceneId.PROLOGUE_RANGER_OUTSIDE -> renderRangerOutside(timeSec, state)
             SceneId.PROLOGUE_RANGER_OFFICE -> renderRangerOffice(timeSec, state)
+            SceneId.PROLOGUE_TRAIL_BRIDGE -> TrailAndBillyRenderer.renderTrailBridge(core, timeSec, state)
+            SceneId.PROLOGUE_TRAIL_CROSSROADS -> TrailAndBillyRenderer.renderTrailCrossroads(core, timeSec, state)
             SceneId.PROLOGUE_TOWER_BASE -> renderTowerBase(timeSec, state)
+            SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.render(core, timeSec, state)
             SceneId.TOWER_CABIN -> core.renderCabinFrame(timeSec, frameTick, state)
         }
 
@@ -100,11 +109,26 @@ class PrologueRenderer(private val core: PixelRenderer) {
         // Headlight beams projected onto highway at night
         val cx = (240f + state.driveLaneOffset).roundToInt()
         val vib = if (sin(timeSec * 28f) > 0.2f) 1 else 0
-        val cy = 152 + vib
+        val cy = 148 + vib
 
         if (isNight) {
             buf.addFlashlightCone(cx - 12f, cy - 26f, (-PI / 2.0).toFloat(), 140f, 0.36f, 0.92f)
             buf.addFlashlightCone(cx + 12f, cy - 26f, (-PI / 2.0).toFloat(), 140f, 0.36f, 0.92f)
+        }
+
+        // Roadside houses, gas station & approaching diner during the day drive
+        if (!isNight) {
+            DinerAndRoadRenderer.drawApproachLandmarks(buf, state.driveScroll, state.prologue.sawDinerSign)
+        }
+
+        // Background passing traffic vehicles (cars & campers)
+        for (v in state.trafficVehicles) {
+            DinerAndRoadRenderer.drawTrafficVehicleTopDown(buf, v, isNight)
+        }
+
+        // Draw passing oncoming semi-truck (tráiler) in the left lane!
+        if (!isNight && state.truckActive) {
+            drawOncomingSemiTruck(188, state.truckY.roundToInt())
         }
 
         // Draw Jack's vintage top-down camper van!
@@ -122,6 +146,57 @@ class PrologueRenderer(private val core: PixelRenderer) {
             // Subtle warm afternoon sunlight streaks across forest
             buf.blendRect(0, 0, w, h, 0xFFFFDDA6.toInt(), 18)
         }
+    }
+
+    private fun drawOncomingSemiTruck(cx: Int, cy: Int) {
+        // Long white/silver cargo trailer behind the red cab (heading DOWN the left lane!)
+        val tw = 44
+        val trailerH = 128
+        val tx = cx - tw / 2
+        val ty = cy - trailerH
+        // Shadow
+        buf.blendRect(tx + 4, ty + 4, tw + 2, trailerH + 48, 0xFF0A0D12.toInt(), 110)
+        // Cargo box
+        buf.fillRect(tx, ty, tw, trailerH, 0xFFE6E8EC.toInt())
+        buf.rectBorder(tx, ty, tw, trailerH, 0xFF474E59.toInt())
+        buf.fillRect(tx + 4, ty + 6, tw - 8, trailerH - 12, 0xFFD5DAE2.toInt())
+        for (ry in (ty + 18) until (ty + trailerH - 10) step 22) {
+            buf.fillRect(tx + 2, ry, tw - 4, 2, 0xFFBAC2CE.toInt())
+        }
+        // Subtle blue stripe along trailer
+        buf.fillRect(tx + 3, ty + 4, 3, trailerH - 8, 0xFF3E6894.toInt())
+        buf.fillRect(tx + tw - 6, ty + 4, 3, trailerH - 8, 0xFF3E6894.toInt())
+
+        // Hitch connector
+        buf.fillRect(cx - 5, cy, 10, 6, 0xFF20242A.toInt())
+
+        // Red tractor cab pointing DOWN toward bottom of screen
+        val cabW = 40
+        val cabX = cx - cabW / 2
+        val cabY = cy + 5
+        // Wheels
+        buf.fillRect(cabX - 3, cabY + 6, 4, 12, 0xFF14161A.toInt())
+        buf.fillRect(cabX + cabW - 1, cabY + 6, 4, 12, 0xFF14161A.toInt())
+        buf.fillRect(cabX - 3, cabY + 28, 4, 11, 0xFF14161A.toInt())
+        buf.fillRect(cabX + cabW - 1, cabY + 28, 4, 11, 0xFF14161A.toInt())
+        buf.fillRect(tx - 3, ty + 16, 4, 14, 0xFF14161A.toInt())
+        buf.fillRect(tx + tw - 1, ty + 16, 4, 14, 0xFF14161A.toInt())
+        buf.fillRect(tx - 3, ty + 36, 4, 14, 0xFF14161A.toInt())
+        buf.fillRect(tx + tw - 1, ty + 36, 4, 14, 0xFF14161A.toInt())
+
+        // Cab roof & hood
+        buf.fillRect(cabX, cabY, cabW, 44, 0xFFB83A2E.toInt())
+        buf.rectBorder(cabX, cabY, cabW, 44, 0xFF36120E.toInt())
+        buf.fillRect(cabX + 4, cabY + 4, cabW - 8, 16, 0xFF8C2A21.toInt()) // sleeper roof
+        buf.fillRect(cabX + 3, cabY + 22, cabW - 6, 7, 0xFF283D4A.toInt()) // windshield
+        buf.fillRect(cabX + 5, cabY + 23, 10, 2, 0xFF88B4CC.toInt()) // glare
+        buf.fillRect(cabX + 5, cabY + 30, cabW - 10, 12, 0xFFCF4538.toInt()) // front hood
+        // Chrome grille + bright oncoming headlights
+        buf.fillRect(cabX + 10, cabY + 42, cabW - 20, 4, 0xFFD9DEE6.toInt())
+        buf.fillRect(cabX + 3, cabY + 42, 6, 3, 0xFFFFF2A6.toInt())
+        buf.fillRect(cabX + cabW - 9, cabY + 42, 6, 3, 0xFFFFF2A6.toInt())
+        buf.addGlowCircle(cabX + 6, cabY + 46, 18, 220, 200, 120, 0.45f)
+        buf.addGlowCircle(cabX + cabW - 6, cabY + 46, 18, 220, 200, 120, 0.45f)
     }
 
     private fun drawCamperTopDown(cx: Int, cy: Int, isNight: Boolean) {
@@ -203,9 +278,8 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(222, fy + fh - 3, 44, 10, 0xFF6B8A9E.toInt())
         buf.rectBorder(222, fy + fh - 3, 44, 10, 0xFF243038.toInt())
 
-        // Service counter & waitress NPC behind it
+        // Service counter & Bárbara (moves from counter to chosen booth!)
         val c = PrologueMaps.DINER_COUNTER
-        drawDinerWaitress(192, c.y.toInt() - 2, timeSec)
         buf.fillRect(c.x.toInt(), c.y.toInt(), c.w.toInt(), c.h.toInt(), 0xFF9E3F35.toInt())
         buf.fillRect(c.x.toInt(), c.y.toInt(), c.w.toInt(), 10, 0xFFECE4D2.toInt())
         buf.rectBorder(c.x.toInt(), c.y.toInt(), c.w.toInt(), c.h.toInt(), 0xFF3E1C18.toInt())
@@ -218,10 +292,27 @@ class PrologueRenderer(private val core: PixelRenderer) {
             buf.rectBorder(sx, c.bottom.toInt() + 2, 10, 8, 0xFF3E1915.toInt())
         }
 
-        // Red vinyl booths
+        // 3 Sitting diner customer NPCs you can talk to!
+        DinerAndRoadRenderer.drawDinerCustomer(buf, 114, 116, 0xFF3B668C.toInt(), 0xFF473322.toInt(), timeSec, 0.3f)
+        DinerAndRoadRenderer.drawDinerCustomer(buf, 254, 116, 0xFF8C465E.toInt(), 0xFF2B221D.toInt(), timeSec, 1.8f)
+        DinerAndRoadRenderer.drawDinerCustomer(buf, 340, 122, 0xFF5D784B.toInt(), 0xFF6B655B.toInt(), timeSec, 3.1f)
+
+        // Bárbara waitress NPC (rendered at her animated coordinates)
+        drawDinerWaitress(state.barbaraX.roundToInt(), state.barbaraY.roundToInt(), timeSec)
+
+        // Red vinyl booths (plate & drink appear on whichever seat Jack chose!)
+        val chosen = state.prologue.chosenSeatId
         drawBooth(PrologueMaps.DINER_BOOTH_LEFT, hasFood = false)
-        drawBooth(PrologueMaps.DINER_BOOTH_RIGHT, hasFood = state.prologue.foodOrdered != null && !state.prologue.foodEaten)
+        drawBooth(PrologueMaps.DINER_BOOTH_RIGHT, hasFood = false)
         drawBooth(PrologueMaps.DINER_BOOTH_BOTTOM, hasFood = false)
+        if (state.plateOnTable && chosen != null) {
+            val seatRect = when (chosen) {
+                InteractableId.DINER_BOOTH_LEFT -> PrologueMaps.DINER_BOOTH_LEFT
+                InteractableId.DINER_BOOTH_BOTTOM -> PrologueMaps.DINER_BOOTH_BOTTOM
+                else -> PrologueMaps.DINER_BOOTH_RIGHT
+            }
+            DinerAndRoadRenderer.drawMealAndDrinkOnBooth(buf, seatRect, state.prologue.drinkOrdered)
+        }
 
         // Jukebox & plant
         val jb = PrologueMaps.DINER_JUKEBOX
@@ -232,9 +323,14 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(pl.x.toInt() + 4, pl.y.toInt() + 10, 14, 12, 0xFF8C4E32.toInt())
         buf.fillRect(pl.x.toInt(), pl.y.toInt(), 22, 12, 0xFF47753E.toInt())
 
-        // Player sprite (shifts cleanly onto seat when sitting!)
-        val px = if (state.sittingAtBooth) 210 else state.playerX.roundToInt()
-        val py = if (state.sittingAtBooth) 150 else state.playerY.roundToInt()
+        // Player sprite (shifts cleanly onto whichever seat Jack picked!)
+        val seatPos = when (chosen) {
+            InteractableId.DINER_BOOTH_LEFT -> 122 to 150
+            InteractableId.DINER_BOOTH_BOTTOM -> 299 to 164
+            else -> 210 to 150
+        }
+        val px = if (state.sittingAtBooth) seatPos.first else state.playerX.roundToInt()
+        val py = if (state.sittingAtBooth) seatPos.second else state.playerY.roundToInt()
         core.drawJackSpritePublic(
             x = px,
             y = py,
@@ -324,6 +420,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(sk.x.toInt() + 10, sk.y.toInt() + 10, 14, 18, 0xFF6EA0AD.toInt()) // water basin
         buf.fillRect(sk.x.toInt() + 26, sk.y.toInt() + 6, 4, 30, 0xFFAAD2E0.toInt()) // mirror strip
 
+        // Flush handle & paper towel dispenser
+        DinerAndRoadRenderer.drawBathroomFlushAndTowel(buf, state)
+
         // Exit door bottom center
         buf.fillRect(220, fy + fh - 3, 40, 8, 0xFF543C2E.toInt())
 
@@ -381,23 +480,47 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(bx + 68, by + 36, 28, 42, 0xFF2B1C12.toInt())
         buf.fillRect(bx + 88, by + 56, 4, 3, 0xFFD9AE55.toInt())
 
-        // Parked camper van (facing east)
-        drawCamperSideParked(44, 162)
+        // Glowing gravel parking bay before Jack parks the camper
+        if (!state.prologue.parkedAtRanger || state.drivingInLot) {
+            val rBay = PrologueMaps.RANGER_PARKING_BAY
+            val p = 0.55f + 0.45f * sin(timeSec * 4.5f)
+            buf.blendRect(rBay.x.toInt(), rBay.y.toInt(), rBay.w.toInt(), rBay.h.toInt(), 0xFFF2B644.toInt(), (35 + p * 45).toInt())
+            buf.rectBorder(rBay.x.toInt(), rBay.y.toInt(), rBay.w.toInt(), rBay.h.toInt(), 0xFFFFD978.toInt())
+        }
+
+        // Camper van (drivable into the gravel spot when drivingInLot is true)
+        if (state.drivingInLot) {
+            DinerAndRoadRenderer.drawCamperExteriorSide(buf, state.camperLotX.roundToInt(), state.camperLotY.roundToInt())
+        } else {
+            drawCamperSideParked(44, 162)
+        }
+
+        // Wooden bulletin board kiosk with general park info + 3 missing persons posters!
+        TrailAndBillyRenderer.drawRangerBulletinBoard(
+            buf,
+            highlight = !state.prologue.sawMissingBoard && !state.drivingInLot,
+            timeSec = timeSec
+        )
 
         // Arrow signpost pointing east toward Torre 11 dirt trail
         buf.fillRect(408, 112, 4, 24, 0xFF4A3220.toInt())
         buf.fillRect(398, 110, 26, 10, 0xFF7D563B.toInt())
         buf.fillRect(424, 112, 6, 6, 0xFF7D563B.toInt())
 
-        core.drawJackSpritePublic(
-            x = state.playerX.roundToInt(),
-            y = state.playerY.roundToInt(),
-            facing = state.facing,
-            isMoving = state.isMoving,
-            isStealth = state.isStealth,
-            flashlightOn = state.flashlightOn,
-            timeSec = timeSec
-        )
+        if (!state.drivingInLot) {
+            core.drawJackSpritePublic(
+                x = state.playerX.roundToInt(),
+                y = state.playerY.roundToInt(),
+                facing = state.facing,
+                isMoving = state.isMoving,
+                isStealth = state.isStealth,
+                flashlightOn = state.flashlightOn,
+                timeSec = timeSec
+            )
+            if (state.carryingSuitcase) {
+                TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
+            }
+        }
 
         drawOverlaysForScene(timeSec, state)
 
@@ -455,8 +578,13 @@ class PrologueRenderer(private val core: PixelRenderer) {
         val d = PrologueMaps.OFFICE_DESK
         buf.fillRect(d.x.toInt(), d.y.toInt(), d.w.toInt(), d.h.toInt(), 0xFF5C3A23.toInt())
         buf.rectBorder(d.x.toInt(), d.y.toInt(), d.w.toInt(), d.h.toInt(), 0xFF24160C.toInt())
-        // Desk lamp + flashlight waiting on desk!
+        // Desk lamp + computer monitor Billy checks + flashlight waiting on desk!
         buf.fillRect(d.x.toInt() + 10, d.y.toInt() + 4, 10, 8, 0xFF3E6B47.toInt())
+        TrailAndBillyRenderer.drawOfficeComputer(
+            buf,
+            isChecking = state.prologue.billyStage == BillyStage.CHECKING_COMPUTER,
+            timeSec = timeSec
+        )
         if (!state.prologue.hasFlashlight) {
             buf.fillRect(d.x.toInt() + 68, d.y.toInt() + 8, 12, 4, 0xFFE6BA53.toInt())
         }
@@ -464,7 +592,7 @@ class PrologueRenderer(private val core: PixelRenderer) {
         // South exit door
         buf.fillRect(222, fy + fh - 3, 36, 9, 0xFF3B2416.toInt())
 
-        // Chief Ranger sprite (hidden before jumpscare trigger!)
+        // Billy Ranger sprite (hidden before scare trigger!)
         if (state.chiefVisible) {
             drawChiefSprite(state.chiefX.roundToInt(), state.chiefY.roundToInt(), timeSec)
         }
@@ -478,6 +606,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
             flashlightOn = state.flashlightOn,
             timeSec = timeSec
         )
+        if (state.carryingSuitcase) {
+            TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
+        }
 
         drawOverlaysForScene(timeSec, state)
 
@@ -524,6 +655,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
             core.drawPineSilhouettePublic(i * 36 + 10, h + 10, 50 + ((i + 1) % 3) * 10, 0xFF050A0C.toInt())
         }
 
+        // Rustic wooden outhouse / baño de madera near Tower 11 base!
+        TrailAndBillyRenderer.drawTowerOuthouse(buf)
+
         // Wooden signpost "TORRE 11"
         buf.fillRect(202, 118, 4, 24, 0xFF47301E.toInt())
         buf.fillRect(190, 114, 28, 10, 0xFF704D32.toInt())
@@ -565,6 +699,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
             flashlightOn = state.flashlightOn,
             timeSec = timeSec
         )
+        if (state.carryingSuitcase) {
+            TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
+        }
 
         drawOverlaysForScene(timeSec, state)
 

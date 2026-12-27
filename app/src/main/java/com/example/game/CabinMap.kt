@@ -55,30 +55,37 @@ object CabinMap {
             id = InteractableId.RADIO_DESK,
             label = "Radio CB",
             kind = ActionKind.RADIO,
-            zone = PixelRect(158f, 80f, 34f, 24f),
+            zone = PixelRect(154f, 80f, 34f, 26f),
             promptOffsetX = -6f,
             promptOffsetY = -18f
         ),
         Interactable(
-            id = InteractableId.LOGBOOK,
-            label = "Cuaderno",
-            kind = ActionKind.BOOK,
-            zone = PixelRect(192f, 80f, 26f, 24f),
+            id = InteractableId.CABIN_COMPUTER,
+            label = "Computadora",
+            kind = ActionKind.EYE,
+            zone = PixelRect(188f, 80f, 34f, 26f),
             promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.PHONE,
             label = "Teléfono",
             kind = ActionKind.PHONE,
-            zone = PixelRect(218f, 80f, 30f, 24f),
+            zone = PixelRect(222f, 80f, 28f, 26f),
             promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.PARK_MAP,
-            label = "Mapa",
+            label = "Pizarrón / Mapa",
             kind = ActionKind.EYE,
-            zone = PixelRect(262f, 80f, 58f, 24f),
+            zone = PixelRect(262f, 80f, 58f, 26f),
             promptOffsetY = -18f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_SUITCASE_SPOT,
+            label = "Dejar maleta",
+            kind = ActionKind.HAND,
+            zone = PixelRect(156f, 126f, 38f, 34f),
+            promptOffsetY = -10f
         ),
         Interactable(
             id = InteractableId.BED,

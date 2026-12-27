@@ -20,6 +20,8 @@ object PixelPortraits {
                 Speaker.MOM -> buildMomPortrait()
                 Speaker.WAITRESS -> buildWaitressPortrait()
                 Speaker.CHIEF -> buildChiefPortrait(mood)
+                Speaker.MITCH -> buildMitchPortrait()
+                Speaker.KAYLA -> buildKaylaPortrait()
                 Speaker.NARRATOR -> buildJackPortrait(mood)
             }
         }
@@ -195,6 +197,118 @@ object PixelPortraits {
             rect(18, 12, 1, 1, 0xFF524B42.toInt())
         }
         border(bmp, 0xFFC59B52.toInt())
+        return bmp
+    }
+
+    private fun buildMitchPortrait(): Bitmap {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
+
+        rect(0, 0, SIZE, SIZE, 0xFF19242E.toInt())
+        rect(3, 3, 26, 26, 0xFF233240.toInt())
+        // Forest service jacket
+        rect(5, 22, 22, 10, 0xFF3E5947.toInt())
+        rect(8, 22, 16, 10, 0xFF52705B.toInt())
+        rect(12, 21, 8, 3, 0xFFCFA07A.toInt())
+        rect(20, 26, 4, 3, 0xFFD9B252.toInt()) // badge
+        // Face + trimmed stubble
+        rect(9, 9, 14, 12, 0xFFD9AC87.toInt())
+        rect(9, 17, 14, 4, 0xFF69503E.toInt())
+        // Short sandy-brown hair + sunglasses on head
+        rect(8, 5, 16, 5, 0xFF59402B.toInt())
+        rect(9, 7, 14, 2, 0xFF222830.toInt()) // sunglasses visor resting on brow
+        rect(12, 13, 2, 2, 0xFF14181F.toInt())
+        rect(18, 13, 2, 2, 0xFF14181F.toInt())
+        rect(13, 18, 6, 1, 0xFFE8C8B0.toInt())
+        border(bmp, 0xFF68A8B8.toInt())
+        return bmp
+    }
+
+    private fun buildKaylaPortrait(): Bitmap {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
+
+        rect(0, 0, SIZE, SIZE, 0xFF2B1E2E.toInt())
+        rect(3, 3, 26, 26, 0xFF3D2A42.toInt())
+        // Casual mustard/cream hoodie
+        rect(5, 22, 22, 10, 0xFFC49245.toInt())
+        rect(11, 21, 10, 4, 0xFFE6BD9C.toInt())
+        rect(13, 23, 6, 9, 0xFFE6D9C2.toInt())
+        // Long chestnut wavy hair
+        rect(6, 6, 20, 17, 0xFF4F2E20.toInt())
+        rect(10, 8, 12, 13, 0xFFE8BF9C.toInt())
+        rect(9, 5, 14, 4, 0xFF6B3E2B.toInt())
+        rect(8, 8, 3, 11, 0xFF4F2E20.toInt())
+        rect(21, 8, 3, 11, 0xFF4F2E20.toInt())
+        // Bright friendly eyes & smile
+        rect(12, 13, 2, 2, 0xFF1A1416.toInt())
+        rect(18, 13, 2, 2, 0xFF1A1416.toInt())
+        rect(12, 13, 1, 1, 0xFFFFFFFF.toInt())
+        rect(18, 13, 1, 1, 0xFFFFFFFF.toInt())
+        rect(13, 18, 6, 1, 0xFFB55D54.toInt())
+        rect(12, 17, 1, 1, 0xFFB55D54.toInt())
+        rect(19, 17, 1, 1, 0xFFB55D54.toInt())
+        border(bmp, 0xFFCC98D6.toInt())
+        return bmp
+    }
+
+    fun getMissingPersonPortrait(index: Int): Bitmap {
+        val key = "MISSING_$index"
+        return cache.getOrPut(key) {
+            when (index) {
+                0 -> buildMissingElenaPortrait()
+                1 -> buildMissingDanielPortrait()
+                else -> buildMissingSofiaPortrait()
+            }
+        }
+    }
+
+    private fun buildMissingElenaPortrait(): Bitmap {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
+        rect(0, 0, SIZE, SIZE, 0xFFCFC8B8.toInt())
+        rect(5, 22, 22, 10, 0xFF335B85.toInt()) // blue jacket
+        rect(12, 20, 8, 4, 0xFFD9AE8B.toInt())
+        rect(6, 5, 20, 18, 0xFF2B1C16.toInt()) // dark hair
+        rect(10, 9, 12, 12, 0xFFE3B894.toInt())
+        rect(9, 6, 14, 4, 0xFF3D281F.toInt())
+        rect(12, 13, 2, 2, 0xFF14161A.toInt())
+        rect(18, 13, 2, 2, 0xFF14161A.toInt())
+        rect(14, 18, 4, 1, 0xFF8C5A44.toInt())
+        border(bmp, 0xFF4F463B.toInt())
+        return bmp
+    }
+
+    private fun buildMissingDanielPortrait(): Bitmap {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
+        rect(0, 0, SIZE, SIZE, 0xFFCFC8B8.toInt())
+        rect(5, 22, 22, 10, 0xFF5A4E3C.toInt()) // flannel/earth coat
+        rect(12, 20, 8, 4, 0xFFC89B75.toInt())
+        rect(9, 9, 14, 12, 0xFFD4A481.toInt())
+        rect(9, 16, 14, 5, 0xFF4A3828.toInt()) // beard
+        rect(7, 5, 18, 5, 0xFF34543A.toInt()) // green cap
+        rect(6, 9, 20, 2, 0xFF233B27.toInt())
+        rect(12, 13, 2, 2, 0xFF14161A.toInt())
+        rect(18, 13, 2, 2, 0xFF14161A.toInt())
+        rect(14, 18, 4, 1, 0xFFE6C8B0.toInt())
+        border(bmp, 0xFF4F463B.toInt())
+        return bmp
+    }
+
+    private fun buildMissingSofiaPortrait(): Bitmap {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
+        rect(0, 0, SIZE, SIZE, 0xFFCFC8B8.toInt())
+        rect(5, 22, 22, 10, 0xFFC4923A.toInt()) // mustard coat
+        rect(12, 20, 8, 4, 0xFFE8BF9C.toInt())
+        rect(7, 5, 18, 16, 0xFF7D5331.toInt()) // auburn wavy hair
+        rect(10, 9, 12, 11, 0xFFE8BF9C.toInt())
+        rect(8, 5, 16, 4, 0xFF99683D.toInt())
+        rect(12, 13, 2, 2, 0xFF1A1416.toInt())
+        rect(18, 13, 2, 2, 0xFF1A1416.toInt())
+        rect(13, 17, 6, 1, 0xFFB0584A.toInt())
+        border(bmp, 0xFF4F463B.toInt())
         return bmp
     }
 

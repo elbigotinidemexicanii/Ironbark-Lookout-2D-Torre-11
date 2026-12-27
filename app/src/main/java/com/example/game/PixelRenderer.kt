@@ -86,28 +86,37 @@ class PixelRenderer {
         drawBalconyRim()
         drawCabinWallsAndWindows(night)
         drawCabinFloorAndRug()
-        drawSouthDoorAndSwitch(state.progress.lightsOn)
+        drawSouthDoorAndSwitch(state.progress.lightsOn, state.prologue.doorClosed)
 
         // Depth-sorted props & Jack Nelson (sorted by feet/bottom Y)
         val drawList = mutableListOf<Pair<Float, () -> Unit>>()
-        drawList.add(CabinMap.DESK_RECT.bottom to { drawDeskWithEquipment(timeSec, state.progress) })
-        drawList.add(CabinMap.MAP_TABLE_RECT.bottom to { drawMapTable(state.progress.mapChecked) })
+        drawList.add(CabinMap.DESK_RECT.bottom to { drawDeskWithEquipment(timeSec, state.progress, state.prologue) })
+        drawList.add(CabinMap.MAP_TABLE_RECT.bottom to { drawMapTable(state.progress.mapChecked || state.prologue.sawRulesPassword) })
         drawList.add(CabinMap.BED_RECT.bottom to { drawBed() })
         drawList.add(CabinMap.CLOSET_RECT.bottom to { drawCloset() })
         drawList.add(CabinMap.STOVE_RECT.bottom to { drawStove(timeSec, state.progress.stoveLit) })
         drawList.add(CabinMap.COUNTER_RECT.bottom to { drawCoffeeCounter(timeSec, state.progress.coffeeBrewed) })
         drawList.add(CabinMap.FRIDGE_RECT.bottom to { drawFridge() })
         drawList.add(CabinMap.STOOL_RECT.bottom to { drawStool() })
-        drawList.add(state.playerY to {
+        if (state.prologue.suitcaseDropped) {
+            drawList.add(148f to { drawDroppedSuitcase(172, 142) })
+        }
+        val jx = if (state.sittingAtDesk) 191 else state.playerX.roundToInt()
+        val jy = if (state.sittingAtDesk) 104 else state.playerY.roundToInt()
+        val jFacing = if (state.sittingAtDesk) Direction.UP else state.facing
+        drawList.add(jy.toFloat() to {
             drawJackSprite(
-                x = state.playerX.roundToInt(),
-                y = state.playerY.roundToInt(),
-                facing = state.facing,
-                isMoving = state.isMoving,
-                isStealth = state.isStealth,
-                flashlightOn = state.flashlightOn,
+                x = jx,
+                y = jy,
+                facing = jFacing,
+                isMoving = if (state.sittingAtDesk) false else state.isMoving,
+                isStealth = if (state.sittingAtDesk) false else state.isStealth,
+                flashlightOn = if (state.sittingAtDesk) false else state.flashlightOn,
                 timeSec = timeSec
             )
+            if (state.carryingSuitcase && !state.prologue.suitcaseDropped) {
+                TrailAndBillyRenderer.drawSuitcaseInHand(buffer, jx, jy, jFacing)
+            }
         })
 
         drawList.sortBy { it.first }
@@ -463,19 +472,27 @@ class PixelRenderer {
         }
     }
 
-    private fun drawSouthDoorAndSwitch(lightsOn: Boolean) {
+    private fun drawSouthDoorAndSwitch(lightsOn: Boolean, doorClosed: Boolean) {
         val d = CabinMap.DOOR_RECT
         val dx = d.x.toInt()
         val dy = d.y.toInt()
         // Doormat
         buffer.fillRect(dx + 2, dy - 7, 28, 8, 0xFF524432.toInt())
         buffer.rectBorder(dx + 2, dy - 7, 28, 8, 0xFF33291E.toInt())
-        // Doorway wooden trapdoor frame
-        buffer.fillRect(dx, dy, d.w.toInt(), 11, 0xFF472F1F.toInt())
-        buffer.rectBorder(dx, dy, d.w.toInt(), 11, 0xFF21140C.toInt())
-        buffer.fillRect(dx + 14, dy + 1, 2, 9, 0xFF2C1D13.toInt())
-        // Brass doorknob
-        buffer.fillRect(dx + 24, dy + 4, 3, 2, 0xFFD9AE55.toInt())
+        // Doorway wooden frame (shows dark open gap when not yet closed!)
+        if (doorClosed) {
+            buffer.fillRect(dx, dy, d.w.toInt(), 11, 0xFF472F1F.toInt())
+            buffer.rectBorder(dx, dy, d.w.toInt(), 11, 0xFF21140C.toInt())
+            buffer.fillRect(dx + 14, dy + 1, 2, 9, 0xFF2C1D13.toInt())
+            buffer.fillRect(dx + 24, dy + 4, 3, 2, 0xFFD9AE55.toInt())
+        } else {
+            buffer.fillRect(dx, dy, d.w.toInt(), 11, 0xFF0A1018.toInt())
+            buffer.rectBorder(dx, dy, d.w.toInt(), 11, 0xFF21140C.toInt())
+            // Open door leaf swung slightly outward-left
+            buffer.fillRect(dx - 8, dy + 2, 10, 12, 0xFF4F3421.toInt())
+            buffer.rectBorder(dx - 8, dy + 2, 10, 12, 0xFF21140C.toInt())
+            buffer.fillRect(dx - 1, dy + 6, 2, 2, 0xFFD9AE55.toInt())
+        }
         // Subtle exit arrow chevron on mat
         buffer.fillRect(dx + 15, dy - 4, 2, 2, 0xFFA3885E.toInt())
         buffer.fillRect(dx + 14, dy - 3, 4, 1, 0xFFA3885E.toInt())
@@ -487,7 +504,19 @@ class PixelRenderer {
         buffer.fillRect(266, 212, 3, 3, swCol)
     }
 
-    private fun drawDeskWithEquipment(timeSec: Float, p: CabinProgress) {
+    private fun drawDroppedSuitcase(x: Int, y: Int) {
+        // Drop shadow on floor planks
+        buffer.blendRect(x - 8, y + 1, 18, 6, 0xFF0E0906.toInt(), 115)
+        // Standing leather suitcase resting on floor
+        buffer.fillRect(x - 3, y - 12, 6, 3, 0xFF2B1C12.toInt()) // handle
+        buffer.fillRect(x - 8, y - 9, 16, 12, 0xFF7D4B2A.toInt())
+        buffer.rectBorder(x - 8, y - 9, 16, 12, 0xFF2E1A0E.toInt())
+        buffer.fillRect(x - 5, y - 7, 2, 2, 0xFFE6BA53.toInt()) // brass clasp
+        buffer.fillRect(x + 3, y - 7, 2, 2, 0xFFE6BA53.toInt())
+        buffer.fillRect(x - 2, y - 4, 4, 2, 0xFF52301A.toInt())
+    }
+
+    private fun drawDeskWithEquipment(timeSec: Float, p: CabinProgress, pr: PrologueProgress) {
         val d = CabinMap.DESK_RECT
         val x = d.x.toInt()
         val y = d.y.toInt()
@@ -506,21 +535,39 @@ class PixelRenderer {
         buffer.fillRect(x + 69, y + 17, 4, 1, 0xFFC59B52.toInt())
 
         // CB Radio (left)
-        buffer.fillRect(x + 7, y + 1, 18, 10, 0xFF2E373D.toInt())
-        buffer.rectBorder(x + 7, y + 1, 18, 10, 0xFF14181B.toInt())
-        buffer.fillRect(x + 9, y + 3, 8, 4, 0xFF1E4C4A.toInt()) // screen
+        buffer.fillRect(x + 5, y + 1, 18, 10, 0xFF2E373D.toInt())
+        buffer.rectBorder(x + 5, y + 1, 18, 10, 0xFF14181B.toInt())
+        buffer.fillRect(x + 7, y + 3, 8, 4, 0xFF1E4C4A.toInt()) // screen
         val ledOn = sin(timeSec * 4.5f) > -0.2f
-        buffer.fillRect(x + 19, y + 3, 3, 2, if (p.reportSent) 0xFFE07A5F.toInt() else if (ledOn) 0xFF68E8C8.toInt() else 0xFF225C52.toInt())
-        buffer.fillRect(x + 21, y - 8, 1, 9, 0xFF9AA7B5.toInt()) // antenna
-        buffer.fillRect(x + 2, y + 4, 4, 5, 0xFF20262B.toInt()) // mic handset
+        val radioAlert = pr.towerArrivalStage == TowerArrivalStage.CONNOR_CALL
+        buffer.fillRect(
+            x + 17,
+            y + 3,
+            3,
+            2,
+            when {
+                radioAlert && ledOn -> 0xFFFFD84D.toInt()
+                p.reportSent -> 0xFFE07A5F.toInt()
+                ledOn -> 0xFF68E8C8.toInt()
+                else -> 0xFF225C52.toInt()
+            }
+        )
+        buffer.fillRect(x + 19, y - 8, 1, 9, 0xFF9AA7B5.toInt()) // antenna
+        buffer.fillRect(x + 1, y + 4, 4, 5, 0xFF20262B.toInt()) // mic handset
 
-        // Logbook (center)
-        buffer.fillRect(x + 36, y + 3, 16, 9, 0xFFECE2C8.toInt())
-        buffer.rectBorder(x + 36, y + 3, 16, 9, 0xFF5C402B.toInt())
-        buffer.fillRect(x + 43, y + 3, 2, 9, 0xFF7D5C40.toInt()) // spine
-        buffer.fillRect(x + 38, y + 5, 4, 1, 0xFF7A7368.toInt())
-        buffer.fillRect(x + 38, y + 7, 4, 1, 0xFF7A7368.toInt())
-        buffer.fillRect(x + 46, y + 5, 4, 1, 0xFF7A7368.toInt())
+        // Retro CRT Computer Monitor (center — upgrades to Rainbow 98 bright sky blue!)
+        buffer.fillRect(x + 31, y - 4, 22, 13, 0xFFC8C5B8.toInt())
+        buffer.rectBorder(x + 31, y - 4, 22, 13, 0xFF47453F.toInt())
+        val screenColor = when {
+            pr.rainbowUpdated || pr.rainbowUnlocked -> 0xFF2E8BF0.toInt()
+            else -> 0xFF265C4A.toInt()
+        }
+        buffer.fillRect(x + 33, y - 2, 18, 9, screenColor)
+        buffer.fillRect(x + 35, y, 10, 1, 0xFFEAF6FF.toInt())
+        buffer.fillRect(x + 35, y + 3, 7, 1, 0xFFD9EEFF.toInt())
+        // Beige retro keyboard
+        buffer.fillRect(x + 32, y + 10, 20, 4, 0xFFD8D4C8.toInt())
+        buffer.rectBorder(x + 32, y + 10, 20, 4, 0xFF5A564E.toInt())
 
         // Old Rotary Phone (right)
         buffer.fillRect(x + 63, y + 2, 16, 9, 0xFF332924.toInt())
@@ -866,6 +913,12 @@ class PixelRenderer {
 
         // CB Radio subtle teal glow
         buffer.addGlowCircle(176, 72, 26, 40, 145, 130, 0.35f)
+        // Computer CRT subtle screen glow
+        if (state.prologue.rainbowUpdated || state.prologue.rainbowUnlocked) {
+            buffer.addGlowCircle(202, 70, 32, 60, 150, 240, 0.44f)
+        } else {
+            buffer.addGlowCircle(202, 70, 24, 55, 155, 115, 0.25f)
+        }
 
         // Jack's directional flashlight cone!
         if (state.flashlightOn) {

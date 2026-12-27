@@ -100,12 +100,24 @@ fun TouchControlsOverlay(
     onStealthToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = remember(uiState.settings.language) { com.example.game.GameStrings.of(uiState.settings.language) }
     val opacity = uiState.settings.controlsOpacity
-    val isDriving = uiState.scene == com.example.game.SceneId.PROLOGUE_DRIVE_DAY ||
+    val isHighway = uiState.scene == com.example.game.SceneId.PROLOGUE_DRIVE_DAY ||
         uiState.scene == com.example.game.SceneId.PROLOGUE_DRIVE_NIGHT
-    val hideMovePad = (uiState.activeDialogue != null && !isDriving) || uiState.activeChoice != null
-    val showActionCluster = uiState.activeDialogue == null && uiState.activeChoice == null && !isDriving
+    val overlayBlocking = uiState.showMissingBoard || uiState.showRulesBoard || uiState.showRainbowComputer ||
+        uiState.showTimeCardText != null
+    val hideMovePad = overlayBlocking || (uiState.activeDialogue != null && !isHighway) || uiState.activeChoice != null ||
+        (uiState.sittingAtBooth && !uiState.drivingInLot) || uiState.sittingAtDesk
+    val canEatSeated = uiState.sittingAtBooth &&
+        uiState.prologue.dinerStage == com.example.game.DinerStage.EATING_FOOD &&
+        uiState.plateOnTable
+    val showActionCluster = !overlayBlocking && uiState.activeDialogue == null && uiState.activeChoice == null && !isHighway
     val hasFlashlight = uiState.prologue.hasFlashlight || uiState.scene == com.example.game.SceneId.TOWER_CABIN
+    val contextLabel = when {
+        uiState.drivingInLot -> "BAJAR / ESTACIONAR"
+        canEatSeated -> "COMER Y BEBER"
+        else -> uiState.nearbyInteractable?.label?.uppercase()
+    }
 
     Box(
         modifier = modifier
@@ -136,7 +148,7 @@ fun TouchControlsOverlay(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Contextual target label badge above buttons
-                uiState.nearbyInteractable?.let { target ->
+                contextLabel?.let { lbl ->
                     Box(
                         modifier = Modifier
                             .background(Color(0xD9121A24), RoundedCornerShape(4.dp))
@@ -144,7 +156,7 @@ fun TouchControlsOverlay(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = target.label.uppercase(),
+                            text = lbl,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = AmberBright,
                                 fontSize = 11.sp
@@ -180,7 +192,7 @@ fun TouchControlsOverlay(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = stringResource(R.string.flashlight_label),
+                                text = strings.flashlightLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 8.sp,
                                     color = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText
@@ -221,7 +233,7 @@ fun TouchControlsOverlay(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = stringResource(R.string.stealth_label),
+                                text = strings.stealthLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = if (uiState.isStealth) AmberBright else ParchmentText,
                                     fontSize = 10.sp
@@ -231,7 +243,7 @@ fun TouchControlsOverlay(
                     }
 
                     // Primary circular ACTION button
-                    val hasTarget = uiState.nearbyInteractable != null
+                    val hasTarget = uiState.nearbyInteractable != null || uiState.drivingInLot || canEatSeated
                     val actionDesc = stringResource(R.string.cd_action)
                     Surface(
                         onClick = onActionPressed,
@@ -257,7 +269,7 @@ fun TouchControlsOverlay(
                                 modifier = Modifier.size(26.dp)
                             )
                             Text(
-                                text = stringResource(R.string.action_label),
+                                text = strings.actionLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 9.sp,
                                     color = if (hasTarget) Color(0xFF14181F) else ParchmentText
