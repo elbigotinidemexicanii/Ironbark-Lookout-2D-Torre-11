@@ -18,8 +18,51 @@ enum class SceneId(val displayTitle: String) {
     PROLOGUE_TRAIL_BRIDGE("PUENTE Y ANTENA"),
     PROLOGUE_TRAIL_CROSSROADS("BIFURCACIÓN"),
     PROLOGUE_TOWER_BASE("BASE TORRE 11"),
+    PROLOGUE_SHED("COBERTIZO"),
     PROLOGUE_TOWER_STAIRS("ESCALERAS TORRE 11"),
-    TOWER_CABIN("TORRE 11")
+    TOWER_CABIN("TORRE 11"),
+    GOLD_CREEK_TRAIL("GOLD CREEK TRAIL"),
+    CAMPSITE_NIGHT("CAMPAMENTO")
+}
+
+enum class NightShiftStage {
+    NONE,
+    CONNOR_ASK_FIRE,
+    NEED_FIREWOOD,
+    LIGHT_STOVE,
+    CONNOR_SMOKE_CHECK,
+    REPLY_REPORT,
+    CHECK_GEAR_AND_WEATHER,
+    SUBMIT_REPORT,
+    CONNOR_GOODNIGHT,
+    FREE_ROAM_SLEEP,
+    ASLEEP_326,
+    WAKE_IN_BED,
+    WAKE_CHECK_RADIO,
+    WAKE_PEE_BALCONY,
+    WAKE_BINOCULARS_SHADOWS,
+    WAKE_BACK_TO_BED,
+    NOCHE_2_CARD,
+    DAY2_COFFEE_SIP,
+    DAY2_TAKE_PHOTO,
+    DAY2_FINISH_COFFEE,
+    DAY2_ENTER_CABIN,
+    DAY2_PUT_MUG,
+    DAY2_CONNOR_RADIO,
+    DAY2_LOOK_SMOKE,
+    DAY2_SMOKE_SPOTTED,
+    GC_CONNOR_REPORT_SMOKE,
+    GC_TAKE_BEAR_SPRAY,
+    GC_GO_GOLD_CREEK,
+    GC_TIME_837,
+    GC_NIGHT_CAMP,
+    GC_KAYLA_CHAT,
+    GC_CLOSED_PATH,
+    GC_GET_POT,
+    GC_FILL_POT,
+    GC_EXTINGUISH_FIRE,
+    GC_RETURN_TOWER,
+    GC_ENDING_907
 }
 
 enum class TowerArrivalStage {
@@ -40,7 +83,9 @@ enum class RainbowScreenMode {
     UPDATE,
     LOGIN,
     DESKTOP,
-    REPORT_FORM
+    REPORT_FORM,
+    REPORT_OK,
+    REPORT_DATA
 }
 
 enum class BillyStage {
@@ -198,11 +243,41 @@ enum class InteractableId {
     TOWER_OUTHOUSE,
     TOWER_STAIRS,
     TOWER_SIGN,
+    BASE_SHED_DOOR,
     STAIRS_TOP_DOOR,
+    STAIRS_DOWN_BASE,
+    STAIRS_LOOK_SKY,
+    STAIRS_PEE_EDGE,
+
+    // Storage Shed Interior
+    SHED_WOOD_PILE,
+    SHED_EXIT_DOOR,
+    SHED_DESK,
+    SHED_GAS,
+    SHED_BOARD,
+    SHED_SHELF,
 
     // Tower 11 Arrival additions
     CABIN_SUITCASE_SPOT,
-    CABIN_COMPUTER
+    CABIN_COMPUTER,
+
+    // Tower 11 Night Shift items & tools
+    CABIN_GAS_CAN,
+    CABIN_MATCHES,
+    CABIN_COMPASS,
+    CABIN_BINOCULARS,
+    CABIN_WIND_METER,
+    CABIN_THERMOMETER,
+    CABIN_BEAR_SPRAY,
+    BASE_TO_CROSSROADS,
+    GOLD_BEAR_SIGN,
+    GOLD_EXIT_EAST,
+    CAMP_NO_CAMPING_SIGN,
+    CAMP_FIRE,
+    CAMP_POT,
+    CAMP_WATER,
+    CAMP_CLOSED_PATH,
+    CAMP_RETURN_TRAIL
 }
 
 data class PixelRect(
@@ -322,7 +397,48 @@ data class PrologueProgress(
     val sawRulesPassword: Boolean = false,
     val rainbowUnlocked: Boolean = false,
     val reportFormSubmitted: Boolean = false,
-    val connorCallDone: Boolean = false
+    val connorCallDone: Boolean = false,
+    val nightShiftStage: NightShiftStage = NightShiftStage.NONE,
+    val hasFirewood: Boolean = false,
+    val woodPlaced: Boolean = false,
+    val hasGasCan: Boolean = false,
+    val gasPoured: Boolean = false,
+    val hasMatches: Boolean = false,
+    val stoveDoorClosed: Boolean = false,
+    val hasCompass: Boolean = false,
+    val hasBinoculars: Boolean = false,
+    val hasWindMeter: Boolean = false,
+    val windChecked: Boolean = false,
+    val tempChecked: Boolean = false,
+    val skyChecked: Boolean = false,
+    val submittedTemp: String = "46.5",
+    val submittedWind: String = "20",
+    val submittedWeather: String = "Clear",
+    val submittedHikers: String = "0",
+    val submittedReporter: String = "Jack",
+    val goodnightDone: Boolean = false,
+    val asleep326: Boolean = false,
+    val wakeRadioChecked: Boolean = false,
+    val wakePeedBalcony: Boolean = false,
+    val wakeSawShadows: Boolean = false,
+    val isDay2: Boolean = false,
+    val coffeeSips: Int = 0,
+    val day2PhotoTaken: Boolean = false,
+    val day2MugPlaced: Boolean = false,
+    val day2ConnorAlerted: Boolean = false,
+    val day2ConnorDone: Boolean = false,
+    val day2SmokeSpotted: Boolean = false,
+    val gcConnorDone: Boolean = false,
+    val hasBearSpray: Boolean = false,
+    val sawBearSign: Boolean = false,
+    val saw837Card: Boolean = false,
+    val sawNoCampingSign: Boolean = false,
+    val kaylaChatDone: Boolean = false,
+    val closedPathChecked: Boolean = false,
+    val hasCampPot: Boolean = false,
+    val campPotFilled: Boolean = false,
+    val campFireExtinguished: Boolean = false,
+    val ending907Reached: Boolean = false
 )
 
 data class InventoryItem(
@@ -402,5 +518,19 @@ data class GameUiState(
     val showRulesBoard: Boolean = false,
     val showRainbowComputer: Boolean = false,
     val rainbowMode: RainbowScreenMode = RainbowScreenMode.OLD_TERMINAL,
-    val passwordError: String? = null
+    val passwordError: String? = null,
+    val showWindMeter: Boolean = false,
+    val showThermometer: Boolean = false,
+    val showBinocularsSky: Boolean = false,
+    val showSleep326: Boolean = false,
+    val sleepyEffect: Boolean = false,
+    val lyingInBed: Boolean = false,
+    val holdingCoffeeMug: Boolean = false,
+    val showNoche2Card: Boolean = false,
+    val showBinocularsShadows: Boolean = false,
+    val showCameraViewfinder: Boolean = false,
+    val showBinocularsSmoke: Boolean = false,
+    val showKaylaPhone: Boolean = false,
+    val show837Card: Boolean = false,
+    val showEnding907: Boolean = false
 )

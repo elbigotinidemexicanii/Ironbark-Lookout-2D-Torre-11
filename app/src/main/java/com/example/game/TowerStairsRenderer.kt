@@ -22,6 +22,27 @@ object TowerStairsRenderer {
             kind = ActionKind.DOOR,
             zone = PixelRect(216f, 44f, 52f, 28f),
             promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.STAIRS_LOOK_SKY,
+            label = "Observar cielo",
+            kind = ActionKind.EYE,
+            zone = PixelRect(136f, 48f, 46f, 34f),
+            promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.STAIRS_PEE_EDGE,
+            label = "Orinar desde arriba",
+            kind = ActionKind.WATER,
+            zone = PixelRect(306f, 48f, 44f, 42f),
+            promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.STAIRS_DOWN_BASE,
+            label = "Bajar a la base",
+            kind = ActionKind.STAIRS,
+            zone = PixelRect(148f, 224f, 92f, 24f),
+            promptOffsetY = -10f
         )
     )
 
@@ -29,11 +50,35 @@ object TowerStairsRenderer {
         val buf = core.buffer
         val w = buf.width
         val h = buf.height
-        buf.clear(0xFF060B10.toInt())
-
-        // Distant pine forest canopy far below the tower
-        for (i in 0..16) {
-            core.drawPineSilhouettePublic(i * 30 + 6, h - 10, 62 + (i % 4) * 14, 0xFF04080C.toInt())
+        val isDay = state.prologue.isDay2
+        if (isDay) {
+            // Bright sunrise/morning golden-pink-to-blue gradient sky
+            for (y in 0 until h) {
+                val t = y.toFloat() / h
+                val r = (92 + t * 145).toInt().coerceIn(0, 255)
+                val g = (118 + t * 72).toInt().coerceIn(0, 255)
+                val b = (178 - t * 28).toInt().coerceIn(0, 255)
+                val col = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                val row = y * w
+                for (x in 0 until w) buf.pixels[row + x] = col
+            }
+            // Flying pixel birds across the morning sky
+            for (i in 0..4) {
+                val bx = (((timeSec * 14f + i * 96f) % (w + 40)) - 20f).toInt()
+                val by = 32 + (i % 3) * 18 + (kotlin.math.sin(timeSec * 4.5f + i) * 3f).toInt()
+                val wing = if (kotlin.math.sin(timeSec * 9f + i * 1.4f) > 0f) -2 else 2
+                buf.blendLine(bx - 4, by + wing, bx, by, 0xFF23202A.toInt(), 220)
+                buf.blendLine(bx, by, bx + 4, by + wing, 0xFF23202A.toInt(), 220)
+            }
+            for (i in 0..16) {
+                core.drawPineSilhouettePublic(i * 30 + 6, h - 10, 62 + (i % 4) * 14, 0xFF2C4238.toInt())
+            }
+        } else {
+            buf.clear(0xFF060B10.toInt())
+            // Distant pine forest canopy far below the tower
+            for (i in 0..16) {
+                core.drawPineSilhouettePublic(i * 30 + 6, h - 10, 62 + (i % 4) * 14, 0xFF04080C.toInt())
+            }
         }
 
         // Tall timber structural columns on left and right of staircase shaft
@@ -108,7 +153,15 @@ object TowerStairsRenderer {
             )
         }
 
-        // Interaction marker above cabin door
+        if (state.holdingCoffeeMug) {
+            val mx = state.playerX.roundToInt() + if (state.facing == Direction.LEFT) -7 else 5
+            val my = state.playerY.roundToInt() - 12
+            buf.fillRect(mx, my, 5, 5, 0xFFEAE1CF.toInt())
+            buf.fillRect(mx + 1, my + 1, 3, 2, 0xFF5C311B.toInt())
+            buf.rectBorder(mx, my, 5, 5, 0xFF3A2517.toInt())
+        }
+
+        // Interaction marker above nearby target
         state.nearbyInteractable?.let { target ->
             if (state.activeDialogue == null && state.activeChoice == null) {
                 core.drawInteractMarkerPublic(
@@ -118,26 +171,31 @@ object TowerStairsRenderer {
             }
         }
 
-        // Deep windy night lighting + flashlight cone!
-        buf.applyTintMultiply(0.32f, 0.39f, 0.58f)
-        buf.addGlowCircle(242, 46, 36, 175, 128, 70, 0.30f) // subtle porch dim light hint
-        if (state.flashlightOn) {
-            val dirAngle = when (state.facing) {
-                Direction.RIGHT -> 0f
-                Direction.DOWN -> (PI / 2.0).toFloat()
-                Direction.LEFT -> PI.toFloat()
-                Direction.UP -> (-PI / 2.0).toFloat()
+        if (isDay) {
+            // Warm sunlit morning grade (no night darkness, no rain!)
+            buf.applyTintMultiply(1.0f, 0.98f, 0.93f)
+        } else {
+            // Deep windy night lighting + flashlight cone!
+            buf.applyTintMultiply(0.32f, 0.39f, 0.58f)
+            buf.addGlowCircle(242, 46, 36, 175, 128, 70, 0.30f) // subtle porch dim light hint
+            if (state.flashlightOn) {
+                val dirAngle = when (state.facing) {
+                    Direction.RIGHT -> 0f
+                    Direction.DOWN -> (PI / 2.0).toFloat()
+                    Direction.LEFT -> PI.toFloat()
+                    Direction.UP -> (-PI / 2.0).toFloat()
+                }
+                buf.addFlashlightCone(
+                    ox = state.playerX,
+                    oy = state.playerY - 12f,
+                    dirAngle = dirAngle,
+                    range = 152f,
+                    halfSpreadRad = 0.48f,
+                    strength = 1.0f
+                )
             }
-            buf.addFlashlightCone(
-                ox = state.playerX,
-                oy = state.playerY - 12f,
-                dirAngle = dirAngle,
-                range = 152f,
-                halfSpreadRad = 0.48f,
-                strength = 1.0f
-            )
+            core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
         }
-        core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
     }
 
     private fun drawWoodDeck(buf: PixelBuffer, x: Int, y: Int, w: Int, h: Int) {

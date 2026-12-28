@@ -105,9 +105,12 @@ fun TouchControlsOverlay(
     val isHighway = uiState.scene == com.example.game.SceneId.PROLOGUE_DRIVE_DAY ||
         uiState.scene == com.example.game.SceneId.PROLOGUE_DRIVE_NIGHT
     val overlayBlocking = uiState.showMissingBoard || uiState.showRulesBoard || uiState.showRainbowComputer ||
+        uiState.showWindMeter || uiState.showThermometer || uiState.showBinocularsSky || uiState.showSleep326 ||
+        uiState.showNoche2Card || uiState.showBinocularsShadows || uiState.showCameraViewfinder ||
+        uiState.showBinocularsSmoke || uiState.showKaylaPhone || uiState.show837Card || uiState.showEnding907 ||
         uiState.showTimeCardText != null
     val hideMovePad = overlayBlocking || (uiState.activeDialogue != null && !isHighway) || uiState.activeChoice != null ||
-        (uiState.sittingAtBooth && !uiState.drivingInLot) || uiState.sittingAtDesk
+        (uiState.sittingAtBooth && !uiState.drivingInLot) || uiState.sittingAtDesk || uiState.lyingInBed
     val canEatSeated = uiState.sittingAtBooth &&
         uiState.prologue.dinerStage == com.example.game.DinerStage.EATING_FOOD &&
         uiState.plateOnTable
@@ -116,6 +119,10 @@ fun TouchControlsOverlay(
     val contextLabel = when {
         uiState.drivingInLot -> "BAJAR / ESTACIONAR"
         canEatSeated -> "COMER Y BEBER"
+        uiState.lyingInBed && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.WAKE_IN_BED -> "LEVANTARSE"
+        uiState.scene == com.example.game.SceneId.PROLOGUE_TOWER_STAIRS && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.DAY2_COFFEE_SIP -> "SORBO DE CAFÉ"
+        uiState.scene == com.example.game.SceneId.PROLOGUE_TOWER_STAIRS && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.DAY2_TAKE_PHOTO -> "TOMAR FOTO"
+        uiState.scene == com.example.game.SceneId.PROLOGUE_TOWER_STAIRS && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.DAY2_FINISH_COFFEE -> "ACABAR CAFÉ"
         else -> uiState.nearbyInteractable?.label?.uppercase()
     }
 

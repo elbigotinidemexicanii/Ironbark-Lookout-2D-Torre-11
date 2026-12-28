@@ -163,6 +163,55 @@ object CabinMap {
             zone = PixelRect(340f, 66f, 16f, 28f),
             promptOffsetX = 6f,
             promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_GAS_CAN,
+            label = "Bidón de gasolina",
+            kind = ActionKind.HAND,
+            zone = PixelRect(156f, 178f, 30f, 26f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_MATCHES,
+            label = "Cerillos",
+            kind = ActionKind.FIRE,
+            zone = PixelRect(290f, 178f, 30f, 26f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_COMPASS,
+            label = "Brújula",
+            kind = ActionKind.EYE,
+            zone = PixelRect(262f, 108f, 28f, 24f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_BINOCULARS,
+            label = "Binoculares",
+            kind = ActionKind.EYE,
+            zone = PixelRect(192f, 168f, 28f, 24f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_WIND_METER,
+            label = "Medidor de aire",
+            kind = ActionKind.EYE,
+            zone = PixelRect(272f, 142f, 28f, 24f),
+            promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_THERMOMETER,
+            label = "Termómetro",
+            kind = ActionKind.EYE,
+            zone = PixelRect(288f, 194f, 28f, 20f),
+            promptOffsetY = -8f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_BEAR_SPRAY,
+            label = "Aerosol contra osos",
+            kind = ActionKind.HAND,
+            zone = PixelRect(228f, 108f, 30f, 24f),
+            promptOffsetY = -12f
         )
     )
 

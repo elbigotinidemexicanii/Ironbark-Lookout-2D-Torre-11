@@ -324,15 +324,17 @@ object PrologueMaps {
         )
     )
 
-    // ---- TOWER 11 BASE (DIRT ROAD + WOODEN OUTHOUSE + STAIRS) ----
+    // ---- TOWER 11 BASE (DIRT ROAD + WOODEN OUTHOUSE + STORAGE SHED + STAIRS) ----
     val BASE_FLOOR = PixelRect(28f, 48f, 424f, 186f)
     val BASE_TOWER_FOOTPRINT = PixelRect(272f, 72f, 118f, 90f)
-    val BASE_OUTHOUSE = PixelRect(88f, 84f, 46f, 48f)
-    val BASE_SIGN = PixelRect(196f, 118f, 20f, 22f)
+    val BASE_OUTHOUSE = PixelRect(54f, 84f, 46f, 48f)
+    val BASE_SHED = PixelRect(138f, 68f, 68f, 38f)
+    val BASE_SIGN = PixelRect(216f, 118f, 20f, 22f)
 
     val baseColliders = listOf(
         BASE_TOWER_FOOTPRINT,
         BASE_OUTHOUSE,
+        BASE_SHED,
         BASE_SIGN
     )
 
@@ -341,8 +343,15 @@ object PrologueMaps {
             id = InteractableId.TOWER_OUTHOUSE,
             label = "Baño de madera",
             kind = ActionKind.DOOR,
-            zone = PixelRect(84f, 126f, 54f, 26f),
+            zone = PixelRect(50f, 126f, 54f, 26f),
             promptOffsetY = -14f
+        ),
+        Interactable(
+            id = InteractableId.BASE_SHED_DOOR,
+            label = "Entrar cobertizo",
+            kind = ActionKind.DOOR,
+            zone = PixelRect(148f, 102f, 48f, 26f),
+            promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.TOWER_STAIRS,
@@ -355,8 +364,15 @@ object PrologueMaps {
             id = InteractableId.TOWER_SIGN,
             label = "Letrero Torre 11",
             kind = ActionKind.EYE,
-            zone = PixelRect(184f, 112f, 44f, 38f),
+            zone = PixelRect(204f, 112f, 44f, 38f),
             promptOffsetY = -14f
+        ),
+        Interactable(
+            id = InteractableId.BASE_TO_CROSSROADS,
+            label = "← Ir al sendero",
+            kind = ActionKind.STAIRS,
+            zone = PixelRect(20f, 146f, 32f, 54f),
+            promptOffsetY = -10f
         )
     )
 

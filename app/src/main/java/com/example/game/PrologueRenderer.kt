@@ -30,8 +30,11 @@ class PrologueRenderer(private val core: PixelRenderer) {
             SceneId.PROLOGUE_TRAIL_BRIDGE -> TrailAndBillyRenderer.renderTrailBridge(core, timeSec, state)
             SceneId.PROLOGUE_TRAIL_CROSSROADS -> TrailAndBillyRenderer.renderTrailCrossroads(core, timeSec, state)
             SceneId.PROLOGUE_TOWER_BASE -> renderTowerBase(timeSec, state)
+            SceneId.PROLOGUE_SHED -> ShedRenderer.render(core, timeSec, state)
             SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.render(core, timeSec, state)
             SceneId.TOWER_CABIN -> core.renderCabinFrame(timeSec, frameTick, state)
+            SceneId.GOLD_CREEK_TRAIL -> GoldCreekRenderer.renderTrail(core, timeSec, state)
+            SceneId.CAMPSITE_NIGHT -> GoldCreekRenderer.renderCampsite(core, timeSec, state)
         }
 
         // Apply jumpscare white/amber flash + screen fade
@@ -658,10 +661,15 @@ class PrologueRenderer(private val core: PixelRenderer) {
         // Rustic wooden outhouse / baño de madera near Tower 11 base!
         TrailAndBillyRenderer.drawTowerOuthouse(buf)
 
+        // Storage shed (cobertizo) near Tower 11 base
+        val highlightShed = !state.prologue.hasFirewood &&
+            state.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD
+        ShedRenderer.drawExteriorShed(buf, highlightShed, timeSec)
+
         // Wooden signpost "TORRE 11"
-        buf.fillRect(202, 118, 4, 24, 0xFF47301E.toInt())
-        buf.fillRect(190, 114, 28, 10, 0xFF704D32.toInt())
-        buf.rectBorder(190, 114, 28, 10, 0xFF281A0E.toInt())
+        buf.fillRect(222, 118, 4, 24, 0xFF47301E.toInt())
+        buf.fillRect(210, 114, 28, 10, 0xFF704D32.toInt())
+        buf.rectBorder(210, 114, 28, 10, 0xFF281A0E.toInt())
 
         // Towering Base of Torre 11 (massive wooden legs + staircase going UP!)
         val t = PrologueMaps.BASE_TOWER_FOOTPRINT
@@ -705,13 +713,17 @@ class PrologueRenderer(private val core: PixelRenderer) {
 
         drawOverlaysForScene(timeSec, state)
 
-        // Deep creepy forest night + Jack's flashlight cone cutting through!
-        buf.applyTintMultiply(0.32f, 0.40f, 0.60f)
-        buf.addGlowCircle(tx + 58, ty + 82, 48, 175, 118, 52, 0.38f) // gentle hint at stairs
-        if (state.flashlightOn) {
-            drawJackFlashlight(state, strength = 1.0f)
+        if (state.prologue.isDay2) {
+            buf.applyTintMultiply(1.0f, 0.96f, 0.88f)
+        } else {
+            // Deep creepy forest night + Jack's flashlight cone cutting through!
+            buf.applyTintMultiply(0.32f, 0.40f, 0.60f)
+            buf.addGlowCircle(tx + 58, ty + 82, 48, 175, 118, 52, 0.38f) // gentle hint at stairs
+            if (state.flashlightOn) {
+                drawJackFlashlight(state, strength = 1.0f)
+            }
+            core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
         }
-        core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
     }
 
     private fun drawJackFlashlight(state: GameUiState, strength: Float) {

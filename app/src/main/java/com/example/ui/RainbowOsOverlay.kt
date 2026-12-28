@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,11 +49,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -76,6 +80,7 @@ private val RainbowWinGray = Color(0xFFD6D8DC)
 fun RainbowOsOverlay(
     mode: RainbowScreenMode,
     passwordError: String?,
+    prologue: com.example.game.PrologueProgress,
     onStartUpdate: () -> Unit,
     onUpdateFinished: () -> Unit,
     onSubmitPassword: (String) -> Unit,
@@ -127,12 +132,38 @@ fun RainbowOsOverlay(
                     onExitComputer = onExitComputer
                 )
                 ServiceReportingFormWindow(
+                    initialTemp = if (prologue.tempChecked) "46.5" else "",
+                    initialWind = if (prologue.windChecked) "20" else "",
+                    initialWeather = if (prologue.skyChecked) "Clear" else "Cloud",
+                    initialReporter = if (prologue.reportFormSubmitted) prologue.submittedReporter else "",
                     onClose = { onOpenMode(RainbowScreenMode.DESKTOP) },
                     onSubmit = { t, w, c, h, r ->
                         onSubmitReport(t, w, c, h, r)
-                        desktopToast = "Reporte enviado a Ironbark Forestry Service."
-                        onOpenMode(RainbowScreenMode.DESKTOP)
+                        onOpenMode(RainbowScreenMode.REPORT_OK)
                     }
+                )
+            }
+            RainbowScreenMode.REPORT_OK -> {
+                RainbowDesktopScreen(
+                    toastMessage = null,
+                    onDesktopToast = { },
+                    onOpenServiceReporting = { },
+                    onExitComputer = onExitComputer
+                )
+                ReportSubmittedOkDialog(
+                    onOkClick = { onOpenMode(RainbowScreenMode.REPORT_DATA) }
+                )
+            }
+            RainbowScreenMode.REPORT_DATA -> {
+                RainbowDesktopScreen(
+                    toastMessage = null,
+                    onDesktopToast = { },
+                    onOpenServiceReporting = { },
+                    onExitComputer = onExitComputer
+                )
+                ServiceReportingDataWindow(
+                    rows = com.example.game.NightShiftScript.buildServiceReportData(prologue),
+                    onClose = { onOpenMode(RainbowScreenMode.DESKTOP) }
                 )
             }
         }
@@ -281,32 +312,34 @@ private fun RainbowLoginScreen(
     onExitToFindPassword: () -> Unit
 ) {
     var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(true) }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
             .background(RainbowSkyBlue)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         RainbowSpeckleBackground()
 
         Column(
             modifier = Modifier
-                .widthIn(max = 430.dp)
-                .fillMaxWidth(0.88f)
+                .widthIn(max = 460.dp)
+                .fillMaxWidth(0.90f)
                 .verticalScroll(rememberScrollState())
                 .background(RainbowWinGray)
                 .border(3.dp, Color.Black)
-                .padding(bottom = 14.dp),
+                .padding(bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Title bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(RainbowDockBlue)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -328,32 +361,75 @@ private fun RainbowLoginScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "User: Tower 11",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color.Black,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "User: Tower 11",
+                        fontFamily = FontFamily.Monospace,
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        text = "Password",
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFF2B2F36),
+                        fontSize = 11.sp
+                    )
+                }
 
-                // Real Android soft-keyboard password field!
+                // Real Android soft-keyboard password field with explicit high-contrast styling
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = {
-                        Text("Password", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                    },
+                    textStyle = TextStyle(
+                        color = Color.Black,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    ),
                     placeholder = {
-                        Text("Escribe la contraseña", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        Text(
+                            text = "Escribe la contraseña",
+                            color = Color(0xFF6B7280),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp
+                        )
+                    },
+                    trailingIcon = {
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .padding(end = 6.dp)
+                                .background(Color(0xFFD9DEE6), RoundedCornerShape(2.dp))
+                                .border(1.5.dp, Color.Black, RoundedCornerShape(2.dp))
+                                .clickable { showPassword = !showPassword }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .testTag("rainbow_toggle_password_visibility"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (showPassword) "OCULTAR" else "VER",
+                                fontFamily = FontFamily.Monospace,
+                                color = Color.Black,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                        }
                     },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                        keyboardType = if (showPassword) KeyboardType.Text else KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(
@@ -364,6 +440,9 @@ private fun RainbowLoginScreen(
                         unfocusedContainerColor = Color.White,
                         focusedTextColor = Color.Black,
                         unfocusedTextColor = Color.Black,
+                        cursorColor = Color.Black,
+                        focusedPlaceholderColor = Color(0xFF6B7280),
+                        unfocusedPlaceholderColor = Color(0xFF6B7280),
                         focusedBorderColor = RainbowDockBlue,
                         unfocusedBorderColor = Color.Black
                     ),
@@ -810,15 +889,20 @@ private fun PixelDesktopIconGraphic(kind: IconKind, modifier: Modifier = Modifie
 
 @Composable
 private fun ServiceReportingFormWindow(
+    initialTemp: String,
+    initialWind: String,
+    initialWeather: String,
+    initialReporter: String,
     onClose: () -> Unit,
     onSubmit: (String, String, String, String, String) -> Unit
 ) {
-    var temperature by remember { mutableStateOf("") }
-    var windSpeed by remember { mutableStateOf("") }
-    var weather by remember { mutableStateOf("Cloud") }
+    var temperature by remember { mutableStateOf(initialTemp) }
+    var windSpeed by remember { mutableStateOf(initialWind) }
+    var weather by remember { mutableStateOf(initialWeather) }
     var weatherExpanded by remember { mutableStateOf(false) }
     var hikers by remember { mutableStateOf("") }
-    var reportedBy by remember { mutableStateOf("") }
+    var reportedBy by remember { mutableStateOf(initialReporter) }
+    var formError by remember { mutableStateOf<String?>(null) }
 
     Box(
         contentAlignment = Alignment.Center,
@@ -981,7 +1065,7 @@ private fun ServiceReportingFormWindow(
                                 expanded = weatherExpanded,
                                 onDismissRequest = { weatherExpanded = false }
                             ) {
-                                listOf("Cloud", "Clear", "Rain", "Fog", "Windy").forEach { cond ->
+                                listOf("Cloud", "Mist", "Clear", "Wind", "Rain", "Heat Waves", "Blizzard").forEach { cond ->
                                     DropdownMenuItem(
                                         text = { Text(cond, fontFamily = FontFamily.Monospace) },
                                         onClick = {
@@ -1019,18 +1103,36 @@ private fun ServiceReportingFormWindow(
                         OutlinedTextField(
                             value = reportedBy,
                             onValueChange = { reportedBy = it },
+                            textStyle = TextStyle(
+                                color = Color.Black,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 13.sp
+                            ),
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.White,
                                 unfocusedContainerColor = Color(0xFFEBECEF),
                                 focusedTextColor = Color.Black,
                                 unfocusedTextColor = Color.Black,
+                                cursorColor = Color.Black,
                                 focusedBorderColor = Color.Black,
                                 unfocusedBorderColor = Color.Black
                             ),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("report_by_input")
+                        )
+                    }
+
+                    if (formError != null) {
+                        Text(
+                            text = formError.orEmpty(),
+                            fontFamily = FontFamily.Monospace,
+                            color = Color(0xFFB0221C),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
                         )
                     }
 
@@ -1042,7 +1144,14 @@ private fun ServiceReportingFormWindow(
                         contentAlignment = Alignment.Center
                     ) {
                         Surface(
-                            onClick = { onSubmit(temperature, windSpeed, weather, hikers, reportedBy) },
+                            onClick = {
+                                if (temperature.isBlank() || windSpeed.isBlank() || hikers.isBlank() || reportedBy.isBlank()) {
+                                    formError = "Completa todos los campos (ej: 46.5, 20, 0, Jack)."
+                                } else {
+                                    formError = null
+                                    onSubmit(temperature.trim(), windSpeed.trim(), weather, hikers.trim(), reportedBy.trim())
+                                }
+                            },
                             color = Color(0xFFC4C8CE),
                             border = BorderStroke(2.dp, Color.Black),
                             modifier = Modifier
@@ -1118,8 +1227,18 @@ private fun LabeledReportInput(
             OutlinedTextField(
                 value = value,
                 onValueChange = onValueChange,
+                textStyle = TextStyle(
+                    color = Color.Black,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 13.sp
+                ),
                 placeholder = {
-                    Text(placeholder, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    Text(
+                        placeholder,
+                        color = Color(0xFF6B7280),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp
+                    )
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -1128,6 +1247,9 @@ private fun LabeledReportInput(
                     unfocusedContainerColor = Color(0xFFEBECEF),
                     focusedTextColor = Color.Black,
                     unfocusedTextColor = Color.Black,
+                    cursorColor = Color.Black,
+                    focusedPlaceholderColor = Color(0xFF6B7280),
+                    unfocusedPlaceholderColor = Color(0xFF6B7280),
                     focusedBorderColor = Color.Black,
                     unfocusedBorderColor = Color.Black
                 ),
@@ -1135,6 +1257,209 @@ private fun LabeledReportInput(
             )
             if (unit.isNotEmpty()) {
                 Text(text = unit, fontFamily = FontFamily.Monospace, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportSubmittedOkDialog(
+    onOkClick: () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0x66000000))
+            .testTag("report_ok_dialog")
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(min = 260.dp, max = 380.dp)
+                .background(RainbowWinGray)
+                .border(3.dp, Color.Black),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(RainbowDockBlue)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "IRONBARK FORESTRY SERVICE",
+                    fontFamily = FontFamily.Monospace,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp
+                )
+            }
+            Column(
+                modifier = Modifier.padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Reporte enviado correctamente.",
+                    fontFamily = FontFamily.Monospace,
+                    color = Color.Black,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
+                Surface(
+                    onClick = onOkClick,
+                    color = Color(0xFFC4C8CE),
+                    border = BorderStroke(2.dp, Color.Black),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .widthIn(min = 120.dp)
+                        .testTag("report_ok_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 24.dp)) {
+                        Text(
+                            text = "OK",
+                            fontFamily = FontFamily.Monospace,
+                            color = Color.Black,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServiceReportingDataWindow(
+    rows: List<com.example.game.ServiceReportRow>,
+    onClose: () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0x66000000))
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .testTag("service_reporting_data_window")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 680.dp)
+                .background(RainbowWinGray)
+                .border(2.5.dp, Color.Black)
+        ) {
+            // Retro window title bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+                    .background(Color(0xFFC7C9CE))
+                    .border(1.dp, Color.Black)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "SERVICE REPORTING DATA",
+                    fontFamily = FontFamily.Monospace,
+                    color = Color.Black,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(22.dp)
+                            .background(Color(0xFF9AC94B))
+                            .border(1.5.dp, Color.Black)
+                            .clickable(onClick = onClose),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("_", fontFamily = FontFamily.Monospace, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(22.dp)
+                            .background(Color(0xFFD66A5E))
+                            .border(1.5.dp, Color.Black)
+                            .clickable(onClick = onClose)
+                            .testTag("close_report_data_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("X", fontFamily = FontFamily.Monospace, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+
+            // Spreadsheet grid matching screenshot 3 (rotated 90 CCW in reference)
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(max = 264.dp)
+                        .verticalScroll(rememberScrollState())
+                        .horizontalScroll(rememberScrollState())
+                        .background(Color(0xFFE6ECF5))
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    rows.forEach { r ->
+                        val weight = if (r.isCurrentTower) FontWeight.ExtraBold else FontWeight.Normal
+                        Row(
+                            modifier = Modifier
+                                .background(if (r.isCurrentTower) Color(0xFFD8E6F8) else Color.Transparent)
+                                .padding(vertical = 3.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(r.tower, fontFamily = FontFamily.Monospace, fontWeight = weight, color = Color.Black, fontSize = 11.sp, modifier = Modifier.width(34.dp))
+                            Text(r.reporter, fontFamily = FontFamily.Monospace, fontWeight = weight, color = Color.Black, fontSize = 11.sp, modifier = Modifier.width(156.dp))
+                            Text(r.time, fontFamily = FontFamily.Monospace, fontWeight = weight, color = Color.Black, fontSize = 11.sp, modifier = Modifier.width(74.dp))
+                            Text(r.temp, fontFamily = FontFamily.Monospace, fontWeight = weight, color = Color.Black, fontSize = 11.sp, modifier = Modifier.width(48.dp))
+                            Text(r.wind, fontFamily = FontFamily.Monospace, fontWeight = weight, color = Color.Black, fontSize = 11.sp, modifier = Modifier.width(40.dp))
+                            Row(
+                                modifier = Modifier.width(104.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (r.weather != "-") {
+                                    Canvas(modifier = Modifier.size(16.dp, 12.dp)) {
+                                        if (r.weather == "Clear") {
+                                            drawCircle(Color(0xFFEAC838), radius = 4f, center = Offset(11f, 4f))
+                                        }
+                                        drawCircle(Color(0xFF4F92D6), radius = 4.5f, center = Offset(5f, 8f))
+                                        drawCircle(Color(0xFF3E7EC2), radius = 5f, center = Offset(9f, 6f))
+                                        drawRect(Color(0xFF3E7EC2), Offset(3f, 7f), Size(9f, 5f))
+                                    }
+                                }
+                                Text(r.weather, fontFamily = FontFamily.Monospace, fontWeight = weight, color = Color.Black, fontSize = 11.sp)
+                            }
+                            Text(r.hikers, fontFamily = FontFamily.Monospace, fontWeight = weight, color = Color.Black, fontSize = 11.sp, modifier = Modifier.width(30.dp))
+                        }
+                    }
+                }
+                // Yellow retro right vertical scrollbar
+                Box(
+                    modifier = Modifier
+                        .width(16.dp)
+                        .height(264.dp)
+                        .background(Color(0xFFC2C6CC))
+                        .border(1.dp, Color.Black)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(175.dp)
+                            .align(Alignment.TopCenter)
+                            .background(Color(0xFFEAC838))
+                            .border(1.dp, Color.Black)
+                    )
+                }
             }
         }
     }

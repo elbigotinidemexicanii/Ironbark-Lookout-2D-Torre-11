@@ -101,6 +101,47 @@ class GameStorage(context: Context) {
             .putBoolean("pr_rainbow_unlocked", pr.rainbowUnlocked)
             .putBoolean("pr_report_submitted", pr.reportFormSubmitted)
             .putBoolean("pr_connor_call", pr.connorCallDone)
+            .putString("pr_ns_stage", pr.nightShiftStage.name)
+            .putBoolean("pr_has_firewood", pr.hasFirewood)
+            .putBoolean("pr_wood_placed", pr.woodPlaced)
+            .putBoolean("pr_has_gas", pr.hasGasCan)
+            .putBoolean("pr_gas_poured", pr.gasPoured)
+            .putBoolean("pr_has_matches", pr.hasMatches)
+            .putBoolean("pr_stove_door_closed", pr.stoveDoorClosed)
+            .putBoolean("pr_has_compass", pr.hasCompass)
+            .putBoolean("pr_has_binoculars", pr.hasBinoculars)
+            .putBoolean("pr_has_wind_meter", pr.hasWindMeter)
+            .putBoolean("pr_wind_checked", pr.windChecked)
+            .putBoolean("pr_temp_checked", pr.tempChecked)
+            .putBoolean("pr_sky_checked", pr.skyChecked)
+            .putString("pr_sub_temp", pr.submittedTemp)
+            .putString("pr_sub_wind", pr.submittedWind)
+            .putString("pr_sub_weather", pr.submittedWeather)
+            .putString("pr_sub_hikers", pr.submittedHikers)
+            .putString("pr_sub_reporter", pr.submittedReporter)
+            .putBoolean("pr_goodnight_done", pr.goodnightDone)
+            .putBoolean("pr_asleep_326", pr.asleep326)
+            .putBoolean("pr_wake_radio", pr.wakeRadioChecked)
+            .putBoolean("pr_wake_peed", pr.wakePeedBalcony)
+            .putBoolean("pr_wake_shadows", pr.wakeSawShadows)
+            .putBoolean("pr_is_day2", pr.isDay2)
+            .putInt("pr_coffee_sips", pr.coffeeSips)
+            .putBoolean("pr_day2_photo", pr.day2PhotoTaken)
+            .putBoolean("pr_day2_mug", pr.day2MugPlaced)
+            .putBoolean("pr_day2_connor_alert", pr.day2ConnorAlerted)
+            .putBoolean("pr_day2_connor_done", pr.day2ConnorDone)
+            .putBoolean("pr_day2_smoke", pr.day2SmokeSpotted)
+            .putBoolean("pr_gc_connor", pr.gcConnorDone)
+            .putBoolean("pr_has_bear_spray", pr.hasBearSpray)
+            .putBoolean("pr_saw_bear_sign", pr.sawBearSign)
+            .putBoolean("pr_saw_837", pr.saw837Card)
+            .putBoolean("pr_saw_no_camp", pr.sawNoCampingSign)
+            .putBoolean("pr_kayla_done", pr.kaylaChatDone)
+            .putBoolean("pr_closed_path", pr.closedPathChecked)
+            .putBoolean("pr_has_pot", pr.hasCampPot)
+            .putBoolean("pr_pot_filled", pr.campPotFilled)
+            .putBoolean("pr_fire_out", pr.campFireExtinguished)
+            .putBoolean("pr_end_907", pr.ending907Reached)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -137,6 +178,9 @@ class GameStorage(context: Context) {
         val arrivalName = prefs.getString("pr_arrival_stage", TowerArrivalStage.LIGHTS_OFF.name)
         val arrivalStage = runCatching { TowerArrivalStage.valueOf(arrivalName ?: TowerArrivalStage.LIGHTS_OFF.name) }
             .getOrDefault(TowerArrivalStage.LIGHTS_OFF)
+        val nsName = prefs.getString("pr_ns_stage", NightShiftStage.NONE.name)
+        val nsStage = runCatching { NightShiftStage.valueOf(nsName ?: NightShiftStage.NONE.name) }
+            .getOrDefault(NightShiftStage.NONE)
         val prologue = PrologueProgress(
             dayDriveDone = prefs.getBoolean("pr_day_done", false),
             sawDinerSign = prefs.getBoolean("pr_saw_diner_sign", false),
@@ -175,7 +219,48 @@ class GameStorage(context: Context) {
             sawRulesPassword = prefs.getBoolean("pr_saw_rules_pw", false),
             rainbowUnlocked = prefs.getBoolean("pr_rainbow_unlocked", false),
             reportFormSubmitted = prefs.getBoolean("pr_report_submitted", false),
-            connorCallDone = prefs.getBoolean("pr_connor_call", false)
+            connorCallDone = prefs.getBoolean("pr_connor_call", false),
+            nightShiftStage = nsStage,
+            hasFirewood = prefs.getBoolean("pr_has_firewood", false),
+            woodPlaced = prefs.getBoolean("pr_wood_placed", false),
+            hasGasCan = prefs.getBoolean("pr_has_gas", false),
+            gasPoured = prefs.getBoolean("pr_gas_poured", false),
+            hasMatches = prefs.getBoolean("pr_has_matches", false),
+            stoveDoorClosed = prefs.getBoolean("pr_stove_door_closed", false),
+            hasCompass = prefs.getBoolean("pr_has_compass", false),
+            hasBinoculars = prefs.getBoolean("pr_has_binoculars", false),
+            hasWindMeter = prefs.getBoolean("pr_has_wind_meter", false),
+            windChecked = prefs.getBoolean("pr_wind_checked", false),
+            tempChecked = prefs.getBoolean("pr_temp_checked", false),
+            skyChecked = prefs.getBoolean("pr_sky_checked", false),
+            submittedTemp = prefs.getString("pr_sub_temp", "46.5") ?: "46.5",
+            submittedWind = prefs.getString("pr_sub_wind", "20") ?: "20",
+            submittedWeather = prefs.getString("pr_sub_weather", "Clear") ?: "Clear",
+            submittedHikers = prefs.getString("pr_sub_hikers", "0") ?: "0",
+            submittedReporter = prefs.getString("pr_sub_reporter", "Jack") ?: "Jack",
+            goodnightDone = prefs.getBoolean("pr_goodnight_done", false),
+            asleep326 = prefs.getBoolean("pr_asleep_326", false),
+            wakeRadioChecked = prefs.getBoolean("pr_wake_radio", false),
+            wakePeedBalcony = prefs.getBoolean("pr_wake_peed", false),
+            wakeSawShadows = prefs.getBoolean("pr_wake_shadows", false),
+            isDay2 = prefs.getBoolean("pr_is_day2", false),
+            coffeeSips = prefs.getInt("pr_coffee_sips", 0),
+            day2PhotoTaken = prefs.getBoolean("pr_day2_photo", false),
+            day2MugPlaced = prefs.getBoolean("pr_day2_mug", false),
+            day2ConnorAlerted = prefs.getBoolean("pr_day2_connor_alert", false),
+            day2ConnorDone = prefs.getBoolean("pr_day2_connor_done", false),
+            day2SmokeSpotted = prefs.getBoolean("pr_day2_smoke", false),
+            gcConnorDone = prefs.getBoolean("pr_gc_connor", false),
+            hasBearSpray = prefs.getBoolean("pr_has_bear_spray", false),
+            sawBearSign = prefs.getBoolean("pr_saw_bear_sign", false),
+            saw837Card = prefs.getBoolean("pr_saw_837", false),
+            sawNoCampingSign = prefs.getBoolean("pr_saw_no_camp", false),
+            kaylaChatDone = prefs.getBoolean("pr_kayla_done", false),
+            closedPathChecked = prefs.getBoolean("pr_closed_path", false),
+            hasCampPot = prefs.getBoolean("pr_has_pot", false),
+            campPotFilled = prefs.getBoolean("pr_pot_filled", false),
+            campFireExtinguished = prefs.getBoolean("pr_fire_out", false),
+            ending907Reached = prefs.getBoolean("pr_end_907", false)
         )
         return SavedCheckpoint(
             scene = scene,

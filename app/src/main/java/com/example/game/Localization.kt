@@ -382,8 +382,11 @@ object GameStrings {
             SceneId.PROLOGUE_TRAIL_BRIDGE -> "BRIDGE & TOWER"
             SceneId.PROLOGUE_TRAIL_CROSSROADS -> "CROSSROADS"
             SceneId.PROLOGUE_TOWER_BASE -> "TOWER 11 BASE"
+            SceneId.PROLOGUE_SHED -> "STORAGE SHED"
             SceneId.PROLOGUE_TOWER_STAIRS -> "TOWER 11 STAIRS"
             SceneId.TOWER_CABIN -> "TOWER 11"
+            SceneId.GOLD_CREEK_TRAIL -> "GOLD CREEK TRAIL"
+            SceneId.CAMPSITE_NIGHT -> "CAMPSITE"
         }
         AppLanguage.PT -> when (scene) {
             SceneId.PROLOGUE_INTRO -> "IRONBARK"
@@ -397,8 +400,11 @@ object GameStrings {
             SceneId.PROLOGUE_TRAIL_BRIDGE -> "PONTE E ANTENA"
             SceneId.PROLOGUE_TRAIL_CROSSROADS -> "ENCRUZILHADA"
             SceneId.PROLOGUE_TOWER_BASE -> "BASE TORRE 11"
+            SceneId.PROLOGUE_SHED -> "GALPÃO"
             SceneId.PROLOGUE_TOWER_STAIRS -> "ESCADAS TORRE 11"
             SceneId.TOWER_CABIN -> "TORRE 11"
+            SceneId.GOLD_CREEK_TRAIL -> "GOLD CREEK TRAIL"
+            SceneId.CAMPSITE_NIGHT -> "ACAMPAMENTO"
         }
     }
 }

@@ -636,20 +636,86 @@ private fun currentObjectiveHint(s: GameUiState): String {
             "SAL HACIA EL SENDERO"
         }
         SceneId.PROLOGUE_TRAIL_BRIDGE -> "CRUZA EL PUENTE →"
-        SceneId.PROLOGUE_TRAIL_CROSSROADS -> "← IZQUIERDA: TORRE 11 (170FT)"
-        SceneId.PROLOGUE_TOWER_BASE -> "SUBE LAS ESCALERAS"
-        SceneId.PROLOGUE_TOWER_STAIRS -> "CAMINA HASTA LA PUERTA DE ARRIBA"
-        SceneId.TOWER_CABIN -> when (pr.towerArrivalStage) {
-            com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
-            com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"
-            com.example.game.TowerArrivalStage.CLOSE_DOOR -> "CIERRA LA PUERTA"
-            com.example.game.TowerArrivalStage.SIT_RADIO_STATIC -> "USA LA RADIO EN EL ESCRITORIO"
-            com.example.game.TowerArrivalStage.COMPUTER_UPDATE -> "ACTUALIZA LA COMPUTADORA A RAINBOW 98"
-            com.example.game.TowerArrivalStage.FIND_PASSWORD -> "BUSCA LA CLAVE EN EL PIZARRÓN"
-            com.example.game.TowerArrivalStage.COMPUTER_LOGIN -> "ESCRIBE LA CLAVE EN LA PC"
-            com.example.game.TowerArrivalStage.RAINBOW_OS -> "REVISA RAINBOW OS Y SAL DE LA PC"
-            com.example.game.TowerArrivalStage.CONNOR_CALL -> "HABLA CON CONNOR POR RADIO"
-            com.example.game.TowerArrivalStage.DONE_LOCKED -> "FIN DE LA ACTUALIZACIÓN"
+        SceneId.PROLOGUE_TRAIL_CROSSROADS -> if (pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK || pr.hasBearSpray) {
+            "→ DERECHA: GOLD CREEK TRAIL 0.4 MI"
+        } else "← IZQUIERDA: TORRE 11 (170FT)"
+        SceneId.PROLOGUE_TOWER_BASE -> when {
+            pr.nightShiftStage == com.example.game.NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood -> "ENTRA AL COBERTIZO POR LEÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "← IZQUIERDA: VOLVER AL CRUCE"
+            else -> "SUBE LAS ESCALERAS"
+        }
+        SceneId.GOLD_CREEK_TRAIL -> if (!pr.sawBearSign) "REVISA EL CARTEL DE OSO →" else "SIGUE POR EL SENDERO →"
+        SceneId.CAMPSITE_NIGHT -> when {
+            !pr.kaylaChatDone -> "VE A LA FOGATA"
+            !pr.closedPathChecked -> "REVISA EL CAMINO CERRADO"
+            !pr.hasCampPot -> "TOMA LA OLLA JUNTO A LA FOGATA"
+            !pr.campPotFilled -> "LLENA LA OLLA EN LA ORILLA"
+            !pr.campFireExtinguished -> "APAGA LA FOGATA CON EL AGUA"
+            else -> "← REGRESA A TU TORRE"
+        }
+        SceneId.PROLOGUE_SHED -> if (!pr.hasFirewood) "TOMA LA MADERA APILADA" else "SAL Y SUBE A LA TORRE 11"
+        SceneId.PROLOGUE_TOWER_STAIRS -> when (pr.nightShiftStage) {
+            com.example.game.NightShiftStage.NEED_FIREWOOD -> if (!pr.hasFirewood) "BAJA POR LAS ESCALERAS" else "CAMINA HASTA LA PUERTA DE ARRIBA"
+            com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "BAJA HASTA LA BASE DE LA TORRE"
+            com.example.game.NightShiftStage.WAKE_PEE_BALCONY -> "ORINA DESDE EL BORDE DERECHO"
+            com.example.game.NightShiftStage.WAKE_BINOCULARS_SHADOWS -> "MIRA CON BINOCULARES (IZQUIERDA)"
+            com.example.game.NightShiftStage.WAKE_BACK_TO_BED -> "ENTRA A LA TORRE A DORMIR"
+            com.example.game.NightShiftStage.DAY2_COFFEE_SIP -> "ACCIÓN: TOMAR SORBO DE CAFÉ"
+            com.example.game.NightShiftStage.DAY2_TAKE_PHOTO -> "ACCIÓN: TOMAR FOTO AL PAISAJE"
+            com.example.game.NightShiftStage.DAY2_FINISH_COFFEE -> "ACCIÓN: ACABARTE EL CAFÉ"
+            com.example.game.NightShiftStage.DAY2_ENTER_CABIN -> "ENTRA A LA TORRE 11"
+            com.example.game.NightShiftStage.DAY2_LOOK_SMOKE -> "USA BINOCULARES (BUSCAR HUMO)"
+            else -> "CAMINA HASTA LA PUERTA DE ARRIBA"
+        }
+        SceneId.TOWER_CABIN -> when {
+            pr.nightShiftStage == com.example.game.NightShiftStage.CONNOR_ASK_FIRE -> "REVISA LA ESTUFA DE LEÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.NEED_FIREWOOD -> if (!pr.hasFirewood) "BAJA AL COBERTIZO POR LEÑA" else "PON LA LEÑA EN LA ESTUFA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.LIGHT_STOVE -> when {
+                !pr.woodPlaced -> "PON LA LEÑA EN LA ESTUFA"
+                !pr.hasGasCan -> "TOMA EL BIDÓN DE GASOLINA"
+                !pr.gasPoured -> "ECHA GASOLINA EN LA ESTUFA"
+                !pr.hasMatches -> "TOMA LOS CERILLOS"
+                !s.progress.stoveLit -> "ENCIENDE LA ESTUFA"
+                !pr.stoveDoorClosed -> "CIERRA LA PUERTITA DE LA ESTUFA"
+                else -> "ESPERA A CONNOR"
+            }
+            pr.nightShiftStage == com.example.game.NightShiftStage.REPLY_REPORT -> "CONTESTA A CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.CHECK_GEAR_AND_WEATHER -> when {
+                !pr.hasCompass -> "TOMA LA BRÚJULA"
+                !pr.hasBinoculars -> "TOMA LOS BINOCULARES"
+                !pr.windChecked -> "USA EL MEDIDOR DE AIRE"
+                !pr.tempChecked -> "REVISA EL TERMÓMETRO"
+                !pr.skyChecked -> "MIRA EL CIELO CON BINOCULARES"
+                !pr.reportFormSubmitted -> "LLENA EL INFORME EN LA PC"
+                else -> "SAL DE LA COMPUTADORA"
+            }
+            pr.nightShiftStage == com.example.game.NightShiftStage.CONNOR_GOODNIGHT -> "HABLA CON CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FREE_ROAM_SLEEP -> if (s.progress.lightsOn) "APAGA LA LUZ" else "VE A DORMIR A LA CAMA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.ASLEEP_326 -> "3:26 AM"
+            pr.nightShiftStage == com.example.game.NightShiftStage.WAKE_IN_BED -> "ACCIÓN: LEVANTARTE DE LA CAMA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.WAKE_CHECK_RADIO -> "REVISA LA RADIO CB"
+            pr.nightShiftStage == com.example.game.NightShiftStage.WAKE_PEE_BALCONY -> "SAL POR LA PUERTA A ORINAR"
+            pr.nightShiftStage == com.example.game.NightShiftStage.WAKE_BINOCULARS_SHADOWS -> "SAL Y MIRA CON BINOCULARES"
+            pr.nightShiftStage == com.example.game.NightShiftStage.WAKE_BACK_TO_BED -> "VUELVE A DORMIR EN LA CAMA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.NOCHE_2_CARD -> "NOCHE 2"
+            pr.nightShiftStage == com.example.game.NightShiftStage.DAY2_PUT_MUG -> "DEJA LA TAZA EN EL TRASTERO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.DAY2_CONNOR_RADIO -> "CONTESTA A CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.DAY2_LOOK_SMOKE -> "MIRA EL HUMO CON BINOCULARES"
+            pr.nightShiftStage == com.example.game.NightShiftStage.DAY2_SMOKE_SPOTTED -> "HABLA CON CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_TAKE_BEAR_SPRAY -> "TOMA EL AEROSOL CONTRA OSOS"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "SAL HACIA GOLD CREEK TRAIL"
+            else -> when (pr.towerArrivalStage) {
+                com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
+                com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"
+                com.example.game.TowerArrivalStage.CLOSE_DOOR -> "CIERRA LA PUERTA"
+                com.example.game.TowerArrivalStage.SIT_RADIO_STATIC -> "USA LA RADIO EN EL ESCRITORIO"
+                com.example.game.TowerArrivalStage.COMPUTER_UPDATE -> "ACTUALIZA LA COMPUTADORA A RAINBOW 98"
+                com.example.game.TowerArrivalStage.FIND_PASSWORD -> "BUSCA LA CLAVE EN EL PIZARRÓN"
+                com.example.game.TowerArrivalStage.COMPUTER_LOGIN -> "ESCRIBE LA CLAVE EN LA PC"
+                com.example.game.TowerArrivalStage.RAINBOW_OS -> "REVISA RAINBOW OS Y SAL DE LA PC"
+                com.example.game.TowerArrivalStage.CONNOR_CALL -> "HABLA CON CONNOR POR RADIO"
+                com.example.game.TowerArrivalStage.DONE_LOCKED -> "REVISA LA ESTUFA DE LEÑA"
+            }
         }
     }
 }

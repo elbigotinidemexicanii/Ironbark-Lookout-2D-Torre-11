@@ -101,6 +101,12 @@ private fun IronbarkApp(
         modifier = Modifier
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
+                if (uiState.showRainbowComputer || uiState.showCameraViewfinder || uiState.showBinocularsSmoke ||
+                    uiState.showKaylaPhone || uiState.show837Card || uiState.showEnding907 ||
+                    uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
+                ) {
+                    return@onPreviewKeyEvent false
+                }
                 val isDown = event.type == KeyEventType.KeyDown
                 val isUp = event.type == KeyEventType.KeyUp
                 when (event.key) {
@@ -236,12 +242,85 @@ private fun IronbarkApp(
             com.example.ui.RainbowOsOverlay(
                 mode = uiState.rainbowMode,
                 passwordError = uiState.passwordError,
+                prologue = uiState.prologue,
                 onStartUpdate = { viewModel.startRainbowUpdate() },
                 onUpdateFinished = { viewModel.finishRainbowUpdate() },
                 onSubmitPassword = { pw -> viewModel.submitRainbowPassword(pw) },
                 onOpenMode = { m -> viewModel.setRainbowMode(m) },
                 onSubmitReport = { t, w, c, h, r -> viewModel.submitServiceReport(t, w, c, h, r) },
                 onExitComputer = { viewModel.exitRainbowComputer() }
+            )
+        }
+
+        if (uiState.showWindMeter) {
+            com.example.ui.WindMeterOverlay(
+                onClose = { viewModel.closeWindMeter() }
+            )
+        }
+
+        if (uiState.showThermometer) {
+            com.example.ui.ThermometerOverlay(
+                onClose = { viewModel.closeThermometer() }
+            )
+        }
+
+        if (uiState.showBinocularsSky) {
+            com.example.ui.BinocularsSkyOverlay(
+                onClose = { viewModel.closeBinocularsSky() }
+            )
+        }
+
+        if (uiState.sleepyEffect) {
+            com.example.ui.SleepyEyelidOverlay()
+        }
+
+        if (uiState.showSleep326) {
+            com.example.ui.Sleep326Overlay(
+                onWakeUp = { viewModel.wakeUpAt326() },
+                onOpenMenu = { viewModel.pauseGame() }
+            )
+        }
+
+        if (uiState.showNoche2Card) {
+            com.example.ui.Noche2CardOverlay(
+                onContinue = { viewModel.finishNoche2Card() }
+            )
+        }
+
+        if (uiState.showBinocularsShadows) {
+            com.example.ui.BinocularsShadowsOverlay(
+                onClose = { viewModel.closeBinocularsShadows() }
+            )
+        }
+
+        if (uiState.showCameraViewfinder) {
+            com.example.ui.CameraViewfinderOverlay(
+                onPhotoTaken = { viewModel.onCameraPhotoTaken() },
+                onClose = { viewModel.closeCameraViewfinder() }
+            )
+        }
+
+        if (uiState.showBinocularsSmoke) {
+            com.example.ui.BinocularsSmokeOverlay(
+                onSmokeSpotted = { viewModel.onSmokeSpottedNorth() }
+            )
+        }
+
+        if (uiState.show837Card) {
+            com.example.ui.Time837Overlay(
+                onContinue = { viewModel.finish837Card() }
+            )
+        }
+
+        if (uiState.showKaylaPhone) {
+            com.example.ui.KaylaPhoneOverlay(
+                onCloseFinished = { viewModel.closeKaylaPhone() }
+            )
+        }
+
+        if (uiState.showEnding907) {
+            com.example.ui.Ending907Overlay(
+                onOpenMenu = { viewModel.returnToMainMenu() }
             )
         }
 
