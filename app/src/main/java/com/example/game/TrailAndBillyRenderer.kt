@@ -156,6 +156,7 @@ object TrailAndBillyRenderer {
         buf.fillRect(tx - 7, fy + fh - 6, 14, 3, 0xFF1A1814.toInt())
 
         // Player & suitcase
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
@@ -163,7 +164,9 @@ object TrailAndBillyRenderer {
             isMoving = state.isMoving,
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
-            timeSec = timeSec
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
         if (state.carryingSuitcase) {
             drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
@@ -230,6 +233,7 @@ object TrailAndBillyRenderer {
         buf.fillRect(cx + 6, cy - 11, 34, 2, 0xFFEAE2CE.toInt())
 
         // Player & suitcase
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
@@ -237,7 +241,9 @@ object TrailAndBillyRenderer {
             isMoving = state.isMoving,
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
-            timeSec = timeSec
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
         if (state.carryingSuitcase) {
             drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)

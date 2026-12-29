@@ -179,7 +179,8 @@ private fun IronbarkApp(
                         onMoveInput = { x, y -> viewModel.setMoveInput(x, y) },
                         onActionPressed = { viewModel.onActionPressed() },
                         onFlashlightToggle = { viewModel.toggleFlashlight() },
-                        onStealthToggle = { viewModel.toggleStealth() }
+                        onStealthToggle = { viewModel.toggleStealth() },
+                        onUseEquippedItem = { viewModel.useEquippedItem() }
                     )
                     InGameHudAndDialogue(
                         uiState = uiState,
@@ -206,6 +207,9 @@ private fun IronbarkApp(
             InventoryOverlay(
                 language = lang,
                 items = uiState.inventory,
+                onSelectItem = { id -> viewModel.selectItem(id) },
+                onUseItem = { id -> viewModel.useEquippedItem(id) },
+                onDropItem = { id -> viewModel.dropItem(id) },
                 onToggleFlashlight = { viewModel.toggleFlashlight() },
                 onClose = { viewModel.toggleInventoryPanel() }
             )
@@ -320,7 +324,7 @@ private fun IronbarkApp(
 
         if (uiState.showEnding907) {
             com.example.ui.Ending907Overlay(
-                onOpenMenu = { viewModel.returnToMainMenu() }
+                onContinueToReturn = { viewModel.finishEnding907ToReturn() }
             )
         }
 

@@ -28,6 +28,13 @@ object GoldCreekRenderer {
             kind = ActionKind.STAIRS,
             zone = PixelRect(418f, 120f, 42f, 80f),
             promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.GOLD_EXIT_WEST,
+            label = "← Volver al cruce",
+            kind = ActionKind.STAIRS,
+            zone = PixelRect(22f, 120f, 42f, 80f),
+            promptOffsetY = -10f
         )
     )
 
@@ -122,9 +129,14 @@ object GoldCreekRenderer {
         buf.fillRect(sx + 3, 89, 3, 3, 0xFF1A140E.toInt())
         buf.fillRect(sx + 10, 89, 3, 3, 0xFF1A140E.toInt())
 
-        // Rightward wooden arrow toward smoke
-        buf.fillRect(422, 152, 22, 4, 0xFFEBBE68.toInt())
-        buf.fillRect(438, 148, 4, 12, 0xFFEBBE68.toInt())
+        // Arrow indicator (left when returning at night, right when heading east)
+        if (state.prologue.after907Return) {
+            buf.fillRect(36, 152, 22, 4, 0xFFEBBE68.toInt())
+            buf.fillRect(36, 148, 4, 12, 0xFFEBBE68.toInt())
+        } else {
+            buf.fillRect(422, 152, 22, 4, 0xFFEBBE68.toInt())
+            buf.fillRect(438, 148, 4, 12, 0xFFEBBE68.toInt())
+        }
 
         // Foreground pines framing bottom
         for (i in 0..11) {
@@ -132,14 +144,17 @@ object GoldCreekRenderer {
             core.drawPineSilhouettePublic(i * 44, h + 14, 62 + (i % 2) * 14, 0xFF13221A.toInt())
         }
 
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
             facing = state.facing,
             isMoving = state.isMoving,
             isStealth = state.isStealth,
-            flashlightOn = false,
-            timeSec = timeSec
+            flashlightOn = state.flashlightOn,
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
 
         state.nearbyInteractable?.let { target ->
@@ -150,7 +165,24 @@ object GoldCreekRenderer {
                 )
             }
         }
-        buf.applyTintMultiply(0.92f, 0.86f, 0.80f)
+        val isNight = state.prologue.after907Return
+        if (isNight) {
+            buf.applyTintMultiply(0.30f, 0.36f, 0.56f)
+        } else {
+            buf.applyTintMultiply(0.92f, 0.86f, 0.80f)
+        }
+        if (state.flashlightOn) {
+            val dirAngle = when (state.facing) {
+                Direction.RIGHT -> 0f
+                Direction.DOWN -> (PI / 2.0).toFloat()
+                Direction.LEFT -> PI.toFloat()
+                Direction.UP -> (-PI / 2.0).toFloat()
+            }
+            buf.addFlashlightCone(state.playerX, state.playerY - 12f, dirAngle, 152f, 0.46f, if (isNight) 1.0f else 0.68f)
+        }
+        if (isNight) {
+            core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
+        }
     }
 
     fun renderCampsite(core: PixelRenderer, timeSec: Float, state: GameUiState) {
@@ -220,15 +252,16 @@ object GoldCreekRenderer {
             }
         }
 
-        // Metal cooking pot sitting next to campfire until picked up
-        if (!pr.hasCampPot) {
+        // Metal cooking pot sitting next to campfire until picked up (and not dropped elsewhere)
+        if (!pr.hasCampPot && state.droppedItems.none { it.itemId == "camp_pot" }) {
             buf.fillRect(236, 146, 12, 9, 0xFF8C96A2.toInt())
             buf.rectBorder(236, 146, 12, 9, 0xFF24282E.toInt())
             buf.fillRect(234, 149, 2, 2, 0xFF42474E.toInt())
             buf.fillRect(248, 149, 2, 2, 0xFF42474E.toInt())
         }
 
-        // Jack Nelson (with pot in hand if carrying it!)
+        // Dropped items + Jack Nelson (with bear spray in opposite hand from flashlight!)
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
@@ -236,9 +269,11 @@ object GoldCreekRenderer {
             isMoving = state.isMoving,
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
-            timeSec = timeSec
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
-        if (pr.hasCampPot && !pr.campFireExtinguished) {
+        if (pr.hasCampPot && !pr.campFireExtinguished && state.droppedItems.none { it.itemId == "camp_pot" }) {
             val px = state.playerX.roundToInt() + if (state.facing == Direction.LEFT) -9 else 5
             val py = state.playerY.roundToInt() - 12
             buf.fillRect(px, py, 7, 6, 0xFF9EA8B4.toInt())

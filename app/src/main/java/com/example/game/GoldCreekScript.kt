@@ -238,4 +238,278 @@ object GoldCreekScript {
 
     const val ENDING_907_TEXT =
         "mientras regresaba caminando a mi torre a través de la obscuridad no podía quitarme la sensación de que algo estaba terriblemente mal, mi mente no podía evitar pensar en lo que podría hacer sucedido."
+
+    // ---- 6. FINAL CONNOR HAWKINS RADIO DEBRIEF AFTER RETURNING FROM GOLD CREEK ----
+    fun connorFinalStartLines(): List<DialogueLine> = listOf(
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "...",
+            mood = PortraitMood.RADIO_STATIC,
+            soundCue = "[Chasquido de radio CB]"
+        )
+    )
+
+    val FINAL_CHOICE_1 = ActiveChoice(
+        id = "final_c1",
+        title = "LLAMAR POR RADIO",
+        options = listOf(
+            ChoiceOption("connor_copy", "Connor, ¿me copias?"),
+            ChoiceOption("tower11_copy", "Torre 11, ¿me copias?")
+        )
+    )
+
+    fun connorFinalAfterC1(): List<DialogueLine> = listOf(
+        DialogueLine(
+            speaker = Speaker.JACK,
+            speakerName = "Jack Nelson",
+            text = "Ey Connor, ¿Me copias?",
+            mood = PortraitMood.CALM
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Fuerte y claro, chico nuevo",
+            mood = PortraitMood.RADIO_FRIENDLY
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Solo estaba cocinandome algo caliente- ...bueno, primero, ¿Cuál es tu situación?",
+            mood = PortraitMood.RADIO_FRIENDLY
+        ),
+        DialogueLine(
+            speaker = Speaker.JACK,
+            speakerName = "Jack Nelson",
+            text = "Seguí el humo hasta el campamento junto al agua. Había un cartel de no acampar y la fogata seguía encendida, pero no había nadie. La apagué usando una olla con agua.",
+            mood = PortraitMood.CONCERNED
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "¿Me estás tomando el pelo?",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "¿Me estás tomando el pelo?",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Hijo de fruta",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "¿Nunca aprenden, verdad?",
+            mood = PortraitMood.RADIO_STATIC
+        )
+    )
+
+    val FINAL_CHOICE_2 = ActiveChoice(
+        id = "final_c2",
+        title = "RESPONDER A CONNOR",
+        options = listOf(
+            ChoiceOption("what_mean", "¿a qué te refieres?"),
+            ChoiceOption("what_talking", "¿de que estás hablando?")
+        )
+    )
+
+    fun connorFinalAfterC2(): List<DialogueLine> = listOf(
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Estoy cansado de esos bastardos, es increíble",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.JACK,
+            speakerName = "Jack Nelson",
+            text = "¿Ha estado sucediendo mucho?",
+            mood = PortraitMood.CONCERNED
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "¡Es la tercera vez solo en este mes!",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "¿Notaste algo más en aquellos bosques?",
+            mood = PortraitMood.RADIO_STATIC
+        )
+    )
+
+    val FINAL_CHOICE_3 = ActiveChoice(
+        id = "final_c3",
+        title = "¿QUÉ LE CUENTAS A CONNOR?",
+        options = listOf(
+            ChoiceOption("nothing", "Nada realmente"),
+            ChoiceOption("scream", "Mencionar el grito")
+        )
+    )
+
+    fun connorFinalAfterC3(mentionedScream: Boolean): List<DialogueLine> {
+        val jackReply = if (mentionedScream) {
+            listOf(
+                DialogueLine(
+                    speaker = Speaker.JACK,
+                    speakerName = "Jack Nelson",
+                    text = "Sí... cerca del camino cerrado escuché algo moverse y un sonido como un grito entre los pinos. Grité preguntando quién era, pero nadie respondió.",
+                    mood = PortraitMood.CONCERNED
+                )
+            )
+        } else {
+            listOf(
+                DialogueLine(
+                    speaker = Speaker.JACK,
+                    speakerName = "Jack Nelson",
+                    text = "Nada realmente.",
+                    mood = PortraitMood.CALM
+                )
+            )
+        }
+        return jackReply + listOf(
+            DialogueLine(
+                speaker = Speaker.CONNOR,
+                speakerName = "Connor Hawkins (Torre 12)",
+                text = "Ya sabes, he escuchado de esos guarda parques que varios campistas han estado acudiendo en masa a aquella zona, últimamente por la desaparición de aquellos 3 niños",
+                mood = PortraitMood.RADIO_STATIC
+            )
+        )
+    }
+
+    val FINAL_CHOICE_4 = ActiveChoice(
+        id = "final_c4",
+        title = "RESPONDER A CONNOR",
+        options = listOf(
+            ChoiceOption("kids_lost", "¿Se han perdido niños en esa zona?"),
+            ChoiceOption("kid_disap", "¿Desaparición de niño?")
+        )
+    )
+
+    fun connorFinalAfterC4(): List<DialogueLine> = listOf(
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Alrededor de hace un mes.",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Estaba haciendo senderismo con sus familias, se salieron del camino y simplemente se desvanecieron. No ha habido rastros de ellos desde entonces.",
+            mood = PortraitMood.RADIO_STATIC
+        )
+    )
+
+    val FINAL_CHOICE_5 = ActiveChoice(
+        id = "final_c5",
+        title = "RESPONDER A CONNOR",
+        options = listOf(
+            ChoiceOption("what_campers", "¿Que tiene que ver eso con los campistas?"),
+            ChoiceOption("what_happened", "¿Que les sucedió a esos niños?")
+        )
+    )
+
+    fun connorFinalAfterC5(): List<DialogueLine> = listOf(
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "No lo sabemos, sus padres dijeron que un silbido los desvío del camino, es irreal",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "La gente ha empezado a difundir rumores de que la zona podría estar habitada por algunas \"entidades\"",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Es una locura, lo se.",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "se podría pensar que estos rumores asustarían a la gente pero aparentemente ha sido todo lo contrario",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "A veces solo desearía que fueran verdad",
+            mood = PortraitMood.RADIO_STATIC
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Bueno... al menos ahora sabes porque Mitch tuvo que contratar personal en la torre 11 \"con urgencia\".",
+            mood = PortraitMood.RADIO_STATIC
+        )
+    )
+
+    val FINAL_CHOICE_6 = ActiveChoice(
+        id = "final_c6",
+        title = "RESPONDER A CONNOR",
+        options = listOf(
+            ChoiceOption("disturbing", "Eso es inquietante"),
+            ChoiceOption("glad_duty", "Encantado de estar de servicio")
+        )
+    )
+
+    fun connorFinalAfterC6(): List<DialogueLine> = listOf(
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Genial, de todos modos gracias por permanecer vigilante",
+            mood = PortraitMood.RADIO_FRIENDLY
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Debo comunicarme con las autoridades para que se encarguen de este alboroto a primera hora de la mañana, no podemos tolerar más a estos matones.",
+            mood = PortraitMood.RADIO_FRIENDLY
+        ),
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Si los encuentran me encargaré personalmente de que nunca pongan un pie en este bosque otra vez",
+            mood = PortraitMood.RADIO_STATIC
+        )
+    )
+
+    val FINAL_CHOICE_7 = ActiveChoice(
+        id = "final_c7",
+        title = "RESPONDER A CONNOR",
+        options = listOf(
+            ChoiceOption("agree", "Concuerdo"),
+            ChoiceOption("update", "Manténme actualizado")
+        )
+    )
+
+    fun connorFinalAfterC7(): List<DialogueLine> = listOf(
+        DialogueLine(
+            speaker = Speaker.CONNOR,
+            speakerName = "Connor Hawkins (Torre 12)",
+            text = "Estarás a salvo, chico nuevo. Cambio y fuera",
+            mood = PortraitMood.RADIO_FRIENDLY
+        )
+    )
+
+    val FINAL_CHOICE_8 = ActiveChoice(
+        id = "final_c8",
+        title = "DESPEDIRSE POR RADIO",
+        options = listOf(
+            ChoiceOption("you_too_out", "Tu también, cambio y fuera.")
+        )
+    )
 }

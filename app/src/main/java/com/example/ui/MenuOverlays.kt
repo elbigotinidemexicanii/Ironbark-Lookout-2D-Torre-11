@@ -3,6 +3,7 @@ package com.example.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -206,40 +207,79 @@ fun OptionsPanelOverlay(
 fun InventoryOverlay(
     language: AppLanguage,
     items: List<InventoryItem>,
+    onSelectItem: (String) -> Unit,
+    onUseItem: (String) -> Unit,
+    onDropItem: (String) -> Unit,
     onToggleFlashlight: () -> Unit,
     onClose: () -> Unit
 ) {
     val s = remember(language) { GameStrings.of(language) }
     ModalBackdrop {
-        PixelPanelCard(title = s.inventoryTitle, maxWidth = 420) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PixelPanelCard(title = s.inventoryTitle, maxWidth = 480) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 200.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 items.forEach { item ->
+                    val isSelected = item.selected
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFF0E141C), RoundedCornerShape(3.dp))
-                            .border(
-                                1.5.dp,
-                                if (item.active) AmberGlow.copy(alpha = 0.8f) else SlateBorder,
+                            .background(
+                                if (isSelected) Color(0xFF1A2633) else Color(0xFF0E141C),
                                 RoundedCornerShape(3.dp)
                             )
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .border(
+                                if (isSelected) 2.dp else 1.5.dp,
+                                when {
+                                    isSelected -> AmberBright
+                                    item.active -> AmberGlow.copy(alpha = 0.8f)
+                                    else -> SlateBorder
+                                },
+                                RoundedCornerShape(3.dp)
+                            )
+                            .clickable { onSelectItem(item.id) }
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .testTag("inventory_item_${item.id}"),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.name.uppercase(),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    color = if (item.active) AmberBright else ParchmentText,
-                                    fontSize = 13.sp
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = item.name.uppercase(),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        color = if (isSelected || item.active) AmberBright else ParchmentText,
+                                        fontSize = 12.sp
+                                    )
                                 )
-                            )
+                                if (isSelected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .background(AmberGlow, RoundedCornerShape(2.dp))
+                                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                                    ) {
+                                        Text(
+                                            text = "EN MANO",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = NightInk,
+                                                fontSize = 8.sp
+                                            )
+                                        )
+                                    }
+                                }
+                            }
                             Text(
                                 text = item.description,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     color = MutedSlateText,
-                                    fontSize = 16.sp
+                                    fontSize = 15.sp
                                 )
                             )
                         }
@@ -253,12 +293,60 @@ fun InventoryOverlay(
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 12.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp)
                                 ) {
                                     Text(
                                         text = if (item.active) s.turnOff else s.turnOn,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = if (item.active) NightInk else ParchmentText
+                                            color = if (item.active) NightInk else ParchmentText,
+                                            fontSize = 10.sp
+                                        )
+                                    )
+                                }
+                            }
+                        } else if (item.usable) {
+                            Surface(
+                                onClick = { onUseItem(item.id) },
+                                shape = RoundedCornerShape(3.dp),
+                                color = ForestTeal,
+                                border = BorderStroke(1.dp, RadioCyan),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("use_item_${item.id}")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 10.dp)
+                                ) {
+                                    Text(
+                                        text = "USAR",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = ParchmentText,
+                                            fontSize = 10.sp
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        if (item.droppable) {
+                            Surface(
+                                onClick = { onDropItem(item.id) },
+                                shape = RoundedCornerShape(3.dp),
+                                color = Color(0xFF3A2322),
+                                border = BorderStroke(1.dp, Color(0xFFD9726A)),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("drop_item_${item.id}")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 9.dp)
+                                ) {
+                                    Text(
+                                        text = "SOLTAR",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = Color(0xFFFFCFCB),
+                                            fontSize = 9.sp
                                         )
                                     )
                                 }

@@ -232,14 +232,17 @@ object DinerAndRoadRenderer {
 
         // Jack walking outside once exited camper
         if (!state.drivingInLot) {
+            core.drawDroppedItemsPublic(state)
             core.drawJackSpritePublic(
                 x = state.playerX.roundToInt(),
                 y = state.playerY.roundToInt(),
                 facing = state.facing,
                 isMoving = state.isMoving,
                 isStealth = state.isStealth,
-                flashlightOn = false,
-                timeSec = timeSec
+                flashlightOn = state.flashlightOn,
+                timeSec = timeSec,
+                holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+                sprayMistTimer = state.sprayMistTimer
             )
         }
 
@@ -266,6 +269,15 @@ object DinerAndRoadRenderer {
 
         // Warm late-afternoon sunlight wash
         buf.blendRect(0, 0, w, h, 0xFFFFDDA6.toInt(), 18)
+        if (!state.drivingInLot && state.flashlightOn) {
+            val dirAngle = when (state.facing) {
+                Direction.RIGHT -> 0f
+                Direction.DOWN -> (kotlin.math.PI / 2.0).toFloat()
+                Direction.LEFT -> kotlin.math.PI.toFloat()
+                Direction.UP -> (-kotlin.math.PI / 2.0).toFloat()
+            }
+            buf.addFlashlightCone(state.playerX, state.playerY - 12f, dirAngle, 138f, 0.45f, 0.65f)
+        }
     }
 
     private fun drawParkedCarSide(buf: PixelBuffer, r: PixelRect, color: Int) {

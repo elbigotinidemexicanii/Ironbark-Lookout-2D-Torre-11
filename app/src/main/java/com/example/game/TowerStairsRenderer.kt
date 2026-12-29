@@ -50,7 +50,7 @@ object TowerStairsRenderer {
         val buf = core.buffer
         val w = buf.width
         val h = buf.height
-        val isDay = state.prologue.isDay2
+        val isDay = state.prologue.isDay2 && !state.prologue.after907Return
         if (isDay) {
             // Bright sunrise/morning golden-pink-to-blue gradient sky
             for (y in 0 until h) {
@@ -135,6 +135,7 @@ object TowerStairsRenderer {
         buf.fillRect(170, 136, 2, 2, 0xFFC59B52.toInt())
 
         // Jack Nelson climbing the stairs carrying his suitcase!
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
@@ -142,7 +143,9 @@ object TowerStairsRenderer {
             isMoving = state.isMoving,
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
-            timeSec = timeSec
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
         if (state.carryingSuitcase) {
             TrailAndBillyRenderer.drawSuitcaseInHand(
@@ -174,6 +177,15 @@ object TowerStairsRenderer {
         if (isDay) {
             // Warm sunlit morning grade (no night darkness, no rain!)
             buf.applyTintMultiply(1.0f, 0.98f, 0.93f)
+            if (state.flashlightOn) {
+                val dirAngle = when (state.facing) {
+                    Direction.RIGHT -> 0f
+                    Direction.DOWN -> (PI / 2.0).toFloat()
+                    Direction.LEFT -> PI.toFloat()
+                    Direction.UP -> (-PI / 2.0).toFloat()
+                }
+                buf.addFlashlightCone(state.playerX, state.playerY - 12f, dirAngle, 144f, 0.46f, 0.58f)
+            }
         } else {
             // Deep windy night lighting + flashlight cone!
             buf.applyTintMultiply(0.32f, 0.39f, 0.58f)

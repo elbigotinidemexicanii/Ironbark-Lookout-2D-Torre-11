@@ -131,12 +131,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showKaylaPhone = false,
                 show837Card = false,
                 showEnding907 = false,
+                equippedItemId = null,
+                droppedItems = emptyList(),
+                nearbyDroppedItem = null,
+                sprayMistTimer = 0f,
                 screenShake = 0f,
                 scareFlashAlpha = 0f,
                 sceneFadeAlpha = 0f,
                 inventory = buildInventory(false, freshCabin, freshPrologue)
             )
         }
+        storage.clearItemState()
         audio.setEngineMode(false)
         audio.setAmbientPaused(true)
     }
@@ -208,6 +213,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         typewriterJob?.cancel()
         onDialogueComplete = null
         val isDriving = cp.scene == SceneId.PROLOGUE_DRIVE_DAY || cp.scene == SceneId.PROLOGUE_DRIVE_NIGHT
+        val savedEquipped = storage.loadEquippedItemId()
+        val savedDropped = storage.loadDroppedItems()
         _uiState.update {
             it.copy(
                 screen = AppScreen.PLAYING,
@@ -258,8 +265,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showKaylaPhone = false,
                 show837Card = cp.prologue.nightShiftStage == NightShiftStage.GC_TIME_837,
                 showEnding907 = cp.prologue.nightShiftStage == NightShiftStage.GC_ENDING_907,
+                equippedItemId = savedEquipped,
+                droppedItems = savedDropped,
+                nearbyDroppedItem = null,
+                sprayMistTimer = 0f,
                 routineCompleteBanner = cp.progress.completedRoutineCount == 4,
-                inventory = buildInventory(cp.flashlightOn, cp.progress, cp.prologue)
+                inventory = buildInventory(cp.flashlightOn, cp.progress, cp.prologue, savedDropped, savedEquipped)
             )
         }
         audio.setEngineMode(isDriving)
@@ -655,6 +666,154 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         showToast("Revisa el camino cerrado cerca de la fogata")
     }
 
+    fun finishEnding907ToReturn() {
+        val s = _uiState.value
+        if (!s.showEnding907) return
+        _uiState.update {
+            val up = it.prologue.copy(
+                after907Return = true,
+                nightShiftStage = NightShiftStage.GC_RETURN_CROSSROADS
+            )
+            it.copy(
+                showEnding907 = false,
+                flashlightOn = true,
+                prologue = up,
+                inventory = buildInventory(true, it.progress, up, it.droppedItems, it.equippedItemId)
+            )
+        }
+        transitionToScene(SceneId.GOLD_CREEK_TRAIL, 412f, 158f, Direction.LEFT, "9:07 PM") {
+            _uiState.update { it.copy(flashlightOn = true) }
+            saveCurrentCheckpoint()
+            showToast("Camina de regreso al cruce de Torre 11")
+        }
+    }
+
+    fun selectItem(itemId: String) {
+        val s = _uiState.value
+        if (s.droppedItems.any { it.itemId == itemId }) return
+        val nextEquipped = if (s.equippedItemId == itemId) null else itemId
+        audio.playSwitchClick()
+        triggerHaptic(14L)
+        _uiState.update {
+            it.copy(
+                equippedItemId = nextEquipped,
+                inventory = buildInventory(it.flashlightOn, it.progress, it.prologue, it.droppedItems, nextEquipped)
+            )
+        }
+        storage.saveItemState(nextEquipped, s.droppedItems)
+        val label = s.inventory.firstOrNull { it.id == itemId }?.name ?: itemId
+        showToast(if (nextEquipped != null) "$label en mano" else "$label guardado en mochila")
+    }
+
+    fun dropItem(itemId: String) {
+        val s = _uiState.value
+        val item = s.inventory.firstOrNull { it.id == itemId } ?: return
+        if (!item.droppable) {
+            showToast("No puedes soltar este objeto")
+            return
+        }
+        val dx = when (s.facing) {
+            Direction.LEFT -> -16f
+            Direction.RIGHT -> 16f
+            else -> 0f
+        }
+        val dy = when (s.facing) {
+            Direction.UP -> -12f
+            Direction.DOWN -> 12f
+            else -> 0f
+        }
+        val floor = floorForScene(s.scene)
+        val dropX = (s.playerX + dx).coerceIn(floor.x + 12f, floor.right - 12f)
+        val dropY = (s.playerY + dy).coerceIn(floor.y + 12f, floor.bottom - 12f)
+        val updatedDrops = s.droppedItems.filterNot { it.itemId == itemId } +
+            DroppedItem(itemId = itemId, name = item.name, scene = s.scene, x = dropX, y = dropY)
+        val nextEquipped = if (s.equippedItemId == itemId) null else s.equippedItemId
+        audio.playInteractConfirm()
+        triggerHaptic(18L)
+        _uiState.update {
+            it.copy(
+                droppedItems = updatedDrops,
+                equippedItemId = nextEquipped,
+                showInventoryPanel = false,
+                inventory = buildInventory(it.flashlightOn, it.progress, it.prologue, updatedDrops, nextEquipped)
+            )
+        }
+        storage.saveItemState(nextEquipped, updatedDrops)
+        showToast("Dejaste ${item.name} en el suelo")
+    }
+
+    fun useEquippedItem(overrideItemId: String? = null) {
+        val s = _uiState.value
+        val id = overrideItemId ?: s.equippedItemId ?: return
+        if (s.screen != AppScreen.PLAYING) return
+        if (overrideItemId != null) {
+            _uiState.update { it.copy(showInventoryPanel = false) }
+        }
+        when (id) {
+            "bear_spray" -> {
+                audio.playRadioSquelch()
+                triggerHaptic(32L)
+                _uiState.update { it.copy(sprayMistTimer = 0.7f) }
+                showAmbientCue("[Pssshhh — Aerosol contra osos]")
+                showToast("¡Rociaste aerosol contra osos!")
+            }
+            "flashlight" -> toggleFlashlight()
+            "binoculars" -> {
+                audio.playInteractConfirm()
+                when {
+                    s.prologue.nightShiftStage == NightShiftStage.WAKE_BINOCULARS_SHADOWS ->
+                        _uiState.update { it.copy(showBinocularsShadows = true) }
+                    s.prologue.nightShiftStage == NightShiftStage.DAY2_LOOK_SMOKE ->
+                        _uiState.update { it.copy(showBinocularsSmoke = true) }
+                    else -> _uiState.update { it.copy(showBinocularsSky = true) }
+                }
+            }
+            "wind_meter" -> {
+                audio.playInteractConfirm()
+                _uiState.update { it.copy(showWindMeter = true) }
+            }
+            "compass" -> {
+                audio.playInteractConfirm()
+                val dirLabel = when (s.facing) {
+                    Direction.UP -> "Norte (N)"
+                    Direction.DOWN -> "Sur (S)"
+                    Direction.LEFT -> "Oeste (O)"
+                    Direction.RIGHT -> "Este (E)"
+                }
+                showToast("Brújula: mirando al $dirLabel")
+            }
+            "phone" -> {
+                audio.playPhoneChime()
+                _uiState.update { it.copy(showKaylaPhone = true) }
+            }
+            "matches" -> {
+                audio.playSwitchClick()
+                showToast("Úsalos junto a la estufa para prender el fuego")
+            }
+            "gas_can" -> {
+                audio.playInteractConfirm()
+                showToast("Úsalo en la estufa después de poner la leña")
+            }
+            "firewood" -> {
+                audio.playInteractConfirm()
+                showToast("Lleva la leña a la estufa de Torre 11")
+            }
+            "camp_pot" -> {
+                audio.playInteractConfirm()
+                if (s.prologue.campPotFilled) {
+                    showToast("Olla llena — úsala en la fogata para apagarla")
+                } else {
+                    showToast("Acércate a la orilla para llenarla de agua")
+                }
+            }
+            "radio" -> {
+                audio.playRadioSquelch()
+                showToast("Acércate al escritorio de radio en Torre 11")
+            }
+            else -> showToast("Equípalo y úsalo en su lugar correspondiente")
+        }
+    }
+
     fun exitRainbowComputer() {
         val s = _uiState.value
         audio.playSwitchClick()
@@ -721,7 +880,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update {
             it.copy(
                 flashlightOn = next,
-                inventory = buildInventory(next, it.progress, it.prologue)
+                inventory = buildInventory(next, it.progress, it.prologue, it.droppedItems, it.equippedItemId)
             )
         }
         showAmbientCue(if (next) "[Clic — Linterna encendida]" else "[Clic — Linterna apagada]")
@@ -789,6 +948,94 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     saveCurrentCheckpoint()
                     showToast("Toma la olla junto a la fogata")
+                }
+            }
+            "final_c1" -> {
+                enqueueDialogue(GoldCreekScript.connorFinalAfterC1()) {
+                    showChoice(GoldCreekScript.FINAL_CHOICE_2)
+                }
+            }
+            "final_c2" -> {
+                val reply = GoldCreekScript.FINAL_CHOICE_2.options.firstOrNull { it.id == optionId }?.label
+                    ?: "¿a qué te refieres?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        GoldCreekScript.connorFinalAfterC2()
+                ) {
+                    showChoice(GoldCreekScript.FINAL_CHOICE_3)
+                }
+            }
+            "final_c3" -> {
+                enqueueDialogue(GoldCreekScript.connorFinalAfterC3(mentionedScream = optionId == "scream")) {
+                    showChoice(GoldCreekScript.FINAL_CHOICE_4)
+                }
+            }
+            "final_c4" -> {
+                val reply = GoldCreekScript.FINAL_CHOICE_4.options.firstOrNull { it.id == optionId }?.label
+                    ?: "¿Se han perdido niños en esa zona?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        GoldCreekScript.connorFinalAfterC4()
+                ) {
+                    showChoice(GoldCreekScript.FINAL_CHOICE_5)
+                }
+            }
+            "final_c5" -> {
+                val reply = GoldCreekScript.FINAL_CHOICE_5.options.firstOrNull { it.id == optionId }?.label
+                    ?: "¿Que tiene que ver eso con los campistas?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        GoldCreekScript.connorFinalAfterC5()
+                ) {
+                    showChoice(GoldCreekScript.FINAL_CHOICE_6)
+                }
+            }
+            "final_c6" -> {
+                val reply = GoldCreekScript.FINAL_CHOICE_6.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Eso es inquietante"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        GoldCreekScript.connorFinalAfterC6()
+                ) {
+                    showChoice(GoldCreekScript.FINAL_CHOICE_7)
+                }
+            }
+            "final_c7" -> {
+                val reply = GoldCreekScript.FINAL_CHOICE_7.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Concuerdo"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        GoldCreekScript.connorFinalAfterC7()
+                ) {
+                    showChoice(GoldCreekScript.FINAL_CHOICE_8)
+                }
+            }
+            "final_c8" -> {
+                enqueueDialogue(
+                    listOf(
+                        DialogueLine(
+                            speaker = Speaker.JACK,
+                            speakerName = "Jack Nelson",
+                            text = "Tu también, cambio y fuera.",
+                            mood = PortraitMood.CALM,
+                            soundCue = "[Fin de transmisión]"
+                        )
+                    )
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 122f,
+                            facing = Direction.DOWN,
+                            prologue = it.prologue.copy(
+                                finalDebriefDone = true,
+                                nightShiftStage = NightShiftStage.GC_FINAL_DONE
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Fin de esta actualización — Gracias por jugar")
                 }
             }
             "connor_c1" -> {
@@ -981,7 +1228,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val up = st.prologue.copy(hasTowerKeys = true, billyStage = BillyStage.OPENING_PATH)
                     st.copy(
                         prologue = up,
-                        inventory = buildInventory(st.flashlightOn, st.progress, up)
+                        inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                     )
                 }
                 showToast("Llaves de la Torre 11 obtenidas")
@@ -1009,7 +1256,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     st.copy(
                         flashlightOn = true,
                         prologue = up,
-                        inventory = buildInventory(true, st.progress, up)
+                        inventory = buildInventory(true, st.progress, up, st.droppedItems, st.equippedItemId)
                     )
                 }
                 showToast("Linterna obtenida")
@@ -1302,6 +1549,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun handleInteract(id: InteractableId) {
         val s = _uiState.value
+        if (id == InteractableId.DROPPED_ITEM) {
+            val dropped = s.nearbyDroppedItem ?: return
+            val remaining = s.droppedItems.filterNot { it.itemId == dropped.itemId }
+            val nextEquipped = if (dropped.itemId == "bear_spray") "bear_spray" else s.equippedItemId
+            audio.playInteractConfirm()
+            triggerHaptic(16L)
+            _uiState.update {
+                it.copy(
+                    droppedItems = remaining,
+                    nearbyDroppedItem = null,
+                    equippedItemId = nextEquipped,
+                    inventory = buildInventory(it.flashlightOn, it.progress, it.prologue, remaining, nextEquipped)
+                )
+            }
+            storage.saveItemState(nextEquipped, remaining)
+            showToast("Recogiste ${dropped.name}")
+            return
+        }
         when (s.scene) {
             SceneId.TOWER_CABIN -> handleCabinInteract(id)
             SceneId.PROLOGUE_DINER_EXTERIOR -> handleDinerExteriorInteract(id)
@@ -1550,15 +1815,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun sendBarbaraToCounter() {
-        _uiState.update { it.copy(barbaraTargetX = 192f, barbaraTargetY = 66f) }
+        _uiState.update { it.copy(barbaraTargetX = 192f, barbaraTargetY = 64f) }
     }
 
     private fun sendBarbaraToChosenSeat() {
         val chosen = _uiState.value.prologue.chosenSeatId
         val target = when (chosen) {
-            InteractableId.DINER_BOOTH_LEFT -> 122f to 130f
-            InteractableId.DINER_BOOTH_BOTTOM -> 298f to 144f
-            else -> 210f to 130f
+            InteractableId.DINER_BOOTH_LEFT -> 122f to 128f
+            InteractableId.DINER_BOOTH_BOTTOM -> 298f to 142f
+            else -> 210f to 128f
         }
         _uiState.update { it.copy(barbaraTargetX = target.first, barbaraTargetY = target.second) }
     }
@@ -1782,7 +2047,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             InteractableId.CROSSROADS_RIGHT_GOLD_CREEK -> {
                 val pr = _uiState.value.prologue
-                if (pr.nightShiftStage == NightShiftStage.GC_GO_GOLD_CREEK || pr.hasBearSpray) {
+                if (pr.after907Return) {
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(
+                                speaker = Speaker.JACK,
+                                speakerName = "Jack Nelson",
+                                text = "No pienso volver a ese campamento. Debo regresar a la Torre 11 y avisar a Connor."
+                            )
+                        )
+                    )
+                } else if (pr.nightShiftStage == NightShiftStage.GC_GO_GOLD_CREEK || pr.hasBearSpray) {
                     audio.playFootstep(false)
                     transitionToScene(SceneId.GOLD_CREEK_TRAIL, 46f, 158f, Direction.RIGHT, "20:22") {
                         showToast("Avanza hacia el este por Gold Creek Trail")
@@ -1792,18 +2067,37 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             InteractableId.CROSSROADS_LEFT_TOWER -> {
+                val pr = _uiState.value.prologue
                 audio.playFootstep(false)
-                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 58f, 168f, Direction.RIGHT, "23:44") {
-                    _uiState.update { it.copy(flashlightOn = true, carryingSuitcase = true) }
-                    enqueueDialogue(
-                        listOf(
-                            DialogueLine(
-                                speaker = Speaker.JACK,
-                                speakerName = "Jack Nelson",
-                                text = "Ahí está la Torre 11... y un baño de madera al lado. Hora de subir las escaleras."
+                val targetClock = if (pr.after907Return) "9:16 PM" else "23:44"
+                if (pr.after907Return && !pr.finalDebriefDone) {
+                    _uiState.update {
+                        it.copy(prologue = it.prologue.copy(nightShiftStage = NightShiftStage.GC_RETURN_RADIO_DEBRIEF))
+                    }
+                }
+                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 58f, 168f, Direction.RIGHT, targetClock) {
+                    _uiState.update { it.copy(flashlightOn = true, carryingSuitcase = !pr.suitcaseDropped) }
+                    if (pr.after907Return && !pr.finalDebriefDone) {
+                        enqueueDialogue(
+                            listOf(
+                                DialogueLine(
+                                    speaker = Speaker.JACK,
+                                    speakerName = "Jack Nelson",
+                                    text = "Debo subir a la Torre 11 y reportarle esto a Connor por la radio."
+                                )
                             )
                         )
-                    )
+                    } else if (!pr.arrivedTowerCabin) {
+                        enqueueDialogue(
+                            listOf(
+                                DialogueLine(
+                                    speaker = Speaker.JACK,
+                                    speakerName = "Jack Nelson",
+                                    text = "Ahí está la Torre 11... y un baño de madera al lado. Hora de subir las escaleras."
+                                )
+                            )
+                        )
+                    }
                 }
             }
             else -> Unit
@@ -1893,7 +2187,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             InteractableId.TOWER_STAIRS -> {
                 audio.playFootstep(false)
-                transitionToScene(SceneId.PROLOGUE_TOWER_STAIRS, 176f, 214f, Direction.UP, "23:56") {
+                val stairsClock = when {
+                    pr.after907Return -> "9:17 PM"
+                    pr.isDay2 -> "08:00"
+                    else -> "23:56"
+                }
+                transitionToScene(SceneId.PROLOGUE_TOWER_STAIRS, 176f, 214f, Direction.UP, stairsClock) {
                     _uiState.update { it.copy(flashlightOn = true, carryingSuitcase = !pr.suitcaseDropped) }
                     if (!pr.arrivedTowerCabin) {
                         enqueueDialogue(
@@ -1935,6 +2234,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 saveCurrentCheckpoint()
             }
+            InteractableId.GOLD_EXIT_WEST -> {
+                audio.playFootstep(false)
+                transitionToScene(SceneId.PROLOGUE_TRAIL_CROSSROADS, 420f, 148f, Direction.LEFT, "9:12 PM") {
+                    _uiState.update { it.copy(flashlightOn = true) }
+                    showToast("Toma el camino izquierdo hacia Torre 11")
+                }
+            }
             else -> Unit
         }
     }
@@ -1973,7 +2279,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             )
                             st.copy(
                                 prologue = up,
-                                inventory = buildInventory(st.flashlightOn, st.progress, up)
+                                inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                             )
                         }
                         saveCurrentCheckpoint()
@@ -2006,9 +2312,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             )
                             st.copy(
                                 prologue = up,
-                                inventory = buildInventory(st.flashlightOn, st.progress, up)
+                                equippedItemId = "camp_pot",
+                                inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, "camp_pot")
                             )
                         }
+                        storage.saveItemState("camp_pot", _uiState.value.droppedItems)
                         saveCurrentCheckpoint()
                         enqueueDialogue(GoldCreekScript.pickupPotLines())
                     }
@@ -2028,7 +2336,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             )
                             st.copy(
                                 prologue = up,
-                                inventory = buildInventory(st.flashlightOn, st.progress, up)
+                                inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                             )
                         }
                         saveCurrentCheckpoint()
@@ -2113,7 +2421,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         )
                         st.copy(
                             prologue = up,
-                            inventory = buildInventory(st.flashlightOn, st.progress, up)
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                         )
                     }
                     saveCurrentCheckpoint()
@@ -2168,7 +2476,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         enqueueDialogue(Day2Script.day2ConnorIncomingLines())
                     }
                 } else {
-                    val clk = if (pr.isDay2) "08:02" else if (pr.nightShiftStage.ordinal >= NightShiftStage.WAKE_IN_BED.ordinal) "03:34" else "23:58"
+                    val clk = when {
+                        pr.after907Return -> "9:18 PM"
+                        pr.isDay2 -> "08:02"
+                        pr.nightShiftStage.ordinal >= NightShiftStage.WAKE_IN_BED.ordinal -> "03:34"
+                        else -> "23:58"
+                    }
                     transitionToScene(SceneId.TOWER_CABIN, 240f, 194f, Direction.UP, clk)
                 }
             }
@@ -2178,7 +2491,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     return
                 }
                 audio.playFootstep(false)
-                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 324f, 192f, Direction.LEFT, if (pr.isDay2) "08:05" else "23:53")
+                val clk = if (pr.after907Return) "9:17 PM" else if (pr.isDay2) "08:05" else "23:53"
+                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 324f, 192f, Direction.LEFT, clk)
             }
             InteractableId.STAIRS_PEE_EDGE -> {
                 if (pr.nightShiftStage == NightShiftStage.WAKE_PEE_BALCONY) {
@@ -2351,7 +2665,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         _uiState.update {
                             it.copy(
                                 progress = it.progress.copy(stoveLit = true),
-                                inventory = buildInventory(it.flashlightOn, it.progress.copy(stoveLit = true), it.prologue)
+                                inventory = buildInventory(it.flashlightOn, it.progress.copy(stoveLit = true), it.prologue, it.droppedItems, it.equippedItemId)
                             )
                         }
                         saveCurrentCheckpoint()
@@ -2383,7 +2697,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     audio.playInteractConfirm()
                     _uiState.update { st ->
                         val up = st.prologue.copy(hasGasCan = true)
-                        st.copy(prologue = up, inventory = buildInventory(st.flashlightOn, st.progress, up))
+                        st.copy(
+                            prologue = up,
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
+                        )
                     }
                     saveCurrentCheckpoint()
                     enqueueDialogue(NightShiftScript.pickupGasCanLines())
@@ -2396,7 +2713,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     audio.playInteractConfirm()
                     _uiState.update { st ->
                         val up = st.prologue.copy(hasMatches = true)
-                        st.copy(prologue = up, inventory = buildInventory(st.flashlightOn, st.progress, up))
+                        st.copy(
+                            prologue = up,
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
+                        )
                     }
                     saveCurrentCheckpoint()
                     enqueueDialogue(NightShiftScript.pickupMatchesLines())
@@ -2409,7 +2729,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     audio.playInteractConfirm()
                     _uiState.update { st ->
                         val up = st.prologue.copy(hasCompass = true)
-                        st.copy(prologue = up, inventory = buildInventory(st.flashlightOn, st.progress, up))
+                        st.copy(
+                            prologue = up,
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
+                        )
                     }
                     saveCurrentCheckpoint()
                     enqueueDialogue(NightShiftScript.pickupCompassLines())
@@ -2422,7 +2745,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     audio.playInteractConfirm()
                     _uiState.update { st ->
                         val up = st.prologue.copy(hasBinoculars = true)
-                        st.copy(prologue = up, inventory = buildInventory(st.flashlightOn, st.progress, up))
+                        st.copy(
+                            prologue = up,
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
+                        )
                     }
                     saveCurrentCheckpoint()
                     enqueueDialogue(NightShiftScript.pickupBinocularsLines())
@@ -2437,7 +2763,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     st.copy(
                         prologue = up,
                         showWindMeter = true,
-                        inventory = buildInventory(st.flashlightOn, st.progress, up)
+                        inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                     )
                 }
                 saveCurrentCheckpoint()
@@ -2560,6 +2886,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     return
                 }
+                if (pr.nightShiftStage == NightShiftStage.GC_RETURN_RADIO_DEBRIEF) {
+                    audio.playRadioSquelch()
+                    _uiState.update { it.copy(sittingAtDesk = true) }
+                    enqueueDialogue(GoldCreekScript.connorFinalStartLines()) {
+                        showChoice(GoldCreekScript.FINAL_CHOICE_1)
+                    }
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.DAY2_SMOKE_SPOTTED) {
                     audio.playRadioSquelch()
                     _uiState.update { it.copy(sittingAtDesk = true) }
@@ -2675,9 +3009,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         )
                         st.copy(
                             prologue = up,
-                            inventory = buildInventory(st.flashlightOn, st.progress, up)
+                            equippedItemId = "bear_spray",
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, "bear_spray")
                         )
                     }
+                    storage.saveItemState("bear_spray", _uiState.value.droppedItems)
                     saveCurrentCheckpoint()
                     enqueueDialogue(GoldCreekScript.pickupBearSprayLines()) {
                         showToast("Sal de la torre y toma Gold Creek Trail a la derecha")
@@ -2704,7 +3040,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         progress = nextProgress,
                         clockLabel = clock,
                         routineCompleteBanner = routineJustFinished || it.routineCompleteBanner,
-                        inventory = buildInventory(it.flashlightOn, nextProgress, it.prologue)
+                        inventory = buildInventory(it.flashlightOn, nextProgress, it.prologue, it.droppedItems, it.equippedItemId)
                     )
                 }
                 saveCurrentCheckpoint()
@@ -2790,12 +3126,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val s = _uiState.value
         if (s.screen != AppScreen.PLAYING || s.scene == SceneId.PROLOGUE_INTRO) return timeSec
 
-        // Decay jumpscare flash & screen shake
-        if (s.screenShake > 0.01f || s.scareFlashAlpha > 0.01f) {
+        // Decay jumpscare flash, screen shake & bear spray mist
+        if (s.screenShake > 0.01f || s.scareFlashAlpha > 0.01f || s.sprayMistTimer > 0.01f) {
             _uiState.update {
                 it.copy(
                     screenShake = (it.screenShake - clampedDt * 2.8f).coerceAtLeast(0f),
-                    scareFlashAlpha = (it.scareFlashAlpha - clampedDt * 3.2f).coerceAtLeast(0f)
+                    scareFlashAlpha = (it.scareFlashAlpha - clampedDt * 3.2f).coerceAtLeast(0f),
+                    sprayMistTimer = (it.sprayMistTimer - clampedDt).coerceAtLeast(0f)
                 )
             }
         }
@@ -2897,18 +3234,40 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return timeSec
         }
 
-        // Smoothly walk Bárbara inside the diner toward her target position!
+        // Route Bárbara strictly around the right end of DINER_COUNTER (right=294f, aisle=306f, back=64f, front=124f)
         if (s.scene == SceneId.PROLOGUE_DINER) {
-            val dx = s.barbaraTargetX - s.barbaraX
-            val dy = s.barbaraTargetY - s.barbaraY
-            val dist = sqrt(dx * dx + dy * dy)
-            if (dist > 1.5f) {
-                val step = (68f * clampedDt).coerceAtMost(dist)
-                _uiState.update {
-                    it.copy(
-                        barbaraX = it.barbaraX + (dx / dist) * step,
-                        barbaraY = it.barbaraY + (dy / dist) * step
-                    )
+            val goalDist = sqrt(
+                (s.barbaraTargetX - s.barbaraX) * (s.barbaraTargetX - s.barbaraX) +
+                    (s.barbaraTargetY - s.barbaraY) * (s.barbaraTargetY - s.barbaraY)
+            )
+            if (goalDist > 1.5f) {
+                val (wpX, wpY) = when {
+                    s.barbaraY < 100f && s.barbaraTargetY >= 100f -> {
+                        if (s.barbaraX < 304f) 306f to 64f else 306f to 124f
+                    }
+                    s.barbaraY >= 100f && s.barbaraTargetY < 100f -> {
+                        when {
+                            s.barbaraY > 128f -> s.barbaraX to 124f
+                            s.barbaraX < 304f -> 306f to 124f
+                            else -> 306f to 64f
+                        }
+                    }
+                    s.barbaraY >= 100f && abs(s.barbaraX - s.barbaraTargetX) > 4f -> {
+                        if (s.barbaraY > 128f || s.barbaraY < 120f) s.barbaraX to 124f else s.barbaraTargetX to 124f
+                    }
+                    else -> s.barbaraTargetX to s.barbaraTargetY
+                }
+                val dx = wpX - s.barbaraX
+                val dy = wpY - s.barbaraY
+                val dist = sqrt(dx * dx + dy * dy)
+                if (dist > 0.5f) {
+                    val step = (128f * clampedDt).coerceAtMost(dist)
+                    _uiState.update {
+                        it.copy(
+                            barbaraX = it.barbaraX + (dx / dist) * step,
+                            barbaraY = it.barbaraY + (dy / dist) * step
+                        )
+                    }
                 }
             }
         }
@@ -2989,9 +3348,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             triggerChiefJumpScare()
         }
 
-        val nearby = findNearestInteractable(nx, ny, nFacing, interactablesForScene(s.scene))
+        val baseNearby = findNearestInteractable(nx, ny, nFacing, interactablesForScene(s.scene))
+        val droppedHit = s.droppedItems
+            .filter { it.scene == s.scene }
+            .minByOrNull { (it.x - nx) * (it.x - nx) + (it.y - ny) * (it.y - ny) }
+            ?.takeIf { (it.x - nx) * (it.x - nx) + (it.y - ny) * (it.y - ny) < 26f * 26f }
+        val nearby = if (droppedHit != null) {
+            Interactable(
+                id = InteractableId.DROPPED_ITEM,
+                label = "Recoger ${droppedHit.name}",
+                kind = ActionKind.HAND,
+                zone = PixelRect(droppedHit.x - 12f, droppedHit.y - 12f, 24f, 24f)
+            )
+        } else baseNearby
         if (nx != s.playerX || ny != s.playerY || nFacing != s.facing ||
-            moving != s.isMoving || nearby?.id != s.nearbyInteractable?.id
+            moving != s.isMoving || nearby?.id != s.nearbyInteractable?.id ||
+            droppedHit?.itemId != s.nearbyDroppedItem?.itemId
         ) {
             _uiState.update {
                 it.copy(
@@ -2999,7 +3371,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     playerY = ny,
                     facing = nFacing,
                     isMoving = moving,
-                    nearbyInteractable = nearby
+                    nearbyInteractable = nearby,
+                    nearbyDroppedItem = droppedHit
                 )
             }
         }
@@ -3038,20 +3411,44 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         else -> CabinMap.colliders
     }
 
-    private fun interactablesForScene(scene: SceneId): List<Interactable> = when (scene) {
-        SceneId.PROLOGUE_DINER_EXTERIOR -> PrologueMaps.dinerExtInteractables
-        SceneId.PROLOGUE_DINER -> PrologueMaps.dinerInteractables
-        SceneId.PROLOGUE_BATHROOM -> PrologueMaps.bathInteractables
-        SceneId.PROLOGUE_RANGER_OUTSIDE -> PrologueMaps.rangerOutInteractables
-        SceneId.PROLOGUE_RANGER_OFFICE -> PrologueMaps.officeInteractables
-        SceneId.PROLOGUE_TRAIL_BRIDGE -> PrologueMaps.bridgeInteractables
-        SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.crossroadsInteractables
-        SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseInteractables
-        SceneId.PROLOGUE_SHED -> ShedRenderer.shedInteractables
-        SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.stairsInteractables
-        SceneId.GOLD_CREEK_TRAIL -> GoldCreekRenderer.TRAIL_INTERACTABLES
-        SceneId.CAMPSITE_NIGHT -> GoldCreekRenderer.CAMP_INTERACTABLES
-        else -> CabinMap.interactables
+    private fun interactablesForScene(scene: SceneId): List<Interactable> {
+        val pr = _uiState.value.prologue
+        return when (scene) {
+            SceneId.PROLOGUE_DINER_EXTERIOR -> PrologueMaps.dinerExtInteractables
+            SceneId.PROLOGUE_DINER -> PrologueMaps.dinerInteractables
+            SceneId.PROLOGUE_BATHROOM -> PrologueMaps.bathInteractables
+            SceneId.PROLOGUE_RANGER_OUTSIDE -> PrologueMaps.rangerOutInteractables
+            SceneId.PROLOGUE_RANGER_OFFICE -> PrologueMaps.officeInteractables
+            SceneId.PROLOGUE_TRAIL_BRIDGE -> PrologueMaps.bridgeInteractables
+            SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.crossroadsInteractables
+            SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseInteractables
+            SceneId.PROLOGUE_SHED -> ShedRenderer.shedInteractables.filter { item ->
+                !(item.id == InteractableId.SHED_WOOD_PILE && pr.hasFirewood)
+            }
+            SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.stairsInteractables
+            SceneId.GOLD_CREEK_TRAIL -> GoldCreekRenderer.TRAIL_INTERACTABLES.filter { item ->
+                when (item.id) {
+                    InteractableId.GOLD_EXIT_WEST -> pr.after907Return
+                    InteractableId.GOLD_EXIT_EAST -> !pr.after907Return
+                    else -> true
+                }
+            }
+            SceneId.CAMPSITE_NIGHT -> GoldCreekRenderer.CAMP_INTERACTABLES.filter { item ->
+                !(item.id == InteractableId.CAMP_POT && pr.hasCampPot)
+            }
+            else -> CabinMap.interactables.filter { item ->
+                when (item.id) {
+                    InteractableId.CABIN_GAS_CAN -> !pr.hasGasCan
+                    InteractableId.CABIN_MATCHES -> !pr.hasMatches
+                    InteractableId.CABIN_COMPASS -> !pr.hasCompass
+                    InteractableId.CABIN_BINOCULARS -> !pr.hasBinoculars
+                    InteractableId.CABIN_WIND_METER -> !pr.hasWindMeter
+                    InteractableId.CABIN_BEAR_SPRAY -> !pr.hasBearSpray
+                    InteractableId.CABIN_SUITCASE_SPOT -> !pr.suitcaseDropped
+                    else -> true
+                }
+            }
+        }
     }
 
     fun onAppPaused() {
@@ -3074,7 +3471,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun handleBackPressed(): Boolean {
         val s = _uiState.value
         return when {
-            s.showEnding907 -> { returnToMainMenu(); true }
+            s.showEnding907 -> { finishEnding907ToReturn(); true }
             s.showKaylaPhone -> { closeKaylaPhone(); true }
             s.show837Card -> { finish837Card(); true }
             s.showWindMeter -> { closeWindMeter(); true }
@@ -3220,94 +3617,102 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun buildInventory(
         flashlightOn: Boolean,
         progress: CabinProgress,
-        prologue: PrologueProgress
+        prologue: PrologueProgress,
+        droppedItems: List<DroppedItem> = emptyList(),
+        equippedItemId: String? = null
     ): List<InventoryItem> {
+        val droppedIds = droppedItems.map { it.itemId }.toSet()
         val items = mutableListOf<InventoryItem>()
-        if (prologue.hasTowerKeys) {
+        fun addItem(
+            id: String,
+            name: String,
+            description: String,
+            active: Boolean,
+            droppable: Boolean = false,
+            usable: Boolean = false
+        ) {
+            if (id in droppedIds) return
             items.add(
                 InventoryItem(
-                    id = "keys",
-                    name = "Llaves Torre 11",
-                    description = "Entregadas por Billy para el mirador.",
-                    active = true
+                    id = id,
+                    name = name,
+                    description = description,
+                    active = active,
+                    droppable = droppable,
+                    usable = usable,
+                    selected = (id == equippedItemId)
                 )
             )
+        }
+        if (prologue.hasTowerKeys) {
+            addItem("keys", "Llaves Torre 11", "Entregadas por Billy para el mirador.", true)
         }
         if (prologue.parkedAtRanger && !prologue.arrivedTowerCabin) {
-            items.add(
-                InventoryItem(
-                    id = "suitcase",
-                    name = "Maleta",
-                    description = "Tu equipaje para la temporada en Ironbark.",
-                    active = true
-                )
-            )
+            addItem("suitcase", "Maleta", "Tu equipaje para la temporada en Ironbark.", true)
         }
         if (prologue.hasFlashlight || prologue.arrivedTowerCabin) {
-            items.add(
-                InventoryItem(
-                    id = "flashlight",
-                    name = "Linterna",
-                    description = if (flashlightOn) "Encendida — ilumina al frente." else "Apagada — botón LINTE para usar.",
-                    active = flashlightOn
-                )
+            addItem(
+                id = "flashlight",
+                name = "Linterna",
+                description = if (flashlightOn) "Encendida — ilumina al frente." else "Apagada — toca para encender.",
+                active = flashlightOn,
+                droppable = false,
+                usable = true
             )
         }
-        items.add(
-            InventoryItem(
-                id = "phone",
-                name = "Teléfono móvil",
-                description = "Conversaciones con Mitch Scott y Kayla Nelson.",
-                active = prologue.familyTextStage > 0
-            )
+        addItem(
+            id = "phone",
+            name = "Teléfono móvil",
+            description = "Conversaciones con Mitch Scott y Kayla Nelson.",
+            active = prologue.familyTextStage > 0,
+            droppable = false,
+            usable = true
         )
         if (prologue.arrivedTowerCabin) {
-            items.add(
-                InventoryItem(
-                    id = "radio",
-                    name = "Radio CB",
-                    description = if (progress.reportSent) "Estática en canal 4." else "Enlace con Connor (Torre 12).",
-                    active = progress.checkedInConnor
-                )
+            addItem(
+                id = "radio",
+                name = "Radio CB",
+                description = if (progress.reportSent) "Estática en canal 4." else "Enlace con Connor (Torre 12).",
+                active = progress.checkedInConnor,
+                droppable = false,
+                usable = true
             )
-            items.add(
-                InventoryItem(
-                    id = "logbook",
-                    name = "Cuaderno",
-                    description = "Rutina Acto 1: ${progress.completedRoutineCount}/4 completado.",
-                    active = progress.completedRoutineCount == 4
-                )
+            addItem(
+                id = "logbook",
+                name = "Cuaderno",
+                description = "Rutina Acto 1: ${progress.completedRoutineCount}/4 completado.",
+                active = progress.completedRoutineCount == 4
             )
         }
         if (prologue.hasFirewood && !prologue.woodPlaced) {
-            items.add(InventoryItem("firewood", "Leña cortada", "Troncos secos del cobertizo para la estufa.", true))
+            addItem("firewood", "Leña cortada", "Troncos secos del cobertizo para la estufa.", true, droppable = true, usable = true)
         }
         if (prologue.hasGasCan && !prologue.gasPoured) {
-            items.add(InventoryItem("gas_can", "Bidón de gasolina", "Para prender la madera dentro de la estufa.", true))
+            addItem("gas_can", "Bidón de gasolina", "Para prender la madera dentro de la estufa.", true, droppable = true, usable = true)
         }
         if (prologue.hasMatches && !progress.stoveLit) {
-            items.add(InventoryItem("matches", "Cerillos", "Para encender el fuego de la estufa.", true))
+            addItem("matches", "Cerillos", "Para encender el fuego de la estufa.", true, droppable = true, usable = true)
         }
         if (prologue.hasCompass) {
-            items.add(InventoryItem("compass", "Brújula", "Orientación de sectores Ironbark.", true))
+            addItem("compass", "Brújula", "Orientación de sectores Ironbark.", true, droppable = true, usable = true)
         }
         if (prologue.hasBinoculars) {
-            items.add(InventoryItem("binoculars", "Binoculares", "Úsalos en ventana norte o balcón.", prologue.skyChecked))
+            addItem("binoculars", "Binoculares", "Úsalos para observar el bosque o el cielo.", prologue.skyChecked, droppable = true, usable = true)
         }
         if (prologue.hasWindMeter) {
-            items.add(InventoryItem("wind_meter", "Medidor de aire", "Lectura: 20 KNOTS.", prologue.windChecked))
+            addItem("wind_meter", "Medidor de aire", "Lectura: 20 KNOTS.", prologue.windChecked, droppable = true, usable = true)
         }
         if (prologue.hasBearSpray) {
-            items.add(InventoryItem("bear_spray", "Aerosol contra osos", "Protección para el sendero Gold Creek.", true))
+            addItem("bear_spray", "Aerosol contra osos", "Protección para el sendero Gold Creek.", true, droppable = true, usable = true)
         }
         if (prologue.hasCampPot && !prologue.campFireExtinguished) {
-            items.add(
-                InventoryItem(
-                    id = "camp_pot",
-                    name = if (prologue.campPotFilled) "Olla con agua" else "Olla metálica",
-                    description = if (prologue.campPotFilled) "Lista para apagar la fogata." else "Llénala con agua en la orilla.",
-                    active = prologue.campPotFilled
-                )
+            addItem(
+                id = "camp_pot",
+                name = if (prologue.campPotFilled) "Olla con agua" else "Olla metálica",
+                description = if (prologue.campPotFilled) "Lista para apagar la fogata." else "Llénala con agua en la orilla.",
+                active = prologue.campPotFilled,
+                droppable = true,
+                usable = true
             )
         }
         return items

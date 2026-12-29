@@ -636,15 +636,22 @@ private fun currentObjectiveHint(s: GameUiState): String {
             "SAL HACIA EL SENDERO"
         }
         SceneId.PROLOGUE_TRAIL_BRIDGE -> "CRUZA EL PUENTE →"
-        SceneId.PROLOGUE_TRAIL_CROSSROADS -> if (pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK || pr.hasBearSpray) {
-            "→ DERECHA: GOLD CREEK TRAIL 0.4 MI"
-        } else "← IZQUIERDA: TORRE 11 (170FT)"
+        SceneId.PROLOGUE_TRAIL_CROSSROADS -> when {
+            pr.after907Return && !pr.finalDebriefDone -> "← IZQUIERDA: VOLVER A TORRE 11"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK || pr.hasBearSpray -> "→ DERECHA: GOLD CREEK TRAIL 0.4 MI"
+            else -> "← IZQUIERDA: TORRE 11 (170FT)"
+        }
         SceneId.PROLOGUE_TOWER_BASE -> when {
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_RETURN_RADIO_DEBRIEF -> "SUBE A LA TORRE 11 (RADIO)"
             pr.nightShiftStage == com.example.game.NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood -> "ENTRA AL COBERTIZO POR LEÑA"
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "← IZQUIERDA: VOLVER AL CRUCE"
             else -> "SUBE LAS ESCALERAS"
         }
-        SceneId.GOLD_CREEK_TRAIL -> if (!pr.sawBearSign) "REVISA EL CARTEL DE OSO →" else "SIGUE POR EL SENDERO →"
+        SceneId.GOLD_CREEK_TRAIL -> when {
+            pr.after907Return -> "← VUELVE AL CRUCE"
+            !pr.sawBearSign -> "REVISA EL CARTEL DE OSO →"
+            else -> "SIGUE POR EL SENDERO →"
+        }
         SceneId.CAMPSITE_NIGHT -> when {
             !pr.kaylaChatDone -> "VE A LA FOGATA"
             !pr.closedPathChecked -> "REVISA EL CAMINO CERRADO"
@@ -704,6 +711,9 @@ private fun currentObjectiveHint(s: GameUiState): String {
             pr.nightShiftStage == com.example.game.NightShiftStage.DAY2_SMOKE_SPOTTED -> "HABLA CON CONNOR EN LA RADIO"
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_TAKE_BEAR_SPRAY -> "TOMA EL AEROSOL CONTRA OSOS"
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "SAL HACIA GOLD CREEK TRAIL"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_RETURN_CROSSROADS -> "← REGRESA AL CRUCE Y A TORRE 11"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_RETURN_RADIO_DEBRIEF -> "HABLA CON CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_FINAL_DONE -> "FIN DE ESTA ACTUALIZACIÓN"
             else -> when (pr.towerArrivalStage) {
                 com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
                 com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"

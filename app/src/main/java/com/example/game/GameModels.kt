@@ -62,7 +62,10 @@ enum class NightShiftStage {
     GC_FILL_POT,
     GC_EXTINGUISH_FIRE,
     GC_RETURN_TOWER,
-    GC_ENDING_907
+    GC_ENDING_907,
+    GC_RETURN_CROSSROADS,
+    GC_RETURN_RADIO_DEBRIEF,
+    GC_FINAL_DONE
 }
 
 enum class TowerArrivalStage {
@@ -272,12 +275,14 @@ enum class InteractableId {
     BASE_TO_CROSSROADS,
     GOLD_BEAR_SIGN,
     GOLD_EXIT_EAST,
+    GOLD_EXIT_WEST,
     CAMP_NO_CAMPING_SIGN,
     CAMP_FIRE,
     CAMP_POT,
     CAMP_WATER,
     CAMP_CLOSED_PATH,
-    CAMP_RETURN_TRAIL
+    CAMP_RETURN_TRAIL,
+    DROPPED_ITEM
 }
 
 data class PixelRect(
@@ -438,14 +443,27 @@ data class PrologueProgress(
     val hasCampPot: Boolean = false,
     val campPotFilled: Boolean = false,
     val campFireExtinguished: Boolean = false,
-    val ending907Reached: Boolean = false
+    val ending907Reached: Boolean = false,
+    val after907Return: Boolean = false,
+    val finalDebriefDone: Boolean = false
+)
+
+data class DroppedItem(
+    val itemId: String,
+    val name: String,
+    val scene: SceneId,
+    val x: Float,
+    val y: Float
 )
 
 data class InventoryItem(
     val id: String,
     val name: String,
     val description: String,
-    val active: Boolean = false
+    val active: Boolean = false,
+    val droppable: Boolean = false,
+    val usable: Boolean = false,
+    val selected: Boolean = false
 )
 
 data class SavedCheckpoint(
@@ -532,5 +550,9 @@ data class GameUiState(
     val showBinocularsSmoke: Boolean = false,
     val showKaylaPhone: Boolean = false,
     val show837Card: Boolean = false,
-    val showEnding907: Boolean = false
+    val showEnding907: Boolean = false,
+    val equippedItemId: String? = null,
+    val droppedItems: List<DroppedItem> = emptyList(),
+    val nearbyDroppedItem: DroppedItem? = null,
+    val sprayMistTimer: Float = 0f
 )

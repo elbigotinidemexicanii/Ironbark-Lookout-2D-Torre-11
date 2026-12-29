@@ -142,8 +142,39 @@ class GameStorage(context: Context) {
             .putBoolean("pr_pot_filled", pr.campPotFilled)
             .putBoolean("pr_fire_out", pr.campFireExtinguished)
             .putBoolean("pr_end_907", pr.ending907Reached)
+            .putBoolean("pr_after_907_return", pr.after907Return)
+            .putBoolean("pr_final_debrief_done", pr.finalDebriefDone)
             .putString("cp_time", cp.savedAtText)
             .apply()
+    }
+
+    fun saveItemState(equippedItemId: String?, droppedItems: List<DroppedItem>) {
+        val encoded = droppedItems.joinToString("|") {
+            "${it.itemId};${it.name.replace(';', ' ').replace('|', ' ')};${it.scene.name};${it.x};${it.y}"
+        }
+        prefs.edit()
+            .putString("inv_equipped", equippedItemId)
+            .putString("inv_dropped", encoded)
+            .apply()
+    }
+
+    fun loadEquippedItemId(): String? = prefs.getString("inv_equipped", null)
+
+    fun loadDroppedItems(): List<DroppedItem> {
+        val raw = prefs.getString("inv_dropped", "").orEmpty()
+        if (raw.isBlank()) return emptyList()
+        return raw.split("|").mapNotNull { entry ->
+            val parts = entry.split(";")
+            if (parts.size != 5) return@mapNotNull null
+            val scene = runCatching { SceneId.valueOf(parts[2]) }.getOrNull() ?: return@mapNotNull null
+            val x = parts[3].toFloatOrNull() ?: return@mapNotNull null
+            val y = parts[4].toFloatOrNull() ?: return@mapNotNull null
+            DroppedItem(parts[0], parts[1], scene, x, y)
+        }
+    }
+
+    fun clearItemState() {
+        prefs.edit().remove("inv_equipped").remove("inv_dropped").apply()
     }
 
     fun loadCheckpoint(): SavedCheckpoint? {
@@ -260,7 +291,9 @@ class GameStorage(context: Context) {
             hasCampPot = prefs.getBoolean("pr_has_pot", false),
             campPotFilled = prefs.getBoolean("pr_pot_filled", false),
             campFireExtinguished = prefs.getBoolean("pr_fire_out", false),
-            ending907Reached = prefs.getBoolean("pr_end_907", false)
+            ending907Reached = prefs.getBoolean("pr_end_907", false),
+            after907Return = prefs.getBoolean("pr_after_907_return", false),
+            finalDebriefDone = prefs.getBoolean("pr_final_debrief_done", false)
         )
         return SavedCheckpoint(
             scene = scene,

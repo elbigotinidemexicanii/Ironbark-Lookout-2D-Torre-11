@@ -140,16 +140,16 @@ class PixelBuffer(
                 if (dot < cosSpread) continue
                 val distFade = (1f - d / range)
                 val edgeFade = ((dot - cosSpread) / (1f - cosSpread)).coerceIn(0f, 1f)
-                val f = distFade * edgeFade * strength
+                val f = (distFade * edgeFade * strength).coerceIn(0f, 1.25f)
                 val dst = pixels[row + px]
-                val r = (((dst ushr 16) and 0xFF) + (155f * f).toInt()).coerceAtMost(255)
-                val g = (((dst ushr 8) and 0xFF) + (142f * f).toInt()).coerceAtMost(255)
-                val b = ((dst and 0xFF) + (98f * f).toInt()).coerceAtMost(255)
+                val r = (((dst ushr 16) and 0xFF) + (215f * f).toInt()).coerceAtMost(255)
+                val g = (((dst ushr 8) and 0xFF) + (198f * f).toInt()).coerceAtMost(255)
+                val b = ((dst and 0xFF) + (132f * f).toInt()).coerceAtMost(255)
                 pixels[row + px] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
             }
         }
-        // Subtle bulb source hotspot
-        addGlowCircle(ox.toInt(), oy.toInt(), 10, 200, 185, 130, 0.35f * strength)
+        // Crisp bulb source hotspot
+        addGlowCircle(ox.toInt(), oy.toInt(), 14, 255, 240, 170, 0.56f * strength)
     }
 
     fun fillTriangle(x0: Int, y0: Int, x1: Int, y1: Int, x2: Int, y2: Int, color: Int) {

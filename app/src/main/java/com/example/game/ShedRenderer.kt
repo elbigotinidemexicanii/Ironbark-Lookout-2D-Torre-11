@@ -227,6 +227,7 @@ object ShedRenderer {
         buf.fillRect(252, ft + fh + 1, 3, 2, 0xFFD9AE55.toInt())
 
         // Jack Nelson inside the shed
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
@@ -234,7 +235,9 @@ object ShedRenderer {
             isMoving = state.isMoving,
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
-            timeSec = timeSec
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
 
         // Nearby interaction marker

@@ -98,6 +98,7 @@ fun TouchControlsOverlay(
     onActionPressed: () -> Unit,
     onFlashlightToggle: () -> Unit,
     onStealthToggle: () -> Unit,
+    onUseEquippedItem: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = remember(uiState.settings.language) { com.example.game.GameStrings.of(uiState.settings.language) }
@@ -172,39 +173,94 @@ fun TouchControlsOverlay(
                     }
                 }
 
-                // Secondary button: LINTE (Flashlight) — unlocked after meeting Chief Miller
-                if (hasFlashlight) {
-                    val flashDesc = stringResource(R.string.cd_flashlight)
-                    Surface(
-                        onClick = onFlashlightToggle,
-                        shape = CircleShape,
-                        color = if (uiState.flashlightOn) AmberGlow.copy(alpha = 0.88f) else SlatePanel,
-                        border = androidx.compose.foundation.BorderStroke(
-                            width = 2.dp,
-                            color = if (uiState.flashlightOn) AmberBright else SlateBorder
-                        ),
-                        modifier = Modifier
-                            .size(52.dp)
-                            .testTag("flashlight_button")
-                            .semantics { contentDescription = flashDesc }
+                // Secondary row: USAR (equipped item) + LINTE (Flashlight)
+                val equippedId = uiState.equippedItemId
+                if (hasFlashlight || equippedId != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = if (uiState.flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
-                                contentDescription = null,
-                                tint = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = strings.flashlightLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 8.sp,
-                                    color = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText
-                                )
-                            )
+                        if (equippedId != null) {
+                            val shortItemLabel = when (equippedId) {
+                                "bear_spray" -> "AEROSOL"
+                                "binoculars" -> "BINOC."
+                                "compass" -> "BRÚJULA"
+                                "wind_meter" -> "AIRE"
+                                "camp_pot" -> "OLLA"
+                                "matches" -> "CERILLOS"
+                                "gas_can" -> "GASOLINA"
+                                "firewood" -> "LEÑA"
+                                "flashlight" -> "LINTERNA"
+                                "phone" -> "TELÉFONO"
+                                "radio" -> "RADIO"
+                                else -> "OBJETO"
+                            }
+                            Surface(
+                                onClick = onUseEquippedItem,
+                                shape = RoundedCornerShape(26.dp),
+                                color = Color(0xE6C85A26),
+                                border = androidx.compose.foundation.BorderStroke(2.dp, AmberBright),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("use_equipped_item_button")
+                                    .semantics { contentDescription = "Usar $shortItemLabel" }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.PanTool,
+                                        contentDescription = null,
+                                        tint = ParchmentText,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "USAR $shortItemLabel",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.sp,
+                                            color = ParchmentText
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        if (hasFlashlight) {
+                            val flashDesc = stringResource(R.string.cd_flashlight)
+                            Surface(
+                                onClick = onFlashlightToggle,
+                                shape = CircleShape,
+                                color = if (uiState.flashlightOn) AmberGlow.copy(alpha = 0.88f) else SlatePanel,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    width = 2.dp,
+                                    color = if (uiState.flashlightOn) AmberBright else SlateBorder
+                                ),
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .testTag("flashlight_button")
+                                    .semantics { contentDescription = flashDesc }
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (uiState.flashlightOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                                        contentDescription = null,
+                                        tint = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = strings.flashlightLabel,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 8.sp,
+                                            color = if (uiState.flashlightOn) Color(0xFF14181F) else ParchmentText
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -370,57 +370,61 @@ private fun YellowCasseroleRecipeCard(modifier: Modifier = Modifier) {
 }
 
 /**
- * Ending card displaying "9:07 PM" and the yellow epilogue text requested by the user.
+ * Sequential black screen ending cards:
+ * Step 0: Displays "9:07 PM" alone first.
+ * Step 1: After "9:07 PM" disappears, displays the yellow narrative paragraph alone.
+ * Step 2: Removes the black screen so the player walks back toward the crossroads sign & Tower 11.
  */
 @Composable
 fun Ending907Overlay(
-    onOpenMenu: () -> Unit,
+    onContinueToReturn: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var phase by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(phase) {
+        if (phase == 0) {
+            delay(2600L)
+            phase = 1
+        } else {
+            delay(5200L)
+            onContinueToReturn()
+        }
+    }
+
     Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
-            .padding(horizontal = 32.dp, vertical = 20.dp)
+            .clickable {
+                if (phase == 0) phase = 1 else onContinueToReturn()
+            }
+            .padding(horizontal = 36.dp, vertical = 24.dp)
             .testTag("ending_907_overlay")
     ) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .widthIn(max = 560.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
+        if (phase == 0) {
             Text(
                 text = "9:07 PM",
                 fontFamily = FontFamily.Monospace,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 46.sp,
-                letterSpacing = 6.sp
+                fontSize = 48.sp,
+                letterSpacing = 6.sp,
+                modifier = Modifier.testTag("ending_907_time")
             )
+        } else {
             Text(
                 text = com.example.game.GoldCreekScript.ENDING_907_TEXT,
                 fontFamily = FontFamily.Monospace,
                 color = Color(0xFFF5D142),
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                textAlign = TextAlign.Center
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .widthIn(max = 580.dp)
+                    .testTag("ending_907_yellow_text")
             )
-        }
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xFF14181F),
-            border = BorderStroke(1.dp, Color(0xFF47505E)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .height(48.dp)
-                .testTag("ending_907_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text("MENÚ", fontFamily = FontFamily.Monospace, color = Color(0xFFB8C2CE), fontSize = 12.sp)
-            }
         }
     }
 }

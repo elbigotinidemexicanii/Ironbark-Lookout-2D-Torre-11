@@ -281,7 +281,12 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(222, fy + fh - 3, 44, 10, 0xFF6B8A9E.toInt())
         buf.rectBorder(222, fy + fh - 3, 44, 10, 0xFF243038.toInt())
 
-        // Service counter & Bárbara (moves from counter to chosen booth!)
+        // Bárbara waitress NPC behind counter when barbaraY < 98f
+        if (state.barbaraY < 98f) {
+            drawDinerWaitress(state.barbaraX.roundToInt(), state.barbaraY.roundToInt(), timeSec)
+        }
+
+        // Service counter (Bárbara walks cleanly around the right end without crossing it)
         val c = PrologueMaps.DINER_COUNTER
         buf.fillRect(c.x.toInt(), c.y.toInt(), c.w.toInt(), c.h.toInt(), 0xFF9E3F35.toInt())
         buf.fillRect(c.x.toInt(), c.y.toInt(), c.w.toInt(), 10, 0xFFECE4D2.toInt())
@@ -300,8 +305,10 @@ class PrologueRenderer(private val core: PixelRenderer) {
         DinerAndRoadRenderer.drawDinerCustomer(buf, 254, 116, 0xFF8C465E.toInt(), 0xFF2B221D.toInt(), timeSec, 1.8f)
         DinerAndRoadRenderer.drawDinerCustomer(buf, 340, 122, 0xFF5D784B.toInt(), 0xFF6B655B.toInt(), timeSec, 3.1f)
 
-        // Bárbara waitress NPC (rendered at her animated coordinates)
-        drawDinerWaitress(state.barbaraX.roundToInt(), state.barbaraY.roundToInt(), timeSec)
+        // Bárbara waitress NPC in front aisle when walking to/from tables
+        if (state.barbaraY >= 98f) {
+            drawDinerWaitress(state.barbaraX.roundToInt(), state.barbaraY.roundToInt(), timeSec)
+        }
 
         // Red vinyl booths (plate & drink appear on whichever seat Jack chose!)
         val chosen = state.prologue.chosenSeatId
@@ -334,14 +341,17 @@ class PrologueRenderer(private val core: PixelRenderer) {
         }
         val px = if (state.sittingAtBooth) seatPos.first else state.playerX.roundToInt()
         val py = if (state.sittingAtBooth) seatPos.second else state.playerY.roundToInt()
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = px,
             y = py,
             facing = if (state.sittingAtBooth) Direction.UP else state.facing,
             isMoving = if (state.sittingAtBooth) false else state.isMoving,
             isStealth = state.isStealth,
-            flashlightOn = false,
-            timeSec = timeSec
+            flashlightOn = state.flashlightOn,
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
 
         drawOverlaysForScene(timeSec, state)
@@ -349,6 +359,7 @@ class PrologueRenderer(private val core: PixelRenderer) {
         // Warm sunny diner atmosphere
         buf.addGlowCircle(210, 140, 165, 110, 80, 42, 0.25f)
         buf.blendRect(fx, fy, fw, 42, 0xFFFFE5AE.toInt(), 22)
+        if (state.flashlightOn) drawJackFlashlight(state, strength = 0.85f)
     }
 
     private fun drawBooth(r: PixelRect, hasFood: Boolean) {
@@ -429,14 +440,17 @@ class PrologueRenderer(private val core: PixelRenderer) {
         // Exit door bottom center
         buf.fillRect(220, fy + fh - 3, 40, 8, 0xFF543C2E.toInt())
 
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
             facing = state.facing,
             isMoving = state.isMoving,
             isStealth = state.isStealth,
-            flashlightOn = false,
-            timeSec = timeSec
+            flashlightOn = state.flashlightOn,
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
 
         drawOverlaysForScene(timeSec, state)
@@ -444,6 +458,7 @@ class PrologueRenderer(private val core: PixelRenderer) {
         // Subtle flickering fluorescent bathroom light
         val flicker = if (sin(timeSec * 19f) > 0.92f) 0.6f else 1.0f
         buf.applyTintMultiply(0.86f * flicker, 0.94f * flicker, 0.95f * flicker)
+        if (state.flashlightOn) drawJackFlashlight(state, strength = 0.88f)
     }
 
     private fun renderRangerOutside(timeSec: Float, state: GameUiState) {
@@ -511,6 +526,7 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(424, 112, 6, 6, 0xFF7D563B.toInt())
 
         if (!state.drivingInLot) {
+            core.drawDroppedItemsPublic(state)
             core.drawJackSpritePublic(
                 x = state.playerX.roundToInt(),
                 y = state.playerY.roundToInt(),
@@ -518,7 +534,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
                 isMoving = state.isMoving,
                 isStealth = state.isStealth,
                 flashlightOn = state.flashlightOn,
-                timeSec = timeSec
+                timeSec = timeSec,
+                holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+                sprayMistTimer = state.sprayMistTimer
             )
             if (state.carryingSuitcase) {
                 TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
@@ -600,6 +618,7 @@ class PrologueRenderer(private val core: PixelRenderer) {
             drawChiefSprite(state.chiefX.roundToInt(), state.chiefY.roundToInt(), timeSec)
         }
 
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
@@ -607,7 +626,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
             isMoving = state.isMoving,
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
-            timeSec = timeSec
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
         if (state.carryingSuitcase) {
             TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
@@ -698,6 +719,7 @@ class PrologueRenderer(private val core: PixelRenderer) {
             buf.rectBorder(sx, sy, 26, 5, 0xFF2B1B0F.toInt())
         }
 
+        core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
             y = state.playerY.roundToInt(),
@@ -705,7 +727,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
             isMoving = state.isMoving,
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
-            timeSec = timeSec
+            timeSec = timeSec,
+            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+            sprayMistTimer = state.sprayMistTimer
         )
         if (state.carryingSuitcase) {
             TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
@@ -713,8 +737,11 @@ class PrologueRenderer(private val core: PixelRenderer) {
 
         drawOverlaysForScene(timeSec, state)
 
-        if (state.prologue.isDay2) {
+        if (state.prologue.isDay2 && !state.prologue.after907Return) {
             buf.applyTintMultiply(1.0f, 0.96f, 0.88f)
+            if (state.flashlightOn) {
+                drawJackFlashlight(state, strength = 0.85f)
+            }
         } else {
             // Deep creepy forest night + Jack's flashlight cone cutting through!
             buf.applyTintMultiply(0.32f, 0.40f, 0.60f)
