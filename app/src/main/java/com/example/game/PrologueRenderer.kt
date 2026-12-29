@@ -106,7 +106,15 @@ class PrologueRenderer(private val core: PixelRenderer) {
             val cLeft = if (i % 5 == 0) autumnCol else if (i % 2 == 0) pineA else pineB
             val cRight = if (i % 4 == 0) autumnCol else if (i % 2 == 1) pineA else pineB
             core.drawPineSilhouettePublic(lx, ty, 38 + (i % 3) * 8, cLeft)
-            core.drawPineSilhouettePublic(rx, ty + 14, 38 + ((i + 1) % 3) * 8, cRight)
+            val blockRight = !isNight && DinerAndRoadRenderer.isRightSideBlockedByLandmark(
+                treeY = ty + 14,
+                scroll = state.driveScroll,
+                sawDinerPhase = state.prologue.sawDinerSign,
+                dinerApproachY = state.dinerApproachY
+            )
+            if (!blockRight) {
+                core.drawPineSilhouettePublic(rx, ty + 14, 38 + ((i + 1) % 3) * 8, cRight)
+            }
         }
 
         // Headlight beams projected onto highway at night
@@ -121,7 +129,12 @@ class PrologueRenderer(private val core: PixelRenderer) {
 
         // Roadside houses, gas station & approaching diner during the day drive
         if (!isNight) {
-            DinerAndRoadRenderer.drawApproachLandmarks(buf, state.driveScroll, state.prologue.sawDinerSign)
+            DinerAndRoadRenderer.drawApproachLandmarks(
+                buf = buf,
+                scroll = state.driveScroll,
+                sawDinerPhase = state.prologue.sawDinerSign,
+                dinerApproachY = state.dinerApproachY
+            )
         }
 
         // Background passing traffic vehicles (cars & campers)

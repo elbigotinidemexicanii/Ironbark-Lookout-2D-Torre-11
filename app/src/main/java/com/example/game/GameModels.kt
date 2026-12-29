@@ -358,6 +358,7 @@ data class GameSettings(
     val controlsOpacity: Float = 0.72f,
     val hapticsEnabled: Boolean = true,
     val ambientSubtitlesEnabled: Boolean = true,
+    val storyHelpEnabled: Boolean = true,
     val language: AppLanguage = AppLanguage.ES
 )
 
@@ -551,6 +552,7 @@ data class GameUiState(
     val driveLaneOffset: Float = 38f,
     val truckActive: Boolean = false,
     val truckY: Float = -180f,
+    val dinerApproachY: Float = -180f,
     val drivingInLot: Boolean = false,
     val camperLotX: Float = 66f,
     val camperLotY: Float = 198f,

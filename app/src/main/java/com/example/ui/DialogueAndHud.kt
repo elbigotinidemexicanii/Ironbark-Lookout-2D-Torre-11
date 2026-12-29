@@ -140,12 +140,22 @@ fun InGameHudAndDialogue(
                 }
             }
 
-            val guideDesc = stringResource(R.string.cd_story_guide)
+            val helpOn = uiState.settings.storyHelpEnabled
+            val guideDesc = stringResource(
+                if (helpOn) R.string.cd_story_guide else R.string.cd_story_guide_off
+            )
             Surface(
                 onClick = onGuideClick,
                 shape = RoundedCornerShape(4.dp),
-                color = if (uiState.showStoryGuide) AmberGlow else SlatePanel,
-                border = BorderStroke(1.5.dp, AmberGlow.copy(alpha = 0.85f)),
+                color = when {
+                    uiState.showStoryGuide -> AmberGlow
+                    helpOn -> SlatePanel
+                    else -> Color(0x99101721)
+                },
+                border = BorderStroke(
+                    1.5.dp,
+                    if (helpOn) AmberGlow.copy(alpha = 0.85f) else SlateBorder.copy(alpha = 0.65f)
+                ),
                 modifier = Modifier
                     .height(48.dp)
                     .testTag("story_guide_button")
@@ -159,62 +169,74 @@ fun InGameHudAndDialogue(
                     Icon(
                         imageVector = Icons.Filled.HelpOutline,
                         contentDescription = null,
-                        tint = if (uiState.showStoryGuide) NightInk else AmberBright,
+                        tint = when {
+                            uiState.showStoryGuide -> NightInk
+                            helpOn -> AmberBright
+                            else -> MutedSlateText
+                        },
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = stringResource(R.string.guide_button_label),
+                        text = stringResource(
+                            if (helpOn) R.string.guide_button_label else R.string.guide_off_badge
+                        ),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = if (uiState.showStoryGuide) NightInk else AmberBright
+                            color = when {
+                                uiState.showStoryGuide -> NightInk
+                                helpOn -> AmberBright
+                                else -> MutedSlateText
+                            }
                         )
                     )
                 }
             }
 
-            if (uiState.scene == SceneId.TOWER_CABIN && uiState.prologue.connorCallDone) {
-                Row(
-                    modifier = Modifier
-                        .background(SlatePanel, RoundedCornerShape(4.dp))
-                        .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 9.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    RoutineIcon(Icons.Filled.Coffee, uiState.progress.coffeeBrewed)
-                    RoutineIcon(Icons.Filled.LocalFireDepartment, uiState.progress.stoveLit)
-                    RoutineIcon(Icons.Filled.Map, uiState.progress.mapChecked)
-                    RoutineIcon(Icons.Filled.Radio, uiState.progress.reportSent)
-                    Text(
-                        text = "${uiState.progress.completedRoutineCount}/4",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = if (uiState.progress.completedRoutineCount == 4) AmberBright else MutedSlateText
-                        )
-                    )
-                }
-            } else {
-                val hint = currentObjectiveHint(uiState)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .widthIn(max = 240.dp)
-                        .heightIn(min = 48.dp)
-                        .clickable(onClick = onGuideClick)
-                ) {
-                    Box(
+            if (helpOn) {
+                if (uiState.scene == SceneId.TOWER_CABIN && uiState.prologue.connorCallDone) {
+                    Row(
                         modifier = Modifier
                             .background(SlatePanel, RoundedCornerShape(4.dp))
                             .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        RoutineIcon(Icons.Filled.Coffee, uiState.progress.coffeeBrewed)
+                        RoutineIcon(Icons.Filled.LocalFireDepartment, uiState.progress.stoveLit)
+                        RoutineIcon(Icons.Filled.Map, uiState.progress.mapChecked)
+                        RoutineIcon(Icons.Filled.Radio, uiState.progress.reportSent)
                         Text(
-                            text = hint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            text = "${uiState.progress.completedRoutineCount}/4",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = AmberBright,
-                                fontSize = 10.sp
+                                color = if (uiState.progress.completedRoutineCount == 4) AmberBright else MutedSlateText
                             )
                         )
+                    }
+                } else {
+                    val hint = currentObjectiveHint(uiState)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .widthIn(max = 240.dp)
+                            .heightIn(min = 48.dp)
+                            .clickable(onClick = onGuideClick)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .background(SlatePanel, RoundedCornerShape(4.dp))
+                                .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = hint,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = AmberBright,
+                                    fontSize = 10.sp
+                                )
+                            )
+                        }
                     }
                 }
             }

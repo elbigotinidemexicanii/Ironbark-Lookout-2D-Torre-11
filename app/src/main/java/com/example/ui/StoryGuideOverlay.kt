@@ -61,6 +61,7 @@ import com.example.ui.theme.SlatePanelSolid
 fun StoryGuideOverlay(
     uiState: GameUiState,
     onClose: () -> Unit,
+    onDisableHelp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val info = remember(
@@ -281,25 +282,50 @@ fun StoryGuideOverlay(
                 }
             }
 
-            // Confirm button
-            Surface(
-                onClick = onClose,
-                shape = RoundedCornerShape(4.dp),
-                color = AmberGlow,
-                border = BorderStroke(1.5.dp, Color(0xFFFFE59E)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("story_guide_ok_button")
+            // Action buttons: Disable Help + Close
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.guide_close_ok),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            color = Color(0xFF14191F),
-                            fontSize = 13.sp
+                Surface(
+                    onClick = onDisableHelp,
+                    shape = RoundedCornerShape(4.dp),
+                    color = Color(0xFF1A2533),
+                    border = BorderStroke(1.5.dp, SlateBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("story_guide_disable_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.guide_turn_off),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                color = MutedSlateText,
+                                fontSize = 11.sp
+                            )
                         )
-                    )
+                    }
+                }
+                Surface(
+                    onClick = onClose,
+                    shape = RoundedCornerShape(4.dp),
+                    color = AmberGlow,
+                    border = BorderStroke(1.5.dp, Color(0xFFFFE59E)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("story_guide_ok_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.guide_close_ok),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                color = Color(0xFF14191F),
+                                fontSize = 13.sp
+                            )
+                        )
+                    }
                 }
             }
         }

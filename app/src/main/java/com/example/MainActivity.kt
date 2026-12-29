@@ -188,7 +188,7 @@ private fun IronbarkApp(
                         uiState = uiState,
                         onPauseClick = { viewModel.pauseGame() },
                         onInventoryClick = { viewModel.toggleInventoryPanel() },
-                        onGuideClick = { viewModel.toggleStoryGuide() },
+                        onGuideClick = { viewModel.onGuideButtonClicked() },
                         onAdvanceDialogue = { viewModel.advanceDialogue() },
                         onChoiceSelected = { id -> viewModel.onChoiceSelected(id) }
                     )
@@ -221,7 +221,8 @@ private fun IronbarkApp(
         if (uiState.showStoryGuide) {
             com.example.ui.StoryGuideOverlay(
                 uiState = uiState,
-                onClose = { viewModel.closeStoryGuide() }
+                onClose = { viewModel.closeStoryGuide() },
+                onDisableHelp = { viewModel.setStoryHelpEnabled(false) }
             )
         }
 

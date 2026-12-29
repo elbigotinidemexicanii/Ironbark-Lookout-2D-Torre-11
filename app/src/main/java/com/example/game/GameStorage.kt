@@ -23,6 +23,7 @@ class GameStorage(context: Context) {
             controlsOpacity = prefs.getFloat("controls_opacity", 0.72f).coerceIn(0.3f, 1f),
             hapticsEnabled = prefs.getBoolean("haptics", true),
             ambientSubtitlesEnabled = prefs.getBoolean("ambient_subtitles", true),
+            storyHelpEnabled = prefs.getBoolean("story_help_enabled", true),
             language = language
         )
     }
@@ -37,6 +38,7 @@ class GameStorage(context: Context) {
             .putFloat("controls_opacity", settings.controlsOpacity)
             .putBoolean("haptics", settings.hapticsEnabled)
             .putBoolean("ambient_subtitles", settings.ambientSubtitlesEnabled)
+            .putBoolean("story_help_enabled", settings.storyHelpEnabled)
             .putString("app_language", settings.language.name)
             .apply()
     }

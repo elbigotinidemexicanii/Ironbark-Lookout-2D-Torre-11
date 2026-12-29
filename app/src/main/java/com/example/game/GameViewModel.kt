@@ -98,6 +98,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 driveLaneOffset = 38f,
                 truckActive = false,
                 truckY = -180f,
+                dinerApproachY = -180f,
                 drivingInLot = false,
                 camperLotX = 78f,
                 camperLotY = 186f,
@@ -157,6 +158,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 driveLaneOffset = 38f,
                 truckActive = false,
                 truckY = -180f,
+                dinerApproachY = -180f,
                 sceneFadeAlpha = 0f
             )
         }
@@ -226,6 +228,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showInventoryPanel = false,
                 showStoryGuide = false,
                 showMissingBoard = false,
+                dinerApproachY = -180f,
                 showTimeCardText = null,
                 playerX = cp.playerX,
                 playerY = cp.playerY,
@@ -383,6 +386,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 isMoving = if (next) false else it.isMoving
             )
         }
+    }
+
+    fun onGuideButtonClicked() {
+        val s = _uiState.value
+        if (!s.settings.storyHelpEnabled) {
+            val next = s.settings.copy(storyHelpEnabled = true)
+            storage.saveSettings(next)
+            inputX = 0f
+            inputY = 0f
+            audio.playSwitchClick()
+            _uiState.update {
+                it.copy(
+                    settings = next,
+                    showStoryGuide = true,
+                    showInventoryPanel = false,
+                    isMoving = false
+                )
+            }
+            showToast("Ayuda activada")
+        } else {
+            toggleStoryGuide()
+        }
+    }
+
+    fun setStoryHelpEnabled(enabled: Boolean) {
+        val next = _uiState.value.settings.copy(storyHelpEnabled = enabled)
+        storage.saveSettings(next)
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                settings = next,
+                showStoryGuide = if (!enabled) false else it.showStoryGuide
+            )
+        }
+        showToast(if (enabled) "Ayuda activada" else "Ayuda desactivada")
     }
 
     fun closeStoryGuide() {
@@ -1002,7 +1040,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val next = transform(_uiState.value.settings)
         storage.saveSettings(next)
         audio.updateVolumes(next.masterVolume, next.sfxVolume, next.ambientVolume)
-        _uiState.update { it.copy(settings = next) }
+        _uiState.update {
+            it.copy(
+                settings = next,
+                showStoryGuide = if (!next.storyHelpEnabled) false else it.showStoryGuide
+            )
+        }
     }
 
     fun toggleFlashlight() {
@@ -3447,9 +3490,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         // Highway driving scenes scroll smoothly with player speed + lane steering + live traffic!
         if (s.scene == SceneId.PROLOGUE_DRIVE_DAY || s.scene == SceneId.PROLOGUE_DRIVE_NIGHT) {
-            val targetSpeed = (155f - inputY * 72f).coerceIn(85f, 235f)
+            val approachingDiner = s.scene == SceneId.PROLOGUE_DRIVE_DAY && s.prologue.sawDinerSign
+            val targetSpeed = when {
+                approachingDiner && s.dinerApproachY >= 40f -> 0f
+                approachingDiner -> 95f
+                else -> (155f - inputY * 72f).coerceIn(85f, 235f)
+            }
             val newSpeed = s.driveSpeed + (targetSpeed - s.driveSpeed) * (clampedDt * 4f).coerceAtMost(1f)
-            val newScroll = (s.driveScroll + newSpeed * clampedDt) % 100000f
+            val scrollStep = newSpeed * clampedDt
+            val newScroll = (s.driveScroll + scrollStep) % 100000f
+            val nextDinerY = if (approachingDiner) {
+                (s.dinerApproachY + scrollStep).coerceAtMost(44f)
+            } else -180f
             val minLane = if (s.truckActive) 22f else 10f
             val newLane = (s.driveLaneOffset + inputX * 76f * clampedDt).coerceIn(minLane, 48f)
             var nextTruckActive = s.truckActive
@@ -3490,6 +3542,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     driveLaneOffset = newLane,
                     truckActive = nextTruckActive,
                     truckY = nextTruckY,
+                    dinerApproachY = nextDinerY,
                     trafficVehicles = traffic
                 )
             }

@@ -188,6 +188,11 @@ fun OptionsPanelOverlay(
                     checked = settings.ambientSubtitlesEnabled,
                     onCheckedChange = { c -> onUpdate { it.copy(ambientSubtitlesEnabled = c) } }
                 )
+                SettingSwitchRow(
+                    label = s.storyHelp,
+                    checked = settings.storyHelpEnabled,
+                    onCheckedChange = { c -> onUpdate { it.copy(storyHelpEnabled = c) } }
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))

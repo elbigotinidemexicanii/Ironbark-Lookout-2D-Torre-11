@@ -103,30 +103,69 @@ object DinerAndRoadRenderer {
         }
     }
 
+    private const val LANDMARK_CYCLE = 1500
+    private const val HOUSE1_OFFSET = 0
+    private const val HOUSE2_OFFSET = 1120
+    private const val GAS_OFFSET = 740
+
+    private fun computeLandmarkYs(scroll: Float): Triple<Int, Int, Int> {
+        val world = scroll.toInt()
+        val h1y = ((world + HOUSE1_OFFSET).mod(LANDMARK_CYCLE)) - 130
+        val h2y = ((world + HOUSE2_OFFSET).mod(LANDMARK_CYCLE)) - 130
+        val gsY = ((world + GAS_OFFSET).mod(LANDMARK_CYCLE)) - 150
+        return Triple(h1y, h2y, gsY)
+    }
+
+    fun isRightSideBlockedByLandmark(
+        treeY: Int,
+        scroll: Float,
+        sawDinerPhase: Boolean,
+        dinerApproachY: Float
+    ): Boolean {
+        val (h1y, h2y, gsY) = computeLandmarkYs(scroll)
+        val dinerY = dinerApproachY.roundToInt()
+        val dinerActive = sawDinerPhase && dinerY in -180..360
+        if (dinerActive && treeY in (dinerY - 22)..(dinerY + 158)) return true
+        if (treeY in (h1y - 18)..(h1y + 72)) return true
+        if (treeY in (h2y - 18)..(h2y + 72)) return true
+        if (treeY in (gsY - 20)..(gsY + 104)) return true
+        return false
+    }
+
     /**
      * Scrolls wooden houses -> gas station -> roadside diner along the highway right shoulder
-     * as Jack approaches the Roseburg burger diner on the day drive.
+     * locked to the exact 1.0x road/ground scroll speed so no building drifts or jumps.
      */
-    fun drawApproachLandmarks(buf: PixelBuffer, scroll: Float, sawDinerPhase: Boolean) {
+    fun drawApproachLandmarks(
+        buf: PixelBuffer,
+        scroll: Float,
+        sawDinerPhase: Boolean,
+        dinerApproachY: Float
+    ) {
         val w = buf.width
         val h = buf.height
-        val loop = (scroll * 0.9f).toInt()
+        val (h1y, h2y, gsY) = computeLandmarkYs(scroll)
+        val dinerY = dinerApproachY.roundToInt()
+        val dinerActive = sawDinerPhase && dinerY in -180..360
 
-        // Houses appear first in the distance, then gas station, then diner apron
-        val baseY = (loop % 1200) - 240
-        // Two small forest roadside houses on the right shoulder
-        val h1y = if (sawDinerPhase) ((loop) % 900) + 180 else baseY
-        val h2y = h1y + 130
-        if (h1y in -90..(h + 20)) drawSmallHouse(buf, 354, h1y, 0xFF7D5D46.toInt(), 0xFF473124.toInt())
-        if (h2y in -90..(h + 20)) drawSmallHouse(buf, 362, h2y, 0xFF5D6B73.toInt(), 0xFF343D42.toInt())
+        fun overlapsDiner(top: Int, bottom: Int): Boolean {
+            if (!dinerActive) return false
+            return bottom >= dinerY - 24 && top <= dinerY + 152
+        }
 
-        // Gas station canopy & pumps right after the houses
-        val gsY = if (sawDinerPhase) ((loop - 300) % 900) + 90 else baseY - 220
-        if (gsY in -120..(h + 30)) drawGasStationTopDown(buf, 348, gsY)
+        // Fixed roadside houses & gas station grounded at exact 1.0x road speed
+        if (h1y in -90..(h + 20) && !overlapsDiner(h1y, h1y + 56)) {
+            drawSmallHouse(buf, 354, h1y, 0xFF7D5D46.toInt(), 0xFF473124.toInt())
+        }
+        if (h2y in -90..(h + 20) && !overlapsDiner(h2y, h2y + 56)) {
+            drawSmallHouse(buf, 362, h2y, 0xFF5D6B73.toInt(), 0xFF343D42.toInt())
+        }
+        if (gsY in -120..(h + 30) && !overlapsDiner(gsY, gsY + 90)) {
+            drawGasStationTopDown(buf, 348, gsY)
+        }
 
-        // Approaching diner parking lot apron & red-roof diner
-        if (sawDinerPhase) {
-            val dinerY = 24
+        // Approaching diner parking lot apron & red-roof diner moving locked with the road
+        if (dinerActive) {
             buf.fillRect(334, dinerY + 46, w - 334, 92, 0xFF484E57.toInt()) // asphalt apron
             buf.fillRect(352, dinerY, 108, 48, 0xFF9E3F35.toInt()) // diner building
             buf.fillRect(350, dinerY - 4, 112, 12, 0xFFD9C9A8.toInt()) // roof trim
