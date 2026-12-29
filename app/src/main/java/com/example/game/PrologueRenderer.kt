@@ -307,34 +307,51 @@ class PrologueRenderer(private val core: PixelRenderer) {
         // Coffee pot & pie dome on counter
         buf.fillRect(114, c.y.toInt() - 2, 12, 10, 0xFF2C2F36.toInt())
         buf.fillRect(256, c.y.toInt() - 1, 14, 9, 0xFFC5DBE8.toInt())
-        // Round red bar stools
+        // Round red bar stools with seated customers on the stools (plus mugs on the counter!)
         for (sx in 110..274 step 32) {
             buf.fillRect(sx, c.bottom.toInt() + 2, 10, 8, 0xFFC4493D.toInt())
             buf.rectBorder(sx, c.bottom.toInt() + 2, 10, 8, 0xFF3E1915.toInt())
+            // Stool chrome leg
+            buf.fillRect(sx + 4, c.bottom.toInt() + 10, 2, 3, 0xFF7C858F.toInt())
         }
+        // Coffee mugs placed in front of seated bar customers
+        buf.fillRect(113, c.y.toInt() + 14, 4, 4, 0xFFF2ECE0.toInt())
+        buf.fillRect(177, c.y.toInt() + 14, 4, 4, 0xFFF2ECE0.toInt())
+        buf.fillRect(241, c.y.toInt() + 14, 4, 4, 0xFFF2ECE0.toInt())
+        buf.fillRect(273, c.y.toInt() + 14, 4, 4, 0xFFF2ECE0.toInt())
 
-        // 3 Sitting diner customer NPCs you can talk to!
-        DinerAndRoadRenderer.drawDinerCustomer(buf, 114, 116, 0xFF3B668C.toInt(), 0xFF473322.toInt(), timeSec, 0.3f)
-        DinerAndRoadRenderer.drawDinerCustomer(buf, 254, 116, 0xFF8C465E.toInt(), 0xFF2B221D.toInt(), timeSec, 1.8f)
-        DinerAndRoadRenderer.drawDinerCustomer(buf, 340, 122, 0xFF5D784B.toInt(), 0xFF6B655B.toInt(), timeSec, 3.1f)
+        // Customers seated directly ON the bar stools facing the counter!
+        DinerAndRoadRenderer.drawDinerCustomer(buf, 115, 106, 0xFF3B668C.toInt(), 0xFF473322.toInt(), timeSec, 0.3f)
+        DinerAndRoadRenderer.drawDinerCustomer(buf, 179, 106, 0xFF6B655B.toInt(), 0xFF2B221D.toInt(), timeSec, 2.4f)
+        DinerAndRoadRenderer.drawDinerCustomer(buf, 243, 106, 0xFF8C465E.toInt(), 0xFF2B221D.toInt(), timeSec, 1.8f)
 
         // Bárbara waitress NPC in front aisle when walking to/from tables
         if (state.barbaraY >= 98f) {
             drawDinerWaitress(state.barbaraX.roundToInt(), state.barbaraY.roundToInt(), timeSec)
         }
 
-        // Red vinyl booths (plate & drink appear on whichever seat Jack chose!)
+        // Right-side NPC table with Customer 3 ("Cliente") + companion both seated properly!
+        DinerAndRoadRenderer.drawNpcSideTableWithCustomers(buf, PrologueMaps.DINER_NPC_TABLE, timeSec)
+
+        // Red vinyl booths — seated Jack renders tucked behind the formica table top (never on top!)
         val chosen = state.prologue.chosenSeatId
-        drawBooth(PrologueMaps.DINER_BOOTH_LEFT, hasFood = false)
-        drawBooth(PrologueMaps.DINER_BOOTH_RIGHT, hasFood = false)
-        drawBooth(PrologueMaps.DINER_BOOTH_BOTTOM, hasFood = false)
-        if (state.plateOnTable && chosen != null) {
-            val seatRect = when (chosen) {
-                InteractableId.DINER_BOOTH_LEFT -> PrologueMaps.DINER_BOOTH_LEFT
-                InteractableId.DINER_BOOTH_BOTTOM -> PrologueMaps.DINER_BOOTH_BOTTOM
-                else -> PrologueMaps.DINER_BOOTH_RIGHT
+        val seatBoothId = chosen ?: InteractableId.DINER_BOOTH
+        val booths = listOf(
+            InteractableId.DINER_BOOTH_LEFT to PrologueMaps.DINER_BOOTH_LEFT,
+            InteractableId.DINER_BOOTH to PrologueMaps.DINER_BOOTH_RIGHT,
+            InteractableId.DINER_BOOTH_BOTTOM to PrologueMaps.DINER_BOOTH_BOTTOM
+        )
+        for ((bid, rect) in booths) {
+            val jackHere = state.sittingAtBooth && seatBoothId == bid
+            drawBoothBackBench(rect)
+            if (jackHere) {
+                val eatingBob = if (state.prologue.dinerStage == DinerStage.EATING_FOOD && sin(timeSec * 6f) > 0.3f) 1 else 0
+                drawJackSeatedAtBooth(rect.centerX.roundToInt(), rect.y.toInt() + 14 + eatingBob, timeSec)
             }
-            DinerAndRoadRenderer.drawMealAndDrinkOnBooth(buf, seatRect, state.prologue.drinkOrdered)
+            drawBoothTableAndFrontBench(rect)
+            if (state.plateOnTable && chosen == bid) {
+                DinerAndRoadRenderer.drawMealAndDrinkOnBooth(buf, rect, state.prologue.drinkOrdered)
+            }
         }
 
         // Jukebox & plant
@@ -346,26 +363,21 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(pl.x.toInt() + 4, pl.y.toInt() + 10, 14, 12, 0xFF8C4E32.toInt())
         buf.fillRect(pl.x.toInt(), pl.y.toInt(), 22, 12, 0xFF47753E.toInt())
 
-        // Player sprite (shifts cleanly onto whichever seat Jack picked!)
-        val seatPos = when (chosen) {
-            InteractableId.DINER_BOOTH_LEFT -> 122 to 150
-            InteractableId.DINER_BOOTH_BOTTOM -> 299 to 164
-            else -> 210 to 150
-        }
-        val px = if (state.sittingAtBooth) seatPos.first else state.playerX.roundToInt()
-        val py = if (state.sittingAtBooth) seatPos.second else state.playerY.roundToInt()
+        // Standing player sprite (when not seated at a booth)
         core.drawDroppedItemsPublic(state)
-        core.drawJackSpritePublic(
-            x = px,
-            y = py,
-            facing = if (state.sittingAtBooth) Direction.UP else state.facing,
-            isMoving = if (state.sittingAtBooth) false else state.isMoving,
-            isStealth = state.isStealth,
-            flashlightOn = state.flashlightOn,
-            timeSec = timeSec,
-            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
-            sprayMistTimer = state.sprayMistTimer
-        )
+        if (!state.sittingAtBooth) {
+            core.drawJackSpritePublic(
+                x = state.playerX.roundToInt(),
+                y = state.playerY.roundToInt(),
+                facing = state.facing,
+                isMoving = state.isMoving,
+                isStealth = state.isStealth,
+                flashlightOn = state.flashlightOn,
+                timeSec = timeSec,
+                holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+                sprayMistTimer = state.sprayMistTimer
+            )
+        }
 
         drawOverlaysForScene(timeSec, state)
 
@@ -375,23 +387,39 @@ class PrologueRenderer(private val core: PixelRenderer) {
         if (state.flashlightOn) drawJackFlashlight(state, strength = 0.85f)
     }
 
-    private fun drawBooth(r: PixelRect, hasFood: Boolean) {
+    private fun drawBoothBackBench(r: PixelRect) {
+        val x = r.x.toInt()
+        val y = r.y.toInt()
+        val w = r.w.toInt()
+        buf.fillRect(x, y, w, 10, 0xFF8F342D.toInt())
+        buf.rectBorder(x, y, w, 10, 0xFF3E1915.toInt())
+    }
+
+    private fun drawBoothTableAndFrontBench(r: PixelRect) {
         val x = r.x.toInt()
         val y = r.y.toInt()
         val w = r.w.toInt()
         val h = r.h.toInt()
-        // Vinyl bench backs
-        buf.fillRect(x, y, w, 10, 0xFF8F342D.toInt())
-        buf.fillRect(x, y + h - 10, w, 10, 0xFF8F342D.toInt())
-        // Formica table top
+        // Formica table top (overlaps seated Jack's lap naturally!)
         buf.fillRect(x + 4, y + 11, w - 8, h - 22, 0xFFEAE2D0.toInt())
         buf.rectBorder(x + 4, y + 11, w - 8, h - 22, 0xFF6B655B.toInt())
-        if (hasFood) {
-            // Plate + meal + mug!
-            buf.fillRect(x + 18, y + 14, 14, 10, 0xFFFFFFFF.toInt())
-            buf.fillRect(x + 21, y + 16, 8, 6, 0xFFB86E35.toInt())
-            buf.fillRect(x + 36, y + 16, 6, 6, 0xFFE5DAC4.toInt())
-        }
+        // Bottom red vinyl bench
+        buf.fillRect(x, y + h - 10, w, 10, 0xFF8F342D.toInt())
+        buf.rectBorder(x, y + h - 10, w, 10, 0xFF3E1915.toInt())
+    }
+
+    private fun drawJackSeatedAtBooth(cx: Int, seatY: Int, timeSec: Float) {
+        val breath = if (sin(timeSec * 2.2f) > 0.6f) -1 else 0
+        // Seated torso tucked behind the table (facing DOWN so Jack's face is visible)
+        buf.fillRect(cx - 5, seatY - 12 + breath, 10, 9, 0xFF506B47.toInt()) // jacket
+        buf.fillRect(cx - 7, seatY - 10 + breath, 2, 6, 0xFF384C32.toInt()) // left arm
+        buf.fillRect(cx + 5, seatY - 10 + breath, 2, 6, 0xFF384C32.toInt()) // right arm
+        buf.fillRect(cx + 2, seatY - 10 + breath, 2, 2, 0xFFE8BC58.toInt()) // badge
+        buf.fillRect(cx - 4, seatY - 20 + breath, 8, 8, 0xFFE2B48E.toInt()) // head
+        buf.fillRect(cx - 5, seatY - 22 + breath, 10, 4, 0xFF4B2E1E.toInt()) // hair
+        buf.fillRect(cx - 3, seatY - 22 + breath, 6, 2, 0xFF6E4730.toInt()) // hair highlight
+        buf.fillRect(cx - 2, seatY - 17 + breath, 1, 2, 0xFF1A1412.toInt()) // left eye
+        buf.fillRect(cx + 1, seatY - 17 + breath, 1, 2, 0xFF1A1412.toInt()) // right eye
     }
 
     private fun drawDinerWaitress(x: Int, y: Int, timeSec: Float) {
@@ -519,13 +547,6 @@ class PrologueRenderer(private val core: PixelRenderer) {
             buf.rectBorder(rBay.x.toInt(), rBay.y.toInt(), rBay.w.toInt(), rBay.h.toInt(), 0xFFFFD978.toInt())
         }
 
-        // Camper van (drivable into the gravel spot when drivingInLot is true)
-        if (state.drivingInLot) {
-            DinerAndRoadRenderer.drawCamperExteriorSide(buf, state.camperLotX.roundToInt(), state.camperLotY.roundToInt())
-        } else {
-            drawCamperSideParked(44, 162)
-        }
-
         // Wooden bulletin board kiosk with general park info + 3 missing persons posters!
         TrailAndBillyRenderer.drawRangerBulletinBoard(
             buf,
@@ -538,21 +559,41 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.fillRect(398, 110, 26, 10, 0xFF7D563B.toInt())
         buf.fillRect(424, 112, 6, 6, 0xFF7D563B.toInt())
 
-        if (!state.drivingInLot) {
+        // Depth-sort camper & Jack so walking north of the camper tucks Jack behind its roof!
+        val drawCamper = {
+            if (state.drivingInLot) {
+                DinerAndRoadRenderer.drawCamperExteriorSide(buf, state.camperLotX.roundToInt(), state.camperLotY.roundToInt())
+            } else {
+                drawCamperSideParked(44, 162)
+            }
+        }
+        val camperBottomY = if (state.drivingInLot) state.camperLotY + 18f else 208f
+        if (state.drivingInLot) {
+            drawCamper()
+        } else {
             core.drawDroppedItemsPublic(state)
-            core.drawJackSpritePublic(
-                x = state.playerX.roundToInt(),
-                y = state.playerY.roundToInt(),
-                facing = state.facing,
-                isMoving = state.isMoving,
-                isStealth = state.isStealth,
-                flashlightOn = state.flashlightOn,
-                timeSec = timeSec,
-                holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
-                sprayMistTimer = state.sprayMistTimer
-            )
-            if (state.carryingSuitcase) {
-                TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
+            val drawJack = {
+                core.drawJackSpritePublic(
+                    x = state.playerX.roundToInt(),
+                    y = state.playerY.roundToInt(),
+                    facing = state.facing,
+                    isMoving = state.isMoving,
+                    isStealth = state.isStealth,
+                    flashlightOn = state.flashlightOn,
+                    timeSec = timeSec,
+                    holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+                    sprayMistTimer = state.sprayMistTimer
+                )
+                if (state.carryingSuitcase) {
+                    TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
+                }
+            }
+            if (state.playerY < camperBottomY) {
+                drawJack()
+                drawCamper()
+            } else {
+                drawCamper()
+                drawJack()
             }
         }
 

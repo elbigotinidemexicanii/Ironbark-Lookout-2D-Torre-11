@@ -39,6 +39,7 @@ object PrologueMaps {
     val DINER_BOOTH_LEFT = PixelRect(96f, 134f, 52f, 40f)
     val DINER_BOOTH_RIGHT = PixelRect(184f, 134f, 52f, 40f)
     val DINER_BOOTH_BOTTOM = PixelRect(272f, 148f, 54f, 36f)
+    val DINER_NPC_TABLE = PixelRect(342f, 128f, 40f, 24f)
     val DINER_JUKEBOX = PixelRect(356f, 70f, 28f, 26f)
     val DINER_PLANT = PixelRect(360f, 180f, 22f, 22f)
 
@@ -47,6 +48,7 @@ object PrologueMaps {
         DINER_BOOTH_LEFT,
         DINER_BOOTH_RIGHT,
         DINER_BOOTH_BOTTOM,
+        DINER_NPC_TABLE,
         DINER_JUKEBOX,
         DINER_PLANT
     )
@@ -84,22 +86,22 @@ object PrologueMaps {
             id = InteractableId.DINER_CUSTOMER_1,
             label = "Viajero",
             kind = ActionKind.PERSON,
-            zone = PixelRect(102f, 100f, 28f, 28f),
-            promptOffsetY = -16f
+            zone = PixelRect(102f, 98f, 28f, 24f),
+            promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.DINER_CUSTOMER_2,
             label = "Camionera",
             kind = ActionKind.PERSON,
-            zone = PixelRect(242f, 100f, 28f, 28f),
-            promptOffsetY = -16f
+            zone = PixelRect(228f, 98f, 30f, 24f),
+            promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.DINER_CUSTOMER_3,
             label = "Cliente",
             kind = ActionKind.PERSON,
-            zone = PixelRect(326f, 108f, 30f, 28f),
-            promptOffsetY = -16f
+            zone = PixelRect(334f, 114f, 52f, 44f),
+            promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.DINER_BATHROOM_DOOR,

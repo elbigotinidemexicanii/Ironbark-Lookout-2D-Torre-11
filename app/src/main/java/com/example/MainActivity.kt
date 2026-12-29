@@ -218,14 +218,6 @@ private fun IronbarkApp(
             )
         }
 
-        if (uiState.showStoryGuide) {
-            com.example.ui.StoryGuideOverlay(
-                uiState = uiState,
-                onClose = { viewModel.closeStoryGuide() },
-                onDisableHelp = { viewModel.setStoryHelpEnabled(false) }
-            )
-        }
-
         if (uiState.showOptions) {
             OptionsPanelOverlay(
                 settings = uiState.settings,
@@ -365,6 +357,28 @@ private fun IronbarkApp(
 
         uiState.showTimeCardText?.let { timeCard ->
             com.example.ui.TimeInterludeOverlay(timeText = timeCard)
+        }
+
+        val overlayCoversHud = uiState.screen == AppScreen.PLAYING && (
+            uiState.showRainbowComputer || uiState.showRulesBoard || uiState.showMissingBoard ||
+                uiState.showWindMeter || uiState.showThermometer || uiState.showCasserolePrep ||
+                uiState.showEatCasserole || uiState.showBinocularsSky || uiState.showBinocularsShadows ||
+                uiState.showBinocularsSmoke
+            )
+        if (overlayCoversHud && !uiState.showStoryGuide) {
+            com.example.ui.FloatingOverlayGuideButton(
+                helpEnabled = uiState.settings.storyHelpEnabled,
+                onClick = { viewModel.onGuideButtonClicked() },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        if (uiState.showStoryGuide) {
+            com.example.ui.StoryGuideOverlay(
+                uiState = uiState,
+                onClose = { viewModel.closeStoryGuide() },
+                onDisableHelp = { viewModel.setStoryHelpEnabled(false) }
+            )
         }
 
         if (uiState.showExitConfirm) {

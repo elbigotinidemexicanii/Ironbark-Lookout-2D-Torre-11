@@ -261,29 +261,39 @@ object DinerAndRoadRenderer {
         buf.rectBorder(222, by + 24, 36, 40, 0xFF243038.toInt())
         buf.fillRect(249, by + 44, 4, 4, 0xFFE6BA55.toInt())
 
-        // Other parked cars in the lot
-        drawParkedCarSide(buf, PrologueMaps.DINER_EXT_PARKED_CAR_1, 0xFF3D6894.toInt())
-        drawParkedCarSide(buf, PrologueMaps.DINER_EXT_PARKED_CAR_2, 0xFF8F3E38.toInt())
-        drawParkedCarSide(buf, PrologueMaps.DINER_EXT_PARKED_CAR_3, 0xFF6B7866.toInt())
-
-        // Jack's camper (drivable into the parking bay or parked inside!)
-        drawCamperExteriorSide(buf, state.camperLotX.roundToInt(), state.camperLotY.roundToInt())
-
-        // Jack walking outside once exited camper
+        // Depth-sort parked cars, Jack's camper, and Jack on foot so Jack never draws on top of a vehicle
+        data class LotSprite(val sortY: Float, val draw: () -> Unit)
+        val lotDrawables = mutableListOf<LotSprite>()
+        lotDrawables.add(LotSprite(PrologueMaps.DINER_EXT_PARKED_CAR_1.bottom) {
+            drawParkedCarSide(buf, PrologueMaps.DINER_EXT_PARKED_CAR_1, 0xFF3D6894.toInt())
+        })
+        lotDrawables.add(LotSprite(PrologueMaps.DINER_EXT_PARKED_CAR_2.bottom) {
+            drawParkedCarSide(buf, PrologueMaps.DINER_EXT_PARKED_CAR_2, 0xFF8F3E38.toInt())
+        })
+        lotDrawables.add(LotSprite(PrologueMaps.DINER_EXT_PARKED_CAR_3.bottom) {
+            drawParkedCarSide(buf, PrologueMaps.DINER_EXT_PARKED_CAR_3, 0xFF6B7866.toInt())
+        })
+        val camperFeetY = state.camperLotY + 18f
+        lotDrawables.add(LotSprite(camperFeetY) {
+            drawCamperExteriorSide(buf, state.camperLotX.roundToInt(), state.camperLotY.roundToInt())
+        })
         if (!state.drivingInLot) {
             core.drawDroppedItemsPublic(state)
-            core.drawJackSpritePublic(
-                x = state.playerX.roundToInt(),
-                y = state.playerY.roundToInt(),
-                facing = state.facing,
-                isMoving = state.isMoving,
-                isStealth = state.isStealth,
-                flashlightOn = state.flashlightOn,
-                timeSec = timeSec,
-                holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
-                sprayMistTimer = state.sprayMistTimer
-            )
+            lotDrawables.add(LotSprite(state.playerY) {
+                core.drawJackSpritePublic(
+                    x = state.playerX.roundToInt(),
+                    y = state.playerY.roundToInt(),
+                    facing = state.facing,
+                    isMoving = state.isMoving,
+                    isStealth = state.isStealth,
+                    flashlightOn = state.flashlightOn,
+                    timeSec = timeSec,
+                    holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
+                    sprayMistTimer = state.sprayMistTimer
+                )
+            })
         }
+        lotDrawables.sortedBy { it.sortY }.forEach { it.draw() }
 
         // Busy afternoon highway running along the bottom with passing cars & campers
         buf.fillRect(0, 210, w, 60, 0xFF343940.toInt())
@@ -350,11 +360,57 @@ object DinerAndRoadRenderer {
 
     fun drawDinerCustomer(buf: PixelBuffer, x: Int, y: Int, shirtColor: Int, hairColor: Int, timeSec: Float, phase: Float) {
         val bob = if (sin(timeSec * 2.1f + phase) > 0.65f) -1 else 0
-        buf.fillRect(x - 5, y - 16 + bob, 10, 10, shirtColor)
-        buf.fillRect(x - 4, y - 24 + bob, 8, 8, 0xFFE2B48E.toInt())
-        buf.fillRect(x - 5, y - 26 + bob, 10, 4, hairColor)
-        buf.fillRect(x - 2, y - 21 + bob, 1, 2, 0xFF1A1412.toInt())
-        buf.fillRect(x + 1, y - 21 + bob, 1, 2, 0xFF1A1412.toInt())
+        // Seated facing up on a red bar stool (back visible, bent legs beneath cushion)
+        buf.fillRect(x - 4, y + 1, 3, 4, 0xFF2B3542.toInt()) // left leg
+        buf.fillRect(x + 1, y + 1, 3, 4, 0xFF2B3542.toInt()) // right leg
+        buf.fillRect(x - 4, y + 4, 3, 2, 0xFF1A1614.toInt()) // left boot
+        buf.fillRect(x + 1, y + 4, 3, 2, 0xFF1A1614.toInt()) // right boot
+        buf.fillRect(x - 5, y - 4, 10, 5, 0xFF2B3542.toInt()) // seated hips on stool
+        buf.fillRect(x - 5, y - 13 + bob, 10, 10, shirtColor) // back/torso
+        buf.fillRect(x - 7, y - 12 + bob, 2, 6, shirtColor) // left arm resting forward
+        buf.fillRect(x + 5, y - 12 + bob, 2, 6, shirtColor) // right arm resting forward
+        buf.fillRect(x - 4, y - 20 + bob, 8, 7, hairColor) // back of head facing counter
+        buf.fillRect(x - 3, y - 14 + bob, 6, 2, 0xFFE2B48E.toInt()) // neck
+    }
+
+    fun drawNpcSideTableWithCustomers(buf: PixelBuffer, r: PixelRect, timeSec: Float) {
+        val x = r.x.toInt()
+        val y = r.y.toInt()
+        val w = r.w.toInt()
+        val h = r.h.toInt()
+        val cx = x + w / 2
+
+        // Upper chair back + seated Customer 3 ("Cliente") facing DOWN toward table
+        buf.fillRect(cx - 7, y - 14, 14, 12, 0xFF8F342D.toInt())
+        buf.rectBorder(cx - 7, y - 14, 14, 12, 0xFF3E1915.toInt())
+        val bobTop = if (sin(timeSec * 2.1f + 3.1f) > 0.65f) -1 else 0
+        buf.fillRect(cx - 5, y - 8 + bobTop, 10, 9, 0xFF5D784B.toInt())
+        buf.fillRect(cx - 7, y - 6 + bobTop, 2, 6, 0xFF5D784B.toInt())
+        buf.fillRect(cx + 5, y - 6 + bobTop, 2, 6, 0xFF5D784B.toInt())
+        buf.fillRect(cx - 4, y - 16 + bobTop, 8, 8, 0xFFE2B48E.toInt())
+        buf.fillRect(cx - 5, y - 18 + bobTop, 10, 4, 0xFF6B655B.toInt())
+        buf.fillRect(cx - 2, y - 13 + bobTop, 1, 2, 0xFF1A1412.toInt())
+        buf.fillRect(cx + 1, y - 13 + bobTop, 1, 2, 0xFF1A1412.toInt())
+
+        // Formica table top with two mugs & a plate
+        buf.blendRect(x + 2, y + h - 2, w, 4, 0xFF0E1014.toInt(), 90)
+        buf.fillRect(x, y, w, h, 0xFFEAE2D0.toInt())
+        buf.rectBorder(x, y, w, h, 0xFF6B655B.toInt())
+        buf.fillRect(cx - 10, y + 4, 8, 6, 0xFFFFFFFF.toInt()) // plate
+        buf.fillRect(cx - 8, y + 5, 4, 4, 0xFFB86E35.toInt()) // burger/toast
+        buf.fillRect(cx + 4, y + 5, 5, 5, 0xFFF2ECE0.toInt()) // top coffee mug
+        buf.fillRect(cx - 6, y + 14, 5, 5, 0xFFF2ECE0.toInt()) // bottom coffee mug
+
+        // Bottom chair + ambient seated diner patron facing UP toward table
+        val by = y + h
+        buf.fillRect(cx - 7, by + 2, 14, 10, 0xFF8F342D.toInt())
+        buf.rectBorder(cx - 7, by + 2, 14, 10, 0xFF3E1915.toInt())
+        val bobBot = if (sin(timeSec * 1.9f + 1.2f) > 0.7f) -1 else 0
+        buf.fillRect(cx - 4, by + 9, 3, 5, 0xFF28303B.toInt())
+        buf.fillRect(cx + 1, by + 9, 3, 5, 0xFF28303B.toInt())
+        buf.fillRect(cx - 5, by - 1 + bobBot, 10, 9, 0xFF6E5338.toInt())
+        buf.fillRect(cx - 4, by - 8 + bobBot, 8, 7, 0xFF2B221D.toInt())
+        buf.fillRect(cx - 3, by - 2 + bobBot, 6, 2, 0xFFE2B48E.toInt())
     }
 
     fun drawMealAndDrinkOnBooth(buf: PixelBuffer, r: PixelRect, drinkOrdered: String?) {

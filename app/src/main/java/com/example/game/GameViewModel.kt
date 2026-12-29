@@ -2052,9 +2052,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun sendBarbaraToChosenSeat() {
         val chosen = _uiState.value.prologue.chosenSeatId
         val target = when (chosen) {
-            InteractableId.DINER_BOOTH_LEFT -> 122f to 128f
-            InteractableId.DINER_BOOTH_BOTTOM -> 298f to 142f
-            else -> 210f to 128f
+            InteractableId.DINER_BOOTH_LEFT -> 156f to 148f
+            InteractableId.DINER_BOOTH_BOTTOM -> 264f to 162f
+            else -> 244f to 148f
         }
         _uiState.update { it.copy(barbaraTargetX = target.first, barbaraTargetY = target.second) }
     }
@@ -3757,7 +3757,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun collidersForScene(scene: SceneId): List<PixelRect> = when (scene) {
-        SceneId.PROLOGUE_DINER_EXTERIOR -> PrologueMaps.dinerExtColliders
+        SceneId.PROLOGUE_DINER_EXTERIOR -> {
+            val s = _uiState.value
+            if (s.drivingInLot) {
+                PrologueMaps.dinerExtColliders
+            } else {
+                PrologueMaps.dinerExtColliders + PixelRect(
+                    x = s.camperLotX - 42f,
+                    y = s.camperLotY - 12f,
+                    w = 84f,
+                    h = 30f
+                )
+            }
+        }
         SceneId.PROLOGUE_DINER -> PrologueMaps.dinerColliders
         SceneId.PROLOGUE_BATHROOM -> PrologueMaps.bathColliders
         SceneId.PROLOGUE_RANGER_OUTSIDE -> PrologueMaps.rangerOutColliders

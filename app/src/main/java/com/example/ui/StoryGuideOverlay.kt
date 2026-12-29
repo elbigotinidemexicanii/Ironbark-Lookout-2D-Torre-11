@@ -68,6 +68,8 @@ fun StoryGuideOverlay(
         uiState.scene,
         uiState.drivingInLot,
         uiState.sittingAtBooth,
+        uiState.showRainbowComputer,
+        uiState.rainbowMode,
         uiState.progress,
         uiState.prologue
     ) { StoryGuide.build(uiState) }
@@ -327,6 +329,60 @@ fun StoryGuideOverlay(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Compact floating GUÍA toggle rendered over full-screen gameplay sub-overlays
+ * (Rainbow OS, recipe prep, wind meter, thermometer, boards, binoculars) so help
+ * never disappears or stops responding.
+ */
+@Composable
+fun FloatingOverlayGuideButton(
+    helpEnabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val desc = stringResource(
+        if (helpEnabled) R.string.cd_story_guide else R.string.cd_story_guide_off
+    )
+    Box(modifier = modifier.padding(top = 10.dp, end = 12.dp)) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(4.dp),
+            color = if (helpEnabled) Color(0xE816202B) else Color(0xCC101721),
+            border = BorderStroke(
+                1.5.dp,
+                if (helpEnabled) AmberGlow else SlateBorder
+            ),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .height(48.dp)
+                .testTag("floating_story_guide_button")
+                .semantics { contentDescription = desc }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Explore,
+                    contentDescription = null,
+                    tint = if (helpEnabled) AmberBright else MutedSlateText,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = stringResource(
+                        if (helpEnabled) R.string.guide_button_label else R.string.guide_off_badge
+                    ),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = if (helpEnabled) AmberBright else MutedSlateText,
+                        fontSize = 10.sp
+                    )
+                )
             }
         }
     }

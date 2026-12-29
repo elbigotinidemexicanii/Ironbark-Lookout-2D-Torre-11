@@ -95,6 +95,79 @@ fun InGameHudAndDialogue(
             .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.statusBars))
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
+        // Interactive Choice Overlay rendered underneath top HUD bars so GUÍA & PAUSA stay clickable
+        val choice = uiState.activeChoice
+        if (choice != null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x88080D14))
+                    .padding(horizontal = 16.dp, vertical = 56.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 500.dp)
+                        .background(SlatePanelSolid, RoundedCornerShape(4.dp))
+                        .border(2.dp, AmberGlow, RoundedCornerShape(4.dp))
+                        .padding(14.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = choice.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = AmberBright,
+                            fontSize = 14.sp
+                        )
+                    )
+                    choice.options.forEach { opt ->
+                        Surface(
+                            onClick = { onChoiceSelected(opt.id) },
+                            shape = RoundedCornerShape(3.dp),
+                            color = Color(0xFF1A2533),
+                            border = BorderStroke(1.5.dp, SlateBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("choice_${opt.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = opt.label,
+                                    maxLines = 2,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        color = ParchmentText,
+                                        fontSize = 18.sp,
+                                        lineHeight = 20.sp
+                                    ),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (opt.subtitle != null) {
+                                    Text(
+                                        text = opt.subtitle,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = AmberGlow,
+                                            fontSize = 9.sp
+                                        ),
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // TOP LEFT: Compact inventory bar + contextual objective badge
         Row(
             modifier = Modifier.align(Alignment.TopStart),
@@ -360,79 +433,6 @@ fun InGameHudAndDialogue(
                         fontSize = 16.sp
                     )
                 )
-            }
-        }
-
-        // Interactive Choice Overlay (SMS reply, 3 diner food options, tip, Billy & Connor dialogues)
-        val choice = uiState.activeChoice
-        if (choice != null) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x88080D14))
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 500.dp)
-                        .background(SlatePanelSolid, RoundedCornerShape(4.dp))
-                        .border(2.dp, AmberGlow, RoundedCornerShape(4.dp))
-                        .padding(14.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = choice.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = AmberBright,
-                            fontSize = 14.sp
-                        )
-                    )
-                    choice.options.forEach { opt ->
-                        Surface(
-                            onClick = { onChoiceSelected(opt.id) },
-                            shape = RoundedCornerShape(3.dp),
-                            color = Color(0xFF1A2533),
-                            border = BorderStroke(1.5.dp, SlateBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("choice_${opt.id}")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = opt.label,
-                                    maxLines = 2,
-                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                        color = ParchmentText,
-                                        fontSize = 18.sp,
-                                        lineHeight = 20.sp
-                                    ),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (opt.subtitle != null) {
-                                    Text(
-                                        text = opt.subtitle,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = AmberGlow,
-                                            fontSize = 9.sp
-                                        ),
-                                        modifier = Modifier.padding(start = 8.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
 
