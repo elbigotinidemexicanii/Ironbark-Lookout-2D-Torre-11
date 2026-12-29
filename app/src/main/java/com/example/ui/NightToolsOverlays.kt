@@ -54,6 +54,7 @@ import kotlin.math.sin
  */
 @Composable
 fun WindMeterOverlay(
+    knots: Int = 20,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -199,7 +200,7 @@ fun WindMeterOverlay(
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    text = "20",
+                                    text = "$knots",
                                     fontFamily = FontFamily.Monospace,
                                     color = Color(0xFF142E0E),
                                     fontWeight = FontWeight.ExtraBold,
@@ -230,7 +231,7 @@ fun WindMeterOverlay(
             }
 
             Text(
-                text = "Viento actual: 20 nudos (kn) — Toca «Usar» para guardar lectura",
+                text = "Viento actual: $knots nudos (kn) — Toca «Usar» para guardar lectura",
                 fontFamily = FontFamily.Monospace,
                 color = Color(0xFFC8FFE0),
                 fontSize = 12.sp,

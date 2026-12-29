@@ -458,18 +458,37 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         reportedBy: String
     ) {
         audio.playInteractConfirm()
+        val isN2 = _uiState.value.prologue.let {
+            it.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER ||
+                it.nightShiftStage == NightShiftStage.N2_SUBMIT_REPORT ||
+                it.n2StoveLit
+        }
         _uiState.update {
-            it.copy(
-                prologue = it.prologue.copy(
-                    reportFormSubmitted = true,
-                    submittedTemp = temp,
-                    submittedWind = wind,
-                    submittedWeather = weather,
-                    submittedHikers = hikers,
-                    submittedReporter = reportedBy
-                ),
-                progress = it.progress.copy(reportSent = true)
-            )
+            if (isN2) {
+                it.copy(
+                    prologue = it.prologue.copy(
+                        n2ReportSubmitted = true,
+                        n2SubmittedTemp = temp,
+                        n2SubmittedWind = wind,
+                        n2SubmittedWeather = weather,
+                        n2SubmittedHikers = hikers,
+                        n2SubmittedReporter = reportedBy,
+                        nightShiftStage = NightShiftStage.N2_COOK_FRIDGE
+                    )
+                )
+            } else {
+                it.copy(
+                    prologue = it.prologue.copy(
+                        reportFormSubmitted = true,
+                        submittedTemp = temp,
+                        submittedWind = wind,
+                        submittedWeather = weather,
+                        submittedHikers = hikers,
+                        submittedReporter = reportedBy
+                    ),
+                    progress = it.progress.copy(reportSent = true)
+                )
+            }
         }
         saveCurrentCheckpoint()
         showToast("Reporte meteorológico guardado ($weather)")
@@ -477,26 +496,96 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeWindMeter() {
         audio.playSwitchClick()
+        val isN2 = _uiState.value.prologue.n2StoveLit && !_uiState.value.prologue.n2ReportSubmitted
         _uiState.update {
             it.copy(
                 showWindMeter = false,
-                prologue = it.prologue.copy(windChecked = true)
+                prologue = if (isN2) {
+                    it.prologue.copy(n2WindChecked = true)
+                } else {
+                    it.prologue.copy(windChecked = true)
+                }
             )
         }
         saveCurrentCheckpoint()
-        showToast("Viento registrado: 20 KNOTS")
+        showToast(if (isN2) "Viento registrado: 19 KNOTS" else "Viento registrado: 20 KNOTS")
     }
 
     fun closeThermometer() {
         audio.playSwitchClick()
+        val isN2 = _uiState.value.prologue.n2StoveLit && !_uiState.value.prologue.n2ReportSubmitted
         _uiState.update {
             it.copy(
                 showThermometer = false,
-                prologue = it.prologue.copy(tempChecked = true)
+                prologue = if (isN2) {
+                    it.prologue.copy(n2TempChecked = true)
+                } else {
+                    it.prologue.copy(tempChecked = true)
+                }
             )
         }
         saveCurrentCheckpoint()
         showToast("Temperatura registrada: 46.5 °F")
+    }
+
+    fun openRainbowVideo(videoId: String) {
+        audio.playInteractConfirm()
+        _uiState.update {
+            val up = if (videoId == Night2FinaleScript.VIDEO_EMPLOYEE_TRAINING.id) {
+                it.prologue.copy(n2WatchedTraining = true)
+            } else it.prologue
+            it.copy(
+                activeVideoId = videoId,
+                rainbowMode = RainbowScreenMode.VIDEO_PLAYER,
+                prologue = up
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun openFlashDriveFolder() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                rainbowMode = RainbowScreenMode.FLASH_DRIVE_FOLDER,
+                prologue = it.prologue.copy(n2OpenedFlashDrive = true)
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun finishCasserolePrep() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                showCasserolePrep = false,
+                prologue = it.prologue.copy(
+                    n2CasserolePrepped = true,
+                    nightShiftStage = NightShiftStage.N2_PUT_IN_OVEN
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night2FinaleScript.afterCasserolePreppedLines())
+    }
+
+    fun closeCasserolePrep() {
+        _uiState.update { it.copy(showCasserolePrep = false) }
+    }
+
+    fun finishEatingCasserole() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                showEatCasserole = false,
+                prologue = it.prologue.copy(
+                    n2CasseroleEaten = true,
+                    nightShiftStage = NightShiftStage.N2_LIGHTS_OFF_SLEEP
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night2FinaleScript.afterEatingLines())
     }
 
     fun closeBinocularsSky() {
@@ -841,6 +930,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     showChoice(NightShiftScript.GOODNIGHT_CHOICE_1)
                 }
             }
+            pr.n2ReportSubmitted && !pr.n2CasserolePrepped -> {
+                _uiState.update {
+                    it.copy(
+                        sittingAtDesk = false,
+                        prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N2_COOK_FRIDGE)
+                    )
+                }
+                enqueueDialogue(Night2FinaleScript.afterN2ReportLines())
+            }
+            pr.n2CasseroleInOven && pr.n2WatchedTraining && pr.n2OpenedFlashDrive && !pr.n2ConnorGoodnightDone -> {
+                _uiState.update {
+                    it.copy(
+                        sittingAtDesk = true,
+                        prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N2_CONNOR_FINAL_CALL)
+                    )
+                }
+                audio.playRadioSquelch()
+                enqueueDialogue(Night2FinaleScript.connorBedtimeStartLines()) {
+                    showChoice(Night2FinaleScript.N2_CONNOR_CHOICE_1)
+                }
+            }
             pr.rainbowUpdated && !pr.rainbowUnlocked -> {
                 _uiState.update { it.copy(sittingAtDesk = false) }
                 if (!pr.sawRulesPassword) {
@@ -1020,7 +1130,57 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             mood = PortraitMood.CALM,
                             soundCue = "[Fin de transmisión]"
                         )
-                    )
+                    ) + Night2FinaleScript.startNeedFirewoodLines()
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 122f,
+                            facing = Direction.DOWN,
+                            clockLabel = "9:25 PM",
+                            prologue = it.prologue.copy(
+                                finalDebriefDone = true,
+                                nightShiftStage = NightShiftStage.N2_NEED_FIREWOOD
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Baja al cobertizo por más leña para la chimenea")
+                }
+            }
+            "n2_connor_1" -> {
+                val reply = Night2FinaleScript.N2_CONNOR_CHOICE_1.options.firstOrNull { it.id == optionId }?.label ?: "¿Connor?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night2FinaleScript.connorBedtimeAfterC1()
+                ) {
+                    showChoice(Night2FinaleScript.N2_CONNOR_CHOICE_2)
+                }
+            }
+            "n2_connor_2" -> {
+                val reply = Night2FinaleScript.N2_CONNOR_CHOICE_2.options.firstOrNull { it.id == optionId }?.label ?: "Buen trabajo"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night2FinaleScript.connorBedtimeAfterC2()
+                ) {
+                    showChoice(Night2FinaleScript.N2_CONNOR_CHOICE_3)
+                }
+            }
+            "n2_connor_3" -> {
+                val reply = Night2FinaleScript.N2_CONNOR_CHOICE_3.options.firstOrNull { it.id == optionId }?.label ?: "Gracias, Connor"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night2FinaleScript.connorBedtimeAfterC3()
+                ) {
+                    showChoice(Night2FinaleScript.N2_CONNOR_CHOICE_4)
+                }
+            }
+            "n2_connor_4" -> {
+                val reply = Night2FinaleScript.N2_CONNOR_CHOICE_4.options.firstOrNull { it.id == optionId }?.label ?: "Cambio y fuera"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night2FinaleScript.afterConnorBedtimeLines()
                 ) {
                     _uiState.update {
                         it.copy(
@@ -1029,13 +1189,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             playerY = 122f,
                             facing = Direction.DOWN,
                             prologue = it.prologue.copy(
-                                finalDebriefDone = true,
-                                nightShiftStage = NightShiftStage.GC_FINAL_DONE
+                                n2ConnorGoodnightDone = true,
+                                nightShiftStage = NightShiftStage.N2_TAKE_FROM_OVEN
                             )
                         )
                     }
                     saveCurrentCheckpoint()
-                    showToast("Fin de esta actualización — Gracias por jugar")
+                    showToast("Saca la cacerola del horno de la estufa")
                 }
             }
             "connor_c1" -> {
@@ -2409,7 +2569,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 enqueueDialogue(NightShiftScript.shedShelfLines())
             }
             InteractableId.SHED_WOOD_PILE -> {
-                if (!pr.hasFirewood) {
+                if (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD && !pr.n2HasFirewood) {
+                    audio.playInteractConfirm()
+                    triggerHaptic(30L)
+                    _uiState.update { st ->
+                        val up = st.prologue.copy(
+                            n2HasFirewood = true,
+                            n2SawShedShadow = true,
+                            nightShiftStage = NightShiftStage.N2_LIGHT_STOVE
+                        )
+                        st.copy(
+                            prologue = up,
+                            shedShadowTimer = 2.6f,
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(Night2FinaleScript.shedPickupWoodShadowLines())
+                } else if (!pr.hasFirewood) {
                     audio.playInteractConfirm()
                     triggerHaptic(22L)
                     _uiState.update { st ->
@@ -2434,7 +2611,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             InteractableId.SHED_EXIT_DOOR -> {
                 audio.playSwitchClick()
-                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 172f, 134f, Direction.DOWN, "23:55")
+                val clk = when {
+                    pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:33 PM"
+                    pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:30 PM"
+                    else -> "23:55"
+                }
+                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 172f, 134f, Direction.DOWN, clk)
             }
             else -> Unit
         }
@@ -2477,6 +2659,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 } else {
                     val clk = when {
+                        pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:35 PM"
+                        pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:29 PM"
                         pr.after907Return -> "9:18 PM"
                         pr.isDay2 -> "08:02"
                         pr.nightShiftStage.ordinal >= NightShiftStage.WAKE_IN_BED.ordinal -> "03:34"
@@ -2491,7 +2675,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     return
                 }
                 audio.playFootstep(false)
-                val clk = if (pr.after907Return) "9:17 PM" else if (pr.isDay2) "08:05" else "23:53"
+                val clk = when {
+                    pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:34 PM"
+                    pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:28 PM"
+                    pr.after907Return -> "9:17 PM"
+                    pr.isDay2 -> "08:05"
+                    else -> "23:53"
+                }
                 transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 324f, 192f, Direction.LEFT, clk)
             }
             InteractableId.STAIRS_PEE_EDGE -> {
@@ -2613,6 +2803,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         pr.nightShiftStage == NightShiftStage.GC_GO_GOLD_CREEK ||
                         pr.hasBinoculars -> {
                         val clk = when {
+                            pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:35 PM"
+                            pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:27 PM"
                             pr.isDay2 -> "08:00"
                             pr.nightShiftStage.ordinal >= NightShiftStage.WAKE_IN_BED.ordinal -> "03:30"
                             else -> "23:52"
@@ -2629,6 +2821,47 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             InteractableId.STOVE -> {
                 audio.playCoffeeOrStove()
                 when {
+                    pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE && pr.n2HasFirewood -> {
+                        audio.playPhoneChime()
+                        _uiState.update {
+                            it.copy(
+                                clockLabel = "9:38 PM",
+                                progress = it.progress.copy(stoveLit = true),
+                                prologue = it.prologue.copy(
+                                    n2WoodPlaced = true,
+                                    n2StoveLit = true,
+                                    n2KaylaUnread = true,
+                                    nightShiftStage = NightShiftStage.N2_CHECK_WEATHER
+                                )
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(Night2FinaleScript.n2StoveLitAndKaylaUnreadLines())
+                    }
+                    pr.nightShiftStage == NightShiftStage.N2_PUT_IN_OVEN && pr.n2CasserolePrepped -> {
+                        _uiState.update {
+                            it.copy(
+                                prologue = it.prologue.copy(
+                                    n2CasseroleInOven = true,
+                                    nightShiftStage = NightShiftStage.N2_WATCH_PC_VIDEOS
+                                )
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(Night2FinaleScript.casseroleInOvenLines())
+                    }
+                    pr.nightShiftStage == NightShiftStage.N2_TAKE_FROM_OVEN && pr.n2ConnorGoodnightDone -> {
+                        _uiState.update {
+                            it.copy(
+                                prologue = it.prologue.copy(
+                                    n2CasseroleBaked = true,
+                                    nightShiftStage = NightShiftStage.N2_EAT_ON_BED
+                                )
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(Night2FinaleScript.tookCasseroleFromOvenLines())
+                    }
                     pr.nightShiftStage == NightShiftStage.CONNOR_ASK_FIRE -> {
                         enqueueDialogue(NightShiftScript.noFirewoodCallLines()) {
                             showChoice(NightShiftScript.MARLEY_CHOICE)
@@ -2689,6 +2922,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 }
+                return
+            }
+
+            InteractableId.FRIDGE -> {
+                audio.playInteractConfirm()
+                if (pr.nightShiftStage == NightShiftStage.N2_COOK_FRIDGE && !pr.n2CasserolePrepped) {
+                    _uiState.update { it.copy(showCasserolePrep = true) }
+                    return
+                }
+                val (lines, nextProgress) = CabinMap.buildDialogueFor(id, s.progress)
+                _uiState.update { it.copy(progress = nextProgress) }
+                enqueueDialogue(lines)
                 return
             }
 
@@ -2794,6 +3039,32 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             InteractableId.BED -> {
+                if (pr.nightShiftStage == NightShiftStage.N2_EAT_ON_BED && pr.n2CasseroleBaked && !pr.n2CasseroleEaten) {
+                    audio.playInteractConfirm()
+                    _uiState.update { it.copy(showEatCasserole = true) }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N2_LIGHTS_OFF_SLEEP) {
+                    if (s.progress.lightsOn) {
+                        enqueueDialogue(
+                            listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo apagar la luz antes de irme a dormir."))
+                        )
+                    } else {
+                        audio.playSwitchClick()
+                        _uiState.update {
+                            it.copy(
+                                clockLabel = "2:27 AM",
+                                showEnding227 = true,
+                                prologue = it.prologue.copy(
+                                    n2Ending227Reached = true,
+                                    nightShiftStage = NightShiftStage.N2_ENDING_227
+                                )
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                    }
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.FREE_ROAM_SLEEP) {
                     if (s.progress.lightsOn) {
                         enqueueDialogue(
@@ -2891,6 +3162,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(sittingAtDesk = true) }
                     enqueueDialogue(GoldCreekScript.connorFinalStartLines()) {
                         showChoice(GoldCreekScript.FINAL_CHOICE_1)
+                    }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N2_CONNOR_FINAL_CALL) {
+                    audio.playRadioSquelch()
+                    _uiState.update { it.copy(sittingAtDesk = true) }
+                    enqueueDialogue(Night2FinaleScript.connorBedtimeStartLines()) {
+                        showChoice(Night2FinaleScript.N2_CONNOR_CHOICE_1)
                     }
                     return
                 }
@@ -3126,13 +3405,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val s = _uiState.value
         if (s.screen != AppScreen.PLAYING || s.scene == SceneId.PROLOGUE_INTRO) return timeSec
 
-        // Decay jumpscare flash, screen shake & bear spray mist
-        if (s.screenShake > 0.01f || s.scareFlashAlpha > 0.01f || s.sprayMistTimer > 0.01f) {
+        // Decay jumpscare flash, screen shake, bear spray mist & shed window shadow
+        if (s.screenShake > 0.01f || s.scareFlashAlpha > 0.01f || s.sprayMistTimer > 0.01f || s.shedShadowTimer > 0.01f) {
             _uiState.update {
                 it.copy(
                     screenShake = (it.screenShake - clampedDt * 2.8f).coerceAtLeast(0f),
                     scareFlashAlpha = (it.scareFlashAlpha - clampedDt * 3.2f).coerceAtLeast(0f),
-                    sprayMistTimer = (it.sprayMistTimer - clampedDt).coerceAtLeast(0f)
+                    sprayMistTimer = (it.sprayMistTimer - clampedDt).coerceAtLeast(0f),
+                    shedShadowTimer = (it.shedShadowTimer - clampedDt).coerceAtLeast(0f)
                 )
             }
         }
@@ -3423,7 +3703,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.crossroadsInteractables
             SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseInteractables
             SceneId.PROLOGUE_SHED -> ShedRenderer.shedInteractables.filter { item ->
-                !(item.id == InteractableId.SHED_WOOD_PILE && pr.hasFirewood)
+                val woodTaken = if (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD) {
+                    pr.n2HasFirewood
+                } else {
+                    pr.hasFirewood
+                }
+                !(item.id == InteractableId.SHED_WOOD_PILE && woodTaken)
             }
             SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.stairsInteractables
             SceneId.GOLD_CREEK_TRAIL -> GoldCreekRenderer.TRAIL_INTERACTABLES.filter { item ->
@@ -3437,12 +3722,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 !(item.id == InteractableId.CAMP_POT && pr.hasCampPot)
             }
             else -> CabinMap.interactables.filter { item ->
+                val showN2Wind = pr.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER && !pr.n2WindChecked
                 when (item.id) {
                     InteractableId.CABIN_GAS_CAN -> !pr.hasGasCan
                     InteractableId.CABIN_MATCHES -> !pr.hasMatches
                     InteractableId.CABIN_COMPASS -> !pr.hasCompass
                     InteractableId.CABIN_BINOCULARS -> !pr.hasBinoculars
-                    InteractableId.CABIN_WIND_METER -> !pr.hasWindMeter
+                    InteractableId.CABIN_WIND_METER -> !pr.hasWindMeter || showN2Wind
                     InteractableId.CABIN_BEAR_SPRAY -> !pr.hasBearSpray
                     InteractableId.CABIN_SUITCASE_SPOT -> !pr.suitcaseDropped
                     else -> true

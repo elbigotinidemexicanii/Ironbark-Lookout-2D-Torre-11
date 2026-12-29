@@ -156,7 +156,7 @@ class PixelRenderer {
         drawList.add(CabinMap.CLOSET_RECT.bottom to { drawCloset() })
         drawList.add(CabinMap.STOVE_RECT.bottom to { drawStove(timeSec, state.progress.stoveLit, state.prologue) })
         drawList.add(CabinMap.COUNTER_RECT.bottom to { drawCoffeeCounter(timeSec, state.progress.coffeeBrewed, state.prologue.day2MugPlaced) })
-        drawList.add(CabinMap.FRIDGE_RECT.bottom to { drawFridge() })
+        drawList.add(CabinMap.FRIDGE_RECT.bottom to { drawFridge(timeSec, state.prologue) })
         drawList.add(CabinMap.STOOL_RECT.bottom to { drawStool() })
         if (state.prologue.suitcaseDropped) {
             drawList.add(148f to { drawDroppedSuitcase(172, 142) })
@@ -848,11 +848,12 @@ class PixelRenderer {
                 buffer.fillRect(x + 8, y + 6, 3, 2, 0xFF70A6CC.toInt())
             })
         }
-        if (!pr.hasWindMeter && droppedItems.none { it.itemId == "wind_meter" }) {
+        val showN2Wind = pr.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER && !pr.n2WindChecked
+        if ((!pr.hasWindMeter || showN2Wind) && droppedItems.none { it.itemId == "wind_meter" }) {
             drawList.add(158f to {
                 val x = 281
                 val y = 148
-                if (showGearHint && pulse) {
+                if ((showGearHint || showN2Wind) && pulse) {
                     buffer.blendRect(x - 2, y - 4, 14, 18, 0xFF68E86A.toInt(), 90)
                 }
                 buffer.fillRect(x + 1, y, 8, 12, 0xFF98A0AB.toInt())
@@ -920,9 +921,23 @@ class PixelRenderer {
             val sparkY = y + 10 - ((timeSec * 12f) % 10f).toInt()
             buffer.blendRect(x + 11 + (sin(timeSec * 6f) * 3).toInt(), sparkY, 2, 2, 0xFFFFC460.toInt(), 140)
         }
-        // Kettle on top
-        buffer.fillRect(x + 6, y + 3, 7, 6, 0xFF6B737D.toInt())
-        buffer.fillRect(x + 8, y + 1, 3, 2, 0xFF2B2F36.toInt())
+        // Kettle on top (or steaming red/white Pizza Pasta Bake dish when baking!)
+        if (pr.n2CasseroleInOven && !pr.n2CasseroleBaked) {
+            buffer.fillRect(x + 10, y + 4, 12, 6, 0xFFB84333.toInt())
+            buffer.fillRect(x + 11, y + 5, 10, 4, 0xFFF0DC86.toInt())
+            buffer.rectBorder(x + 10, y + 4, 12, 6, 0xFFF2ECE0.toInt())
+            val steamP = (timeSec * 0.9f) % 1f
+            buffer.blendRect(x + 14 + (sin(timeSec * 4f) * 2).toInt(), (y + 2 - steamP * 10f).toInt(), 2, 2, 0xFFEAF2FA.toInt(), ((1f - steamP) * 140f).toInt())
+        } else {
+            buffer.fillRect(x + 6, y + 3, 7, 6, 0xFF6B737D.toInt())
+            buffer.fillRect(x + 8, y + 1, 3, 2, 0xFF2B2F36.toInt())
+        }
+        val highlightStove = pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE ||
+            pr.nightShiftStage == NightShiftStage.N2_PUT_IN_OVEN ||
+            pr.nightShiftStage == NightShiftStage.N2_TAKE_FROM_OVEN
+        if (highlightStove && sin(timeSec * 5f) > 0f) {
+            buffer.blendRect(x - 2, y - 2, w + 4, h + 4, 0xFFF2B644.toInt(), 55)
+        }
     }
 
     private fun drawCoffeeCounter(timeSec: Float, brewed: Boolean, day2MugPlaced: Boolean = false) {
@@ -965,12 +980,15 @@ class PixelRenderer {
         }
     }
 
-    private fun drawFridge() {
+    private fun drawFridge(timeSec: Float, pr: PrologueProgress) {
         val f = CabinMap.FRIDGE_RECT
         val x = f.x.toInt()
         val y = f.y.toInt()
         val w = f.w.toInt()
         val h = f.h.toInt()
+        if (pr.nightShiftStage == NightShiftStage.N2_COOK_FRIDGE && sin(timeSec * 5f) > 0f) {
+            buffer.blendRect(x - 3, y - 7, w + 6, h + 9, 0xFFF2B644.toInt(), 65)
+        }
         buffer.blendRect(x - 1, y + h, w + 1, 3, 0xFF1A100A.toInt(), 95)
         // Retro pale sage/cream fridge
         buffer.fillRect(x, y - 5, w, h + 5, 0xFFAAB5A8.toInt())

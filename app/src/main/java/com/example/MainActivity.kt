@@ -103,6 +103,7 @@ private fun IronbarkApp(
             .onPreviewKeyEvent { event ->
                 if (uiState.showRainbowComputer || uiState.showCameraViewfinder || uiState.showBinocularsSmoke ||
                     uiState.showKaylaPhone || uiState.show837Card || uiState.showEnding907 ||
+                    uiState.showCasserolePrep || uiState.showEatCasserole || uiState.showEnding227 ||
                     uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
                 ) {
                     return@onPreviewKeyEvent false
@@ -247,17 +248,22 @@ private fun IronbarkApp(
                 mode = uiState.rainbowMode,
                 passwordError = uiState.passwordError,
                 prologue = uiState.prologue,
+                activeVideoId = uiState.activeVideoId,
                 onStartUpdate = { viewModel.startRainbowUpdate() },
                 onUpdateFinished = { viewModel.finishRainbowUpdate() },
                 onSubmitPassword = { pw -> viewModel.submitRainbowPassword(pw) },
                 onOpenMode = { m -> viewModel.setRainbowMode(m) },
+                onOpenVideo = { id -> viewModel.openRainbowVideo(id) },
+                onOpenFlashDrive = { viewModel.openFlashDriveFolder() },
                 onSubmitReport = { t, w, c, h, r -> viewModel.submitServiceReport(t, w, c, h, r) },
                 onExitComputer = { viewModel.exitRainbowComputer() }
             )
         }
 
         if (uiState.showWindMeter) {
+            val knots = if (uiState.prologue.n2StoveLit && !uiState.prologue.n2ReportSubmitted) 19 else 20
             com.example.ui.WindMeterOverlay(
+                knots = knots,
                 onClose = { viewModel.closeWindMeter() }
             )
         }
@@ -325,6 +331,25 @@ private fun IronbarkApp(
         if (uiState.showEnding907) {
             com.example.ui.Ending907Overlay(
                 onContinueToReturn = { viewModel.finishEnding907ToReturn() }
+            )
+        }
+
+        if (uiState.showCasserolePrep) {
+            com.example.ui.CasserolePrepOverlay(
+                onFinishedPrep = { viewModel.finishCasserolePrep() },
+                onClose = { viewModel.closeCasserolePrep() }
+            )
+        }
+
+        if (uiState.showEatCasserole) {
+            com.example.ui.EatCasseroleOverlay(
+                onFinishedEating = { viewModel.finishEatingCasserole() }
+            )
+        }
+
+        if (uiState.showEnding227) {
+            com.example.ui.Ending227Overlay(
+                onOpenMenu = { viewModel.pauseGame() }
             )
         }
 

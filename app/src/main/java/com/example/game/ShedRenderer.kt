@@ -111,9 +111,12 @@ object ShedRenderer {
         // Outer framing border
         buf.rectBorder(fl - 8, ft - 42, fw + 16, fh + 48, 0xFF1A110A.toInt())
 
-        // 10. Two small dark-night windows on the back wall
-        drawSmallWindow(buf, 140, ft - 34)
-        drawSmallWindow(buf, 314, ft - 34)
+        // 10. Two small dark-night windows on the back wall (shadow walks past when picking up Night 2 wood!)
+        val shadowProgress = if (state.shedShadowTimer > 0f) {
+            (1f - (state.shedShadowTimer / 2.6f)).coerceIn(0f, 1f)
+        } else -1f
+        drawSmallWindow(buf, 140, ft - 34, shadowProgress = -1f)
+        drawSmallWindow(buf, 314, ft - 34, shadowProgress = shadowProgress)
 
         // 6. Wall pegboard/bulletin board with hanging tools & papers
         buf.fillRect(244, ft - 36, 48, 28, 0xFF8C623D.toInt())
@@ -205,8 +208,8 @@ object ShedRenderer {
 
         // 9. Madera bien apilada (neatly stacked firewood — highlights if needed!)
         val wp = WOOD_PILE_RECT
-        val highlightWood = !state.prologue.hasFirewood &&
-            (state.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD)
+        val highlightWood = (!state.prologue.hasFirewood && state.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD) ||
+            (!state.prologue.n2HasFirewood && state.prologue.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD)
         if (highlightWood) {
             val pulse = 0.55f + 0.45f * sin(timeSec * 5f)
             buf.blendRect(wp.x.toInt() - 3, wp.y.toInt() - 3, wp.w.toInt() + 6, wp.h.toInt() + 6, 0xFFF2B644.toInt(), (40 + pulse * 45).toInt())
@@ -270,8 +273,19 @@ object ShedRenderer {
         }
     }
 
-    private fun drawSmallWindow(buf: PixelBuffer, x: Int, y: Int) {
+    private fun drawSmallWindow(buf: PixelBuffer, x: Int, y: Int, shadowProgress: Float = -1f) {
         buf.fillRect(x, y, 36, 22, 0xFF142230.toInt())
+        // Distant moonlight sky strip so a dark silhouette reads clearly passing outside
+        buf.fillRect(x + 2, y + 2, 32, 12, 0xFF233A52.toInt())
+        if (shadowProgress in 0f..1f) {
+            val sx = x + 2 + (shadowProgress * 26f).toInt()
+            val sy = y + 4
+            // Distant tall humanoid shadow walking left-to-right across the pane
+            buf.fillRect(sx + 1, sy, 4, 4, 0xFF04070B.toInt())      // head
+            buf.fillRect(sx, sy + 4, 6, 9, 0xFF04070B.toInt())      // torso
+            buf.fillRect(sx, sy + 13, 2, 5, 0xFF04070B.toInt())     // left leg
+            buf.fillRect(sx + 4, sy + 13, 2, 5, 0xFF04070B.toInt()) // right leg
+        }
         buf.rectBorder(x, y, 36, 22, 0xFF281910.toInt())
         buf.fillRect(x + 17, y, 2, 22, 0xFF3E291A.toInt())
         buf.fillRect(x, y + 10, 36, 2, 0xFF3E291A.toInt())

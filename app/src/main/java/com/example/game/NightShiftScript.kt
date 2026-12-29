@@ -29,11 +29,13 @@ object NightShiftScript {
     )
 
     fun buildServiceReportData(pr: PrologueProgress): List<ServiceReportRow> {
-        val reporterName = pr.submittedReporter.trim().ifEmpty { "Jack" }
-        val tempVal = pr.submittedTemp.trim().ifEmpty { "46.5" }
-        val windVal = pr.submittedWind.trim().ifEmpty { "20" }
-        val weatherVal = pr.submittedWeather.trim().ifEmpty { "Clear" }
-        val hikersVal = pr.submittedHikers.trim().ifEmpty { "0" }
+        val useN2 = pr.n2ReportSubmitted
+        val reporterName = (if (useN2) pr.n2SubmittedReporter else pr.submittedReporter).trim().ifEmpty { "Jack" }
+        val tempVal = (if (useN2) pr.n2SubmittedTemp else pr.submittedTemp).trim().ifEmpty { "46.5" }
+        val windVal = (if (useN2) pr.n2SubmittedWind else pr.submittedWind).trim().ifEmpty { if (useN2) "19" else "20" }
+        val weatherVal = (if (useN2) pr.n2SubmittedWeather else pr.submittedWeather).trim().ifEmpty { if (useN2) "Cloud" else "Clear" }
+        val hikersVal = (if (useN2) pr.n2SubmittedHikers else pr.submittedHikers).trim().ifEmpty { if (useN2) "1" else "0" }
+        val timeVal = if (useN2) "9:42 pm" else "11:32 pm"
         return listOf(
             ServiceReportRow("5", "Joshua Anderson", "9:26PM", "45.7", "20", "Cloud", "2"),
             ServiceReportRow("6", "Samantha Brown", "9:26PM", "45.9", "19", "Cloud", "5"),
@@ -41,7 +43,7 @@ object NightShiftScript {
             ServiceReportRow("8", "-", "-", "-", "-", "-", "-"),
             ServiceReportRow("9", "Nicholas Clark", "10:23PM", "46.1", "17", "Clear", "4"),
             ServiceReportRow("10", "Sofia Jackson", "9:54PM", "45.7", "19", "Clear", "2"),
-            ServiceReportRow("11", reporterName, "11:32 pm", tempVal, windVal, weatherVal, hikersVal, isCurrentTower = true),
+            ServiceReportRow("11", reporterName, timeVal, tempVal, windVal, weatherVal, hikersVal, isCurrentTower = true),
             ServiceReportRow("12", "Connor Hawkins", "9:05PM", "45.2", "10", "Clear", "0"),
             ServiceReportRow("13", "-", "-", "-", "-", "-", "-"),
             ServiceReportRow("14", "Madison Taylor", "8:25PM", "45.9", "17", "Clear", "1"),

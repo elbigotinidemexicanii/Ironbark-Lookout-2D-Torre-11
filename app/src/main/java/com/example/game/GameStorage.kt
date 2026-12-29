@@ -144,6 +144,27 @@ class GameStorage(context: Context) {
             .putBoolean("pr_end_907", pr.ending907Reached)
             .putBoolean("pr_after_907_return", pr.after907Return)
             .putBoolean("pr_final_debrief_done", pr.finalDebriefDone)
+            .putBoolean("pr_n2_has_wood", pr.n2HasFirewood)
+            .putBoolean("pr_n2_shed_shadow", pr.n2SawShedShadow)
+            .putBoolean("pr_n2_wood_placed", pr.n2WoodPlaced)
+            .putBoolean("pr_n2_stove_lit", pr.n2StoveLit)
+            .putBoolean("pr_n2_kayla_unread", pr.n2KaylaUnread)
+            .putBoolean("pr_n2_wind_checked", pr.n2WindChecked)
+            .putBoolean("pr_n2_temp_checked", pr.n2TempChecked)
+            .putBoolean("pr_n2_report_sub", pr.n2ReportSubmitted)
+            .putString("pr_n2_sub_temp", pr.n2SubmittedTemp)
+            .putString("pr_n2_sub_wind", pr.n2SubmittedWind)
+            .putString("pr_n2_sub_weather", pr.n2SubmittedWeather)
+            .putString("pr_n2_sub_hikers", pr.n2SubmittedHikers)
+            .putString("pr_n2_sub_reporter", pr.n2SubmittedReporter)
+            .putBoolean("pr_n2_cass_prepped", pr.n2CasserolePrepped)
+            .putBoolean("pr_n2_cass_oven", pr.n2CasseroleInOven)
+            .putBoolean("pr_n2_watched_train", pr.n2WatchedTraining)
+            .putBoolean("pr_n2_open_flash", pr.n2OpenedFlashDrive)
+            .putBoolean("pr_n2_connor_gn", pr.n2ConnorGoodnightDone)
+            .putBoolean("pr_n2_cass_baked", pr.n2CasseroleBaked)
+            .putBoolean("pr_n2_cass_eaten", pr.n2CasseroleEaten)
+            .putBoolean("pr_n2_end_227", pr.n2Ending227Reached)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -293,7 +314,28 @@ class GameStorage(context: Context) {
             campFireExtinguished = prefs.getBoolean("pr_fire_out", false),
             ending907Reached = prefs.getBoolean("pr_end_907", false),
             after907Return = prefs.getBoolean("pr_after_907_return", false),
-            finalDebriefDone = prefs.getBoolean("pr_final_debrief_done", false)
+            finalDebriefDone = prefs.getBoolean("pr_final_debrief_done", false),
+            n2HasFirewood = prefs.getBoolean("pr_n2_has_wood", false),
+            n2SawShedShadow = prefs.getBoolean("pr_n2_shed_shadow", false),
+            n2WoodPlaced = prefs.getBoolean("pr_n2_wood_placed", false),
+            n2StoveLit = prefs.getBoolean("pr_n2_stove_lit", false),
+            n2KaylaUnread = prefs.getBoolean("pr_n2_kayla_unread", false),
+            n2WindChecked = prefs.getBoolean("pr_n2_wind_checked", false),
+            n2TempChecked = prefs.getBoolean("pr_n2_temp_checked", false),
+            n2ReportSubmitted = prefs.getBoolean("pr_n2_report_sub", false),
+            n2SubmittedTemp = prefs.getString("pr_n2_sub_temp", "46.5") ?: "46.5",
+            n2SubmittedWind = prefs.getString("pr_n2_sub_wind", "19") ?: "19",
+            n2SubmittedWeather = prefs.getString("pr_n2_sub_weather", "Cloud") ?: "Cloud",
+            n2SubmittedHikers = prefs.getString("pr_n2_sub_hikers", "1") ?: "1",
+            n2SubmittedReporter = prefs.getString("pr_n2_sub_reporter", "Jack") ?: "Jack",
+            n2CasserolePrepped = prefs.getBoolean("pr_n2_cass_prepped", false),
+            n2CasseroleInOven = prefs.getBoolean("pr_n2_cass_oven", false),
+            n2WatchedTraining = prefs.getBoolean("pr_n2_watched_train", false),
+            n2OpenedFlashDrive = prefs.getBoolean("pr_n2_open_flash", false),
+            n2ConnorGoodnightDone = prefs.getBoolean("pr_n2_connor_gn", false),
+            n2CasseroleBaked = prefs.getBoolean("pr_n2_cass_baked", false),
+            n2CasseroleEaten = prefs.getBoolean("pr_n2_cass_eaten", false),
+            n2Ending227Reached = prefs.getBoolean("pr_n2_end_227", false)
         )
         return SavedCheckpoint(
             scene = scene,

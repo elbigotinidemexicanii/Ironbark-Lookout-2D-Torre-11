@@ -81,10 +81,13 @@ fun RainbowOsOverlay(
     mode: RainbowScreenMode,
     passwordError: String?,
     prologue: com.example.game.PrologueProgress,
+    activeVideoId: String?,
     onStartUpdate: () -> Unit,
     onUpdateFinished: () -> Unit,
     onSubmitPassword: (String) -> Unit,
     onOpenMode: (RainbowScreenMode) -> Unit,
+    onOpenVideo: (String) -> Unit,
+    onOpenFlashDrive: () -> Unit,
     onSubmitReport: (temp: String, wind: String, weather: String, hikers: String, reportedBy: String) -> Unit,
     onExitComputer: () -> Unit,
     modifier: Modifier = Modifier
@@ -122,20 +125,36 @@ fun RainbowOsOverlay(
                 toastMessage = desktopToast,
                 onDesktopToast = { desktopToast = it },
                 onOpenServiceReporting = { onOpenMode(RainbowScreenMode.REPORT_FORM) },
+                onOpenTrainingVideo = { onOpenVideo(com.example.game.Night2FinaleScript.VIDEO_EMPLOYEE_TRAINING.id) },
+                onOpenFlashDrive = onOpenFlashDrive,
                 onExitComputer = onExitComputer
             )
             RainbowScreenMode.REPORT_FORM -> {
+                val isN2 = prologue.nightShiftStage == com.example.game.NightShiftStage.N2_CHECK_WEATHER ||
+                    prologue.nightShiftStage == com.example.game.NightShiftStage.N2_SUBMIT_REPORT ||
+                    prologue.n2StoveLit
                 RainbowDesktopScreen(
                     toastMessage = desktopToast,
                     onDesktopToast = { desktopToast = it },
                     onOpenServiceReporting = { },
+                    onOpenTrainingVideo = { },
+                    onOpenFlashDrive = { },
                     onExitComputer = onExitComputer
                 )
                 ServiceReportingFormWindow(
-                    initialTemp = if (prologue.tempChecked) "46.5" else "",
-                    initialWind = if (prologue.windChecked) "20" else "",
-                    initialWeather = if (prologue.skyChecked) "Clear" else "Cloud",
+                    initialTemp = if (isN2) {
+                        if (prologue.n2TempChecked) "46.5" else ""
+                    } else {
+                        if (prologue.tempChecked) "46.5" else ""
+                    },
+                    initialWind = if (isN2) {
+                        if (prologue.n2WindChecked) "19" else ""
+                    } else {
+                        if (prologue.windChecked) "20" else ""
+                    },
+                    initialWeather = if (isN2) "Cloud" else if (prologue.skyChecked) "Clear" else "Cloud",
                     initialReporter = if (prologue.reportFormSubmitted) prologue.submittedReporter else "",
+                    timeDisplay = if (isN2) "9:42 pm" else "11:32 pm",
                     onClose = { onOpenMode(RainbowScreenMode.DESKTOP) },
                     onSubmit = { t, w, c, h, r ->
                         onSubmitReport(t, w, c, h, r)
@@ -148,6 +167,8 @@ fun RainbowOsOverlay(
                     toastMessage = null,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
+                    onOpenTrainingVideo = { },
+                    onOpenFlashDrive = { },
                     onExitComputer = onExitComputer
                 )
                 ReportSubmittedOkDialog(
@@ -159,11 +180,48 @@ fun RainbowOsOverlay(
                     toastMessage = null,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
+                    onOpenTrainingVideo = { },
+                    onOpenFlashDrive = { },
                     onExitComputer = onExitComputer
                 )
                 ServiceReportingDataWindow(
                     rows = com.example.game.NightShiftScript.buildServiceReportData(prologue),
                     onClose = { onOpenMode(RainbowScreenMode.DESKTOP) }
+                )
+            }
+            RainbowScreenMode.FLASH_DRIVE_FOLDER -> {
+                RainbowDesktopScreen(
+                    toastMessage = null,
+                    onDesktopToast = { },
+                    onOpenServiceReporting = { },
+                    onOpenTrainingVideo = { },
+                    onOpenFlashDrive = { },
+                    onExitComputer = onExitComputer
+                )
+                FlashDriveFolderWindow(
+                    onOpenVideo = onOpenVideo,
+                    onClose = { onOpenMode(RainbowScreenMode.DESKTOP) }
+                )
+            }
+            RainbowScreenMode.VIDEO_PLAYER -> {
+                val vidId = activeVideoId ?: com.example.game.Night2FinaleScript.VIDEO_EMPLOYEE_TRAINING.id
+                RainbowDesktopScreen(
+                    toastMessage = null,
+                    onDesktopToast = { },
+                    onOpenServiceReporting = { },
+                    onOpenTrainingVideo = { },
+                    onOpenFlashDrive = { },
+                    onExitComputer = onExitComputer
+                )
+                RainbowVideoPlayerWindow(
+                    video = com.example.game.Night2FinaleScript.videoById(vidId),
+                    onClose = {
+                        if (vidId == com.example.game.Night2FinaleScript.VIDEO_EMPLOYEE_TRAINING.id) {
+                            onOpenMode(RainbowScreenMode.DESKTOP)
+                        } else {
+                            onOpenMode(RainbowScreenMode.FLASH_DRIVE_FOLDER)
+                        }
+                    }
                 )
             }
         }
@@ -516,6 +574,8 @@ private fun RainbowDesktopScreen(
     toastMessage: String?,
     onDesktopToast: (String) -> Unit,
     onOpenServiceReporting: () -> Unit,
+    onOpenTrainingVideo: () -> Unit,
+    onOpenFlashDrive: () -> Unit,
     onExitComputer: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -709,11 +769,11 @@ private fun RainbowDesktopScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    DockIconItem("Employee Training.mp4", IconKind.CONE) {
-                        onDesktopToast("Video de entrenamiento no disponible.")
+                    DockIconItem("Employee Training.mp4", IconKind.CONE, tag = "dock_training_video") {
+                        onOpenTrainingVideo()
                     }
-                    DockIconItem("Flash Drive Media", IconKind.FLASH_FOLDER) {
-                        onDesktopToast("Sin unidad USB insertada.")
+                    DockIconItem("Flash Drive Media", IconKind.FLASH_FOLDER, tag = "dock_flash_drive") {
+                        onOpenFlashDrive()
                     }
                 }
                 DockIconItem("BIN", IconKind.BIN) {
@@ -799,11 +859,12 @@ private fun DesktopIconItem(
 }
 
 @Composable
-private fun DockIconItem(label: String, kind: IconKind, onClick: () -> Unit) {
+private fun DockIconItem(label: String, kind: IconKind, tag: String? = null, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .minimumInteractiveComponentSize()
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .clickable(onClick = onClick)
             .padding(2.dp)
     ) {
@@ -893,15 +954,16 @@ private fun ServiceReportingFormWindow(
     initialWind: String,
     initialWeather: String,
     initialReporter: String,
+    timeDisplay: String = "11:32 pm",
     onClose: () -> Unit,
     onSubmit: (String, String, String, String, String) -> Unit
 ) {
-    var temperature by remember { mutableStateOf(initialTemp) }
-    var windSpeed by remember { mutableStateOf(initialWind) }
-    var weather by remember { mutableStateOf(initialWeather) }
+    var temperature by remember(initialTemp) { mutableStateOf(initialTemp) }
+    var windSpeed by remember(initialWind) { mutableStateOf(initialWind) }
+    var weather by remember(initialWeather) { mutableStateOf(initialWeather) }
     var weatherExpanded by remember { mutableStateOf(false) }
-    var hikers by remember { mutableStateOf("") }
-    var reportedBy by remember { mutableStateOf(initialReporter) }
+    var hikers by remember(timeDisplay) { mutableStateOf("") }
+    var reportedBy by remember(initialReporter) { mutableStateOf(initialReporter) }
     var formError by remember { mutableStateOf<String?>(null) }
 
     Box(
@@ -1008,7 +1070,7 @@ private fun ServiceReportingFormWindow(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ReadOnlyBoxRow("Date", "6/11/2002")
-                        ReadOnlyBoxRow("Time", "11:32 pm")
+                        ReadOnlyBoxRow("Time", timeDisplay)
                     }
 
                     // Temperature

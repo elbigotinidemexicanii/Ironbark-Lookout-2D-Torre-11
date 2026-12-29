@@ -174,6 +174,31 @@ fun InGameHudAndDialogue(
                     )
                 }
             }
+            if (uiState.prologue.n2KaylaUnread && !uiState.prologue.n2Ending227Reached) {
+                Row(
+                    modifier = Modifier
+                        .background(Color(0xE81C2330), RoundedCornerShape(4.dp))
+                        .border(1.5.dp, Color(0xFFD69EE3), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 8.dp, vertical = 5.dp)
+                        .testTag("kayla_unread_badge"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PhoneAndroid,
+                        contentDescription = null,
+                        tint = Color(0xFFD69EE3),
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "Kayla (sin leer)",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = Color(0xFFF3D8FA),
+                            fontSize = 9.sp
+                        )
+                    )
+                }
+            }
         }
 
         // TOP RIGHT: Scene title + Clock + Pause button
@@ -713,7 +738,28 @@ private fun currentObjectiveHint(s: GameUiState): String {
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "SAL HACIA GOLD CREEK TRAIL"
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_RETURN_CROSSROADS -> "← REGRESA AL CRUCE Y A TORRE 11"
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_RETURN_RADIO_DEBRIEF -> "HABLA CON CONNOR EN LA RADIO"
-            pr.nightShiftStage == com.example.game.NightShiftStage.GC_FINAL_DONE -> "FIN DE ESTA ACTUALIZACIÓN"
+            pr.nightShiftStage == com.example.game.NightShiftStage.GC_FINAL_DONE -> "BAJA POR MÁS LEÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_NEED_FIREWOOD -> if (!pr.n2HasFirewood) "BAJA AL COBERTIZO POR LEÑA" else "SUBE A LA TORRE 11"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_LIGHT_STOVE -> "AVIVA LA ESTUFA CON LA LEÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_CHECK_WEATHER -> when {
+                !pr.n2WindChecked -> "MIDE EL AIRE (19 KNOTS)"
+                !pr.n2TempChecked -> "MIRA EL TERMÓMETRO (46.5)"
+                !pr.n2ReportSubmitted -> "PC: CLOUD · 1 · TU NOMBRE"
+                else -> "SAL DE LA COMPUTADORA"
+            }
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_SUBMIT_REPORT -> "PC: CLOUD · 1 · TU NOMBRE"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_COOK_FRIDGE -> "REFRIGERADOR: PIZZA PASTA BAKE"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_PUT_IN_OVEN -> "METE LA CACEROLA AL HORNO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_WATCH_PC_VIDEOS -> when {
+                !pr.n2WatchedTraining -> "PC: EMPLOYEE TRAINING.MP4"
+                !pr.n2OpenedFlashDrive -> "PC: FLASH DRIVE MEDIA"
+                else -> "SAL DE LA COMPUTADORA"
+            }
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_CONNOR_FINAL_CALL -> "HABLA CON CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_TAKE_FROM_OVEN -> "SACA LA CACEROLA DEL HORNO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_EAT_ON_BED -> "SIÉNTATE EN LA CAMA A COMER"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_LIGHTS_OFF_SLEEP -> if (s.progress.lightsOn) "APAGA LA LUZ" else "VE A DORMIR A LA CAMA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_ENDING_227 -> "2:27 AM"
             else -> when (pr.towerArrivalStage) {
                 com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
                 com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"

@@ -65,7 +65,19 @@ enum class NightShiftStage {
     GC_ENDING_907,
     GC_RETURN_CROSSROADS,
     GC_RETURN_RADIO_DEBRIEF,
-    GC_FINAL_DONE
+    GC_FINAL_DONE,
+    N2_NEED_FIREWOOD,
+    N2_LIGHT_STOVE,
+    N2_CHECK_WEATHER,
+    N2_SUBMIT_REPORT,
+    N2_COOK_FRIDGE,
+    N2_PUT_IN_OVEN,
+    N2_WATCH_PC_VIDEOS,
+    N2_CONNOR_FINAL_CALL,
+    N2_TAKE_FROM_OVEN,
+    N2_EAT_ON_BED,
+    N2_LIGHTS_OFF_SLEEP,
+    N2_ENDING_227
 }
 
 enum class TowerArrivalStage {
@@ -88,7 +100,9 @@ enum class RainbowScreenMode {
     DESKTOP,
     REPORT_FORM,
     REPORT_OK,
-    REPORT_DATA
+    REPORT_DATA,
+    FLASH_DRIVE_FOLDER,
+    VIDEO_PLAYER
 }
 
 enum class BillyStage {
@@ -445,7 +459,29 @@ data class PrologueProgress(
     val campFireExtinguished: Boolean = false,
     val ending907Reached: Boolean = false,
     val after907Return: Boolean = false,
-    val finalDebriefDone: Boolean = false
+    val finalDebriefDone: Boolean = false,
+    // Night 2 finale after Connor's Gold Creek radio debrief
+    val n2HasFirewood: Boolean = false,
+    val n2SawShedShadow: Boolean = false,
+    val n2WoodPlaced: Boolean = false,
+    val n2StoveLit: Boolean = false,
+    val n2KaylaUnread: Boolean = false,
+    val n2WindChecked: Boolean = false,
+    val n2TempChecked: Boolean = false,
+    val n2ReportSubmitted: Boolean = false,
+    val n2SubmittedTemp: String = "46.5",
+    val n2SubmittedWind: String = "19",
+    val n2SubmittedWeather: String = "Cloud",
+    val n2SubmittedHikers: String = "1",
+    val n2SubmittedReporter: String = "Jack",
+    val n2CasserolePrepped: Boolean = false,
+    val n2CasseroleInOven: Boolean = false,
+    val n2WatchedTraining: Boolean = false,
+    val n2OpenedFlashDrive: Boolean = false,
+    val n2ConnorGoodnightDone: Boolean = false,
+    val n2CasseroleBaked: Boolean = false,
+    val n2CasseroleEaten: Boolean = false,
+    val n2Ending227Reached: Boolean = false
 )
 
 data class DroppedItem(
@@ -554,5 +590,10 @@ data class GameUiState(
     val equippedItemId: String? = null,
     val droppedItems: List<DroppedItem> = emptyList(),
     val nearbyDroppedItem: DroppedItem? = null,
-    val sprayMistTimer: Float = 0f
+    val sprayMistTimer: Float = 0f,
+    val shedShadowTimer: Float = 0f,
+    val showCasserolePrep: Boolean = false,
+    val showEatCasserole: Boolean = false,
+    val showEnding227: Boolean = false,
+    val activeVideoId: String? = null
 )
