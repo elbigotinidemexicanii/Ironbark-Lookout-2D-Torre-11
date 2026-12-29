@@ -20,4 +20,10 @@
     <string name="cd_flashlight">Encender o apagar linterna</string>
     <string name="cd_stealth">Activar o desactivar sigilo</string>
     <string name="cd_close">Cerrar</string>
+    <string name="guide_button_label">GUÍA</string>
+    <string name="guide_title">¿QUÉ HACER?</string>
+    <string name="guide_next_step">SIGUIENTE PASO</string>
+    <string name="guide_steps_title">PROGRESO DE ESTA PARTE</string>
+    <string name="guide_close_ok">ENTENDIDO</string>
+    <string name="cd_story_guide">Consultar qué hacer para seguir la historia</string>
 </resources>

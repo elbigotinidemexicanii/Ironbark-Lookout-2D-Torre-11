@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backpack
 import androidx.compose.material.icons.filled.Coffee
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pause
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -82,6 +84,7 @@ fun InGameHudAndDialogue(
     uiState: GameUiState,
     onPauseClick: () -> Unit,
     onInventoryClick: () -> Unit,
+    onGuideClick: () -> Unit,
     onAdvanceDialogue: () -> Unit,
     onChoiceSelected: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -137,6 +140,37 @@ fun InGameHudAndDialogue(
                 }
             }
 
+            val guideDesc = stringResource(R.string.cd_story_guide)
+            Surface(
+                onClick = onGuideClick,
+                shape = RoundedCornerShape(4.dp),
+                color = if (uiState.showStoryGuide) AmberGlow else SlatePanel,
+                border = BorderStroke(1.5.dp, AmberGlow.copy(alpha = 0.85f)),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("story_guide_button")
+                    .semantics { contentDescription = guideDesc }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.HelpOutline,
+                        contentDescription = null,
+                        tint = if (uiState.showStoryGuide) NightInk else AmberBright,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.guide_button_label),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = if (uiState.showStoryGuide) NightInk else AmberBright
+                        )
+                    )
+                }
+            }
+
             if (uiState.scene == SceneId.TOWER_CABIN && uiState.prologue.connorCallDone) {
                 Row(
                     modifier = Modifier
@@ -160,18 +194,28 @@ fun InGameHudAndDialogue(
             } else {
                 val hint = currentObjectiveHint(uiState)
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .background(SlatePanel, RoundedCornerShape(4.dp))
-                        .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .widthIn(max = 240.dp)
+                        .heightIn(min = 48.dp)
+                        .clickable(onClick = onGuideClick)
                 ) {
-                    Text(
-                        text = hint,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = AmberBright,
-                            fontSize = 10.sp
+                    Box(
+                        modifier = Modifier
+                            .background(SlatePanel, RoundedCornerShape(4.dp))
+                            .border(1.5.dp, SlateBorder, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = hint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = AmberBright,
+                                fontSize = 10.sp
+                            )
                         )
-                    )
+                    }
                 }
             }
             if (uiState.prologue.n2KaylaUnread && !uiState.prologue.n2Ending227Reached) {

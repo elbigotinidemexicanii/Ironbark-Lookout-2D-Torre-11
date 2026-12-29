@@ -75,6 +75,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showCredits = false,
                 showExitConfirm = false,
                 showInventoryPanel = false,
+                showStoryGuide = false,
                 showMissingBoard = false,
                 showTimeCardText = null,
                 playerX = 240f,
@@ -223,6 +224,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showCredits = false,
                 showExitConfirm = false,
                 showInventoryPanel = false,
+                showStoryGuide = false,
                 showMissingBoard = false,
                 showTimeCardText = null,
                 playerX = cp.playerX,
@@ -325,7 +327,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         inputX = 0f
         inputY = 0f
         audio.setAmbientPaused(true)
-        _uiState.update { it.copy(screen = AppScreen.PAUSED, isMoving = false, showInventoryPanel = false) }
+        _uiState.update { it.copy(screen = AppScreen.PAUSED, isMoving = false, showInventoryPanel = false, showStoryGuide = false) }
     }
 
     fun resumeGame() {
@@ -351,6 +353,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showCredits = false,
                 showExitConfirm = false,
                 showInventoryPanel = false,
+                showStoryGuide = false,
                 activeDialogue = null,
                 activeChoice = null,
                 isMoving = false
@@ -361,7 +364,32 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun openOptions(open: Boolean) = _uiState.update { it.copy(showOptions = open) }
     fun openCredits(open: Boolean) = _uiState.update { it.copy(showCredits = open) }
     fun openExitConfirm(open: Boolean) = _uiState.update { it.copy(showExitConfirm = open) }
-    fun toggleInventoryPanel() = _uiState.update { it.copy(showInventoryPanel = !it.showInventoryPanel) }
+    fun toggleInventoryPanel() = _uiState.update {
+        val next = !it.showInventoryPanel
+        it.copy(showInventoryPanel = next, showStoryGuide = if (next) false else it.showStoryGuide)
+    }
+
+    fun toggleStoryGuide() {
+        val next = !_uiState.value.showStoryGuide
+        if (next) {
+            inputX = 0f
+            inputY = 0f
+        }
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showStoryGuide = next,
+                showInventoryPanel = if (next) false else it.showInventoryPanel,
+                isMoving = if (next) false else it.isMoving
+            )
+        }
+    }
+
+    fun closeStoryGuide() {
+        if (!_uiState.value.showStoryGuide) return
+        audio.playSwitchClick()
+        _uiState.update { it.copy(showStoryGuide = false) }
+    }
     fun closeMissingBoard() {
         audio.playSwitchClick()
         _uiState.update { it.copy(showMissingBoard = false) }
@@ -3771,6 +3799,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             s.showOptions -> { openOptions(false); true }
             s.showCredits -> { openCredits(false); true }
             s.showExitConfirm -> { openExitConfirm(false); true }
+            s.showStoryGuide -> { closeStoryGuide(); true }
             s.showInventoryPanel -> { toggleInventoryPanel(); true }
             s.screen == AppScreen.PLAYING && s.activeDialogue != null -> { advanceDialogue(); true }
             s.screen == AppScreen.PLAYING -> { pauseGame(); true }

@@ -104,6 +104,7 @@ private fun IronbarkApp(
                 if (uiState.showRainbowComputer || uiState.showCameraViewfinder || uiState.showBinocularsSmoke ||
                     uiState.showKaylaPhone || uiState.show837Card || uiState.showEnding907 ||
                     uiState.showCasserolePrep || uiState.showEatCasserole || uiState.showEnding227 ||
+                    uiState.showStoryGuide ||
                     uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
                 ) {
                     return@onPreviewKeyEvent false
@@ -187,6 +188,7 @@ private fun IronbarkApp(
                         uiState = uiState,
                         onPauseClick = { viewModel.pauseGame() },
                         onInventoryClick = { viewModel.toggleInventoryPanel() },
+                        onGuideClick = { viewModel.toggleStoryGuide() },
                         onAdvanceDialogue = { viewModel.advanceDialogue() },
                         onChoiceSelected = { id -> viewModel.onChoiceSelected(id) }
                     )
@@ -213,6 +215,13 @@ private fun IronbarkApp(
                 onDropItem = { id -> viewModel.dropItem(id) },
                 onToggleFlashlight = { viewModel.toggleFlashlight() },
                 onClose = { viewModel.toggleInventoryPanel() }
+            )
+        }
+
+        if (uiState.showStoryGuide) {
+            com.example.ui.StoryGuideOverlay(
+                uiState = uiState,
+                onClose = { viewModel.closeStoryGuide() }
             )
         }
 

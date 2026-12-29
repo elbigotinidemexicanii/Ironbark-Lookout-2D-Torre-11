@@ -520,6 +520,7 @@ data class GameUiState(
     val showCredits: Boolean = false,
     val showExitConfirm: Boolean = false,
     val showInventoryPanel: Boolean = false,
+    val showStoryGuide: Boolean = false,
     val showMissingBoard: Boolean = false,
     val showTimeCardText: String? = null,
     val hasSavedGame: Boolean = false,
