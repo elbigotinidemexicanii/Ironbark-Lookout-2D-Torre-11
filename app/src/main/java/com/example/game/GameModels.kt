@@ -77,7 +77,17 @@ enum class NightShiftStage {
     N2_TAKE_FROM_OVEN,
     N2_EAT_ON_BED,
     N2_LIGHTS_OFF_SLEEP,
-    N2_ENDING_227
+    N2_ENDING_227,
+    N3_WAKE_227_IN_BED,
+    N3_STAND_AVOID_LIGHT,
+    N3_WAIT_HORNED_SHADOW,
+    N3_OPEN_DOOR_SKULL,
+    N3_CALL_CONNOR,
+    N3_GO_TO_SLEEP,
+    N3_NOCHE3_CARD,
+    N3_MONOLOGUE_CARD,
+    N3_TIME_834_CARD,
+    N3_ENDING_834
 }
 
 enum class TowerArrivalStage {
@@ -482,7 +492,11 @@ data class PrologueProgress(
     val n2ConnorGoodnightDone: Boolean = false,
     val n2CasseroleBaked: Boolean = false,
     val n2CasseroleEaten: Boolean = false,
-    val n2Ending227Reached: Boolean = false
+    val n2Ending227Reached: Boolean = false,
+    val n3SawHornedShadow: Boolean = false,
+    val n3SawSkullAtDoor: Boolean = false,
+    val n3ConnorCallDone: Boolean = false,
+    val n3Ending834Reached: Boolean = false
 )
 
 data class DroppedItem(
@@ -598,5 +612,15 @@ data class GameUiState(
     val showCasserolePrep: Boolean = false,
     val showEatCasserole: Boolean = false,
     val showEnding227: Boolean = false,
-    val activeVideoId: String? = null
+    val activeVideoId: String? = null,
+    // Night 3 (2:27 AM -> 8:34 PM dusk ending)
+    val sleeplessEffect: Boolean = false,
+    val windowShadowTimer: Float = 0f,
+    val hornedShadowVisible: Boolean = false,
+    val hornedShadowTimer: Float = 0f,
+    val showDiscoveredGameOver: Boolean = false,
+    val showSkullAtDoor: Boolean = false,
+    val showNoche3Card: Boolean = false,
+    val showNoche3Monologue: Boolean = false,
+    val showTime834Card: Boolean = false
 )

@@ -104,6 +104,8 @@ private fun IronbarkApp(
                 if (uiState.showRainbowComputer || uiState.showCameraViewfinder || uiState.showBinocularsSmoke ||
                     uiState.showKaylaPhone || uiState.show837Card || uiState.showEnding907 ||
                     uiState.showCasserolePrep || uiState.showEatCasserole || uiState.showEnding227 ||
+                    uiState.showDiscoveredGameOver || uiState.showSkullAtDoor || uiState.showNoche3Card ||
+                    uiState.showNoche3Monologue || uiState.showTime834Card ||
                     uiState.showStoryGuide ||
                     uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
                 ) {
@@ -351,6 +353,51 @@ private fun IronbarkApp(
 
         if (uiState.showEnding227) {
             com.example.ui.Ending227Overlay(
+                onContinue = { viewModel.wakeUpAt227() },
+                onOpenMenu = { viewModel.pauseGame() }
+            )
+        }
+
+        if (uiState.sleeplessEffect && uiState.screen == AppScreen.PLAYING) {
+            com.example.ui.SleeplessVignetteOverlay()
+        }
+
+        if (uiState.showDiscoveredGameOver) {
+            com.example.ui.DiscoveredGameOverOverlay(
+                onRetry = { viewModel.retryFrom227() },
+                onOpenMenu = { viewModel.pauseGame() }
+            )
+        }
+
+        if (uiState.showSkullAtDoor) {
+            com.example.ui.SkullAtDoorOverlay(
+                onGoInsideAndClose = { viewModel.closeDoorAfterSkull() }
+            )
+        }
+
+        if (uiState.showNoche3Card) {
+            com.example.ui.Noche3CardOverlay(
+                onContinue = { viewModel.finishNoche3Card() }
+            )
+        }
+
+        if (uiState.showNoche3Monologue) {
+            com.example.ui.Noche3MonologueOverlay(
+                onContinue = { viewModel.finishNoche3Monologue() }
+            )
+        }
+
+        if (uiState.showTime834Card) {
+            com.example.ui.Time834CardOverlay(
+                onContinue = { viewModel.finishTime834Card() }
+            )
+        }
+
+        if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_ENDING_834 &&
+            !uiState.showTime834Card && !uiState.showNoche3Monologue && !uiState.showNoche3Card &&
+            uiState.screen == AppScreen.PLAYING
+        ) {
+            com.example.ui.Ending834Banner(
                 onOpenMenu = { viewModel.pauseGame() }
             )
         }

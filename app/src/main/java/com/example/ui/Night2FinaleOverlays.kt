@@ -474,10 +474,11 @@ private fun CasseroleDishGraphic(
 }
 
 /**
- * Full black screen showing "2:27 AM" — stays here until the next update.
+ * Full black screen showing "2:27 AM" — tap to wake up in Night 3.
  */
 @Composable
 fun Ending227Overlay(
+    onContinue: () -> Unit,
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -485,19 +486,44 @@ fun Ending227Overlay(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
+            .clickable { onContinue() }
             .testTag("ending_227_overlay")
     ) {
-        Text(
-            text = "2:27 AM",
-            fontFamily = FontFamily.Monospace,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 52.sp,
-            letterSpacing = 6.sp,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .testTag("ending_227_text")
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Text(
+                text = "2:27 AM",
+                fontFamily = FontFamily.Monospace,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 52.sp,
+                letterSpacing = 6.sp,
+                modifier = Modifier.testTag("ending_227_text")
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            Surface(
+                onClick = onContinue,
+                color = Color(0xFF171B24),
+                border = BorderStroke(1.5.dp, Color(0xFF8C97AB)),
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("ending_227_continue_button")
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 24.dp)) {
+                    Text(
+                        text = "CONTINUAR",
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFE7ECF4),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        letterSpacing = 2.sp
+                    )
+                }
+            }
+        }
         Surface(
             onClick = onOpenMenu,
             color = Color(0xFF14181F),

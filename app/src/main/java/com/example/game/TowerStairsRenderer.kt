@@ -50,8 +50,43 @@ object TowerStairsRenderer {
         val buf = core.buffer
         val w = buf.width
         val h = buf.height
-        val isDay = state.prologue.isDay2 && !state.prologue.after907Return
-        if (isDay) {
+        val isDusk834 = state.prologue.nightShiftStage == NightShiftStage.N3_ENDING_834
+        val isDay = state.prologue.isDay2 && !state.prologue.after907Return && !isDusk834
+        if (isDusk834) {
+            // 8:34 PM deep twilight indigo-violet-rose dusk sky
+            for (y in 0 until h) {
+                val t = y.toFloat() / h
+                val r = (18 + t * t * 116).toInt().coerceIn(0, 255)
+                val g = (20 + t * 52 + t * t * 18).toInt().coerceIn(0, 255)
+                val b = (56 + (1f - kotlin.math.abs(t - 0.55f) * 1.4f).coerceAtLeast(0f) * 58).toInt().coerceIn(0, 255)
+                val col = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                val row = y * w
+                for (x in 0 until w) buf.pixels[row + x] = col
+            }
+            // Faint warm sunset glow low on the horizon
+            buf.blendRect(0, h - 78, w, 40, 0xFFB86B4E.toInt(), 62)
+            buf.blendRect(0, h - 46, w, 26, 0xFFD98F5B.toInt(), 42)
+            // Twinkling dusk stars in upper half of sky
+            for (i in 0..38) {
+                val sx = (i * 73 + 19) % w
+                val sy = (i * 41 + 9) % (h / 2)
+                val twinkle = 120 + (kotlin.math.sin(timeSec * 2.2f + i * 1.7f) * 95f).toInt()
+                buf.blendRect(sx, sy, 1, 1, 0xFFF4ECFF.toInt(), twinkle.coerceIn(40, 240))
+                if (i % 7 == 0) {
+                    buf.blendRect(sx + 1, sy, 1, 1, 0xFFD9E6FF.toInt(), (twinkle * 0.5f).toInt())
+                }
+            }
+            // Slow drifting dusk clouds
+            for (c in 0..3) {
+                val cx = (((timeSec * 5f + c * 145f) % (w + 110)) - 55f).toInt()
+                val cy = 36 + c * 22
+                buf.blendRect(cx, cy, 74, 8, 0xFF3E355C.toInt(), 90)
+                buf.blendRect(cx + 14, cy - 5, 42, 6, 0xFF5D466E.toInt(), 75)
+            }
+            for (i in 0..16) {
+                core.drawPineSilhouettePublic(i * 30 + 6, h - 10, 62 + (i % 4) * 14, 0xFF151829.toInt())
+            }
+        } else if (isDay) {
             // Bright sunrise/morning golden-pink-to-blue gradient sky
             for (y in 0 until h) {
                 val t = y.toFloat() / h

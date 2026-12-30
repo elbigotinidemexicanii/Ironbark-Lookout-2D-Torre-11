@@ -145,6 +145,7 @@ class PixelRenderer {
         drawExteriorForest(timeSec, night, isDay2)
         drawBalconyRim()
         drawCabinWallsAndWindows(night, isDay2)
+        drawNight3OutsideShadows(timeSec, state)
         drawCabinFloorAndRug()
         drawSouthDoorAndSwitch(state.progress.lightsOn, state.prologue.doorClosed)
 
@@ -522,6 +523,52 @@ class PixelRenderer {
         buffer.fillRect(cr - 104, cb - 2, 104, 3, glassCol)
         buffer.fillRect(cl, cb - 6, 104, 1, woodTrim)
         buffer.fillRect(cr - 104, cb - 6, 104, 1, woodTrim)
+    }
+
+    private fun drawNight3OutsideShadows(timeSec: Float, state: GameUiState) {
+        val cl = CabinMap.CABIN_LEFT
+        val ct = CabinMap.CABIN_TOP
+        val cr = CabinMap.CABIN_RIGHT
+
+        // Brief shadow zipping past outside the north window (~1.0s)
+        if (state.windowShadowTimer > 0f) {
+            val frac = (1f - (state.windowShadowTimer / 1.0f)).coerceIn(0f, 1f)
+            val sx = (cl - 20 + frac * ((cr - cl) + 40)).roundToInt()
+            val sy = ct - 22
+            buffer.blendRect(sx - 9, sy + 8, 18, 24, 0xFF030407.toInt(), 215)
+            buffer.blendRect(sx - 6, sy + 1, 12, 9, 0xFF030407.toInt(), 225)
+            // Brief blurred streak inside north glass
+            if (sx in cl..cr) {
+                buffer.blendRect(sx - 8, ct + 1, 16, 9, 0xFF020306.toInt(), 185)
+            }
+        }
+
+        // Standing tall silhouette WITH HORNS staring in through the north panoramic window
+        if (state.hornedShadowVisible) {
+            val cx = (cl + cr) / 2 + 28
+            val headY = ct - 18
+            val sway = (sin(timeSec * 1.4f) * 1.0f).roundToInt()
+            val sx = cx + sway
+            val dark = 0xFF030407.toInt()
+            // Subtle cold backlight aura so the horned silhouette reads vividly against the night forest
+            buffer.blendRect(sx - 18, headY - 12, 36, 40, 0xFF283A52.toInt(), 75)
+            // Shoulders & torso rising just behind the north cabin wall & visible across glass
+            buffer.fillRect(sx - 9, headY + 10, 18, 18, dark)
+            buffer.fillRect(sx - 6, headY + 2, 12, 9, dark)
+            // Two unmistakable curved horns flaring up into the night
+            buffer.blendLine(sx - 4, headY + 2, sx - 10, headY - 5, dark, 255)
+            buffer.blendLine(sx - 10, headY - 5, sx - 14, headY - 11, dark, 255)
+            buffer.blendLine(sx - 5, headY + 2, sx - 11, headY - 6, dark, 255)
+            buffer.blendLine(sx + 4, headY + 2, sx + 10, headY - 5, dark, 255)
+            buffer.blendLine(sx + 10, headY - 5, sx + 14, headY - 11, dark, 255)
+            buffer.blendLine(sx + 5, headY + 2, sx + 11, headY - 6, dark, 255)
+            // Faint reflection right inside the north window glass
+            buffer.blendRect(sx - 9, ct, 18, 10, 0xFF020306.toInt(), 195)
+            // Pinpoint pale staring eyes
+            val blink = if ((timeSec * 0.7f) % 4f < 0.08f) 40 else 200
+            buffer.blendRect(sx - 3, headY + 6, 1, 1, 0xFFD9C7A3.toInt(), blink)
+            buffer.blendRect(sx + 2, headY + 6, 1, 1, 0xFFD9C7A3.toInt(), blink)
+        }
     }
 
     private fun drawCabinFloorAndRug() {

@@ -167,6 +167,10 @@ class GameStorage(context: Context) {
             .putBoolean("pr_n2_cass_baked", pr.n2CasseroleBaked)
             .putBoolean("pr_n2_cass_eaten", pr.n2CasseroleEaten)
             .putBoolean("pr_n2_end_227", pr.n2Ending227Reached)
+            .putBoolean("pr_n3_horned", pr.n3SawHornedShadow)
+            .putBoolean("pr_n3_skull", pr.n3SawSkullAtDoor)
+            .putBoolean("pr_n3_connor", pr.n3ConnorCallDone)
+            .putBoolean("pr_n3_end_834", pr.n3Ending834Reached)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -337,7 +341,11 @@ class GameStorage(context: Context) {
             n2ConnorGoodnightDone = prefs.getBoolean("pr_n2_connor_gn", false),
             n2CasseroleBaked = prefs.getBoolean("pr_n2_cass_baked", false),
             n2CasseroleEaten = prefs.getBoolean("pr_n2_cass_eaten", false),
-            n2Ending227Reached = prefs.getBoolean("pr_n2_end_227", false)
+            n2Ending227Reached = prefs.getBoolean("pr_n2_end_227", false),
+            n3SawHornedShadow = prefs.getBoolean("pr_n3_horned", false),
+            n3SawSkullAtDoor = prefs.getBoolean("pr_n3_skull", false),
+            n3ConnorCallDone = prefs.getBoolean("pr_n3_connor", false),
+            n3Ending834Reached = prefs.getBoolean("pr_n3_end_834", false)
         )
         return SavedCheckpoint(
             scene = scene,

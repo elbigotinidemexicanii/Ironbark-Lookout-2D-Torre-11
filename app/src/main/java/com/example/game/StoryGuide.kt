@@ -323,6 +323,7 @@ object StoryGuide {
             NightShiftStage.DAY2_FINISH_COFFEE -> "Presiona ACCIÓN para terminarte el café que queda en tu taza."
             NightShiftStage.DAY2_ENTER_CABIN -> "Camina a la puerta de ARRIBA y presiona ACCIÓN para entrar (suena la radio)."
             NightShiftStage.DAY2_LOOK_SMOKE -> "Usa los binoculares en el balcón para buscar el humo blanco en el norte."
+            NightShiftStage.N3_ENDING_834 -> "Has llegado al final actual (8:34 PM). Disfruta el cielo del anochecer o abre el MENÚ."
             else -> "Sube caminando hasta la puerta de ARRIBA y presiona ACCIÓN para entrar a la Torre 11."
         }
         return StoryGuideInfo(
@@ -441,9 +442,58 @@ object StoryGuide {
 
             stage == NightShiftStage.N2_ENDING_227 -> StoryGuideInfo(
                 chapter = "2:27 AM",
+                nextAction = "Toca la pantalla o el botón CONTINUAR para despertar en la Noche 3.",
+                summary = "Algo se mueve afuera de la Torre 11 en plena madrugada.",
+                tip = "Prepárate: no prendas la luz cuando te levantes."
+            )
+
+            // Night 3 sequence (2:27 AM -> 8:34 PM)
+            stage == NightShiftStage.N3_WAKE_227_IN_BED -> StoryGuideInfo(
+                chapter = "Noche 3 — 2:27 AM",
+                nextAction = "Presiona ACCIÓN para levantarte de la cama, pero NO prendas la luz.",
+                summary = "Pasó una sombra muy rápido frente a tu ventana. Sientes que no estás solo.",
+                tip = "Si tocas el interruptor de la luz te descubrirán."
+            )
+
+            stage == NightShiftStage.N3_STAND_AVOID_LIGHT || stage == NightShiftStage.N3_WAIT_HORNED_SHADOW -> StoryGuideInfo(
+                chapter = "Noche 3 — La sombra con cuernos",
+                nextAction = "Quédate quieto en la oscuridad y espera unos segundos a que la sombra con cuernos se vaya.",
+                summary = "Hay una silueta parada afuera con cuernos observando hacia adentro.",
+                tip = "NO prendas la luz de la cabaña o perderás y reiniciarás a las 2:27 AM."
+            )
+
+            stage == NightShiftStage.N3_OPEN_DOOR_SKULL -> StoryGuideInfo(
+                chapter = "Noche 3 — Revisar la puerta",
+                nextAction = "Camina hacia la puerta principal (abajo) y presiona ACCIÓN para abrirla y ver qué dejaron.",
+                summary = "Las sombras se acaban de ir. Tienes que asegurarte de qué pasó afuera.",
+                tip = "La puerta está en la pared sur de la torre."
+            )
+
+            stage == NightShiftStage.N3_CALL_CONNOR -> StoryGuideInfo(
+                chapter = "Noche 3 — Contactar a Connor",
+                nextAction = "Ve al escritorio de la radio CB y presiona ACCIÓN para avisarle a Connor sobre el cráneo.",
+                summary = "La única cosa lógica que pensaste es en llamar a Connor por la radio.",
+                tip = "Responde las opciones durante la conversación."
+            )
+
+            stage == NightShiftStage.N3_GO_TO_SLEEP -> StoryGuideInfo(
+                chapter = "Noche 3 — Descansar",
+                nextAction = "Camina hacia tu cama y presiona ACCIÓN para intentar dormir.",
+                summary = "Lo que dijo Connor no tenía mucho sentido, pero no puedes hacer nada más en la oscuridad.",
+                tip = "Al dormir avanzará la historia hacia la tarjeta de Noche 3."
+            )
+
+            stage == NightShiftStage.N3_NOCHE3_CARD || stage == NightShiftStage.N3_MONOLOGUE_CARD || stage == NightShiftStage.N3_TIME_834_CARD -> StoryGuideInfo(
+                chapter = "Noche 3",
+                nextAction = "Toca la pantalla para continuar.",
+                summary = "Pasas al anochecer del día siguiente."
+            )
+
+            stage == NightShiftStage.N3_ENDING_834 -> StoryGuideInfo(
+                chapter = "8:34 PM",
                 nextAction = "Has llegado al final actual de la historia.",
-                summary = "La pantalla permanece en 2:27 AM hasta la próxima actualización.",
-                tip = "Puedes usar el botón MENÚ si deseas reiniciar o volver al inicio."
+                summary = "Estás afuera de la torre mirando el cielo a las 8:34 PM.",
+                tip = "Usa el botón MENÚ si deseas reiniciar o volver al inicio."
             )
 
             // Gold Creek debrief & Day 2
