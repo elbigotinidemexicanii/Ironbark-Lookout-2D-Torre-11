@@ -34,6 +34,7 @@ object CabinMap {
     val STOVE_RECT = PixelRect(326f, 96f, 28f, 28f)
     val COUNTER_RECT = PixelRect(328f, 130f, 26f, 38f)
     val FRIDGE_RECT = PixelRect(324f, 176f, 30f, 36f)
+    val SINK_RECT = PixelRect(190f, 198f, 26f, 16f)
     val DOOR_RECT = PixelRect(224f, 208f, 32f, 12f)
     val RUG_RECT = PixelRect(198f, 122f, 84f, 44f)
     val STOOL_RECT = PixelRect(184f, 96f, 14f, 10f)
@@ -212,6 +213,21 @@ object CabinMap {
             kind = ActionKind.HAND,
             zone = PixelRect(228f, 108f, 30f, 24f),
             promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_MICROWAVE,
+            label = "Microondas",
+            kind = ActionKind.FOOD,
+            zone = PixelRect(306f, 128f, 28f, 44f),
+            promptOffsetX = 12f,
+            promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_SINK,
+            label = "Lavamanos",
+            kind = ActionKind.WATER,
+            zone = PixelRect(184f, 186f, 36f, 28f),
+            promptOffsetY = -10f
         )
     )
 

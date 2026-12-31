@@ -278,6 +278,17 @@ class GameAudio {
         }
     }
 
+    fun playMicrowaveDing() {
+        val amp = 0.28f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 520) { t, progress ->
+            val env = (1f - progress) * (1f - progress)
+            val bell = sin(2.0 * PI * 1568.0 * t).toFloat() * 0.65f +
+                sin(2.0 * PI * 3136.0 * t).toFloat() * 0.35f
+            bell * env * amp
+        }
+    }
+
     private fun playBurst(durationMs: Int, generator: (t: Double, progress: Float) -> Float) {
         thread(isDaemon = true) {
             val count = (sampleRate * durationMs / 1000).coerceAtLeast(128)

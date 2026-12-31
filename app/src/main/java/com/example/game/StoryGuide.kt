@@ -573,8 +573,68 @@ object StoryGuide {
 
             stage == NightShiftStage.N3_BILLY_ENDING -> StoryGuideInfo(
                 chapter = "Suministros guardados",
+                nextAction = "La caja de suministros ya está acomodada en el suelo.",
+                summary = "Continúa con el reporte nocturno en la computadora."
+            )
+
+            stage == NightShiftStage.N3_CHECK_WEATHER_REPORT -> StoryGuideInfo(
+                chapter = "Noche 3 — Reporte meteorológico",
+                nextAction = when {
+                    !pr.n3WindChecked -> "Usa el medidor de aire (en la cabaña o en EQ → USAR) para ver 23 knots."
+                    !pr.n3TempChecked -> "Acércate al termómetro y presiona ACCIÓN para ver 58 °F."
+                    !pr.n3ReportSubmitted -> "Abre la PC → Service Reporting: Temp = 58, Wind = 23, Weather = Cloud, Hikers = 1, Reported by = Jack → Submit."
+                    else -> "Toca OK, revisa la tabla de reportes y sal de la computadora."
+                },
+                summary = "Completa el reporte de hoy en Rainbow 98 con los datos exactos.",
+                steps = listOf(
+                    step("Medir viento (23 knots)", pr.n3WindChecked, !pr.n3WindChecked),
+                    step("Revisar termómetro (58 °F)", pr.n3TempChecked, pr.n3WindChecked && !pr.n3TempChecked),
+                    step("Enviar reporte (Cloud · 1 · Jack)", pr.n3ReportSubmitted, pr.n3WindChecked && pr.n3TempChecked && !pr.n3ReportSubmitted),
+                    step("Salir de la computadora", false, pr.n3ReportSubmitted)
+                )
+            )
+
+            stage == NightShiftStage.N3_LASAGNA_FRIDGE -> StoryGuideInfo(
+                chapter = "Noche 3 — Cena (Lasaña)",
+                nextAction = "Acércate al refrigerador y presiona ACCIÓN para sacar la lasaña que quedó del otro día.",
+                summary = "Tienes hambre después de enviar el reporte."
+            )
+
+            stage == NightShiftStage.N3_LASAGNA_MICROWAVE -> StoryGuideInfo(
+                chapter = "Noche 3 — Microondas",
+                nextAction = "Camina al mostrador derecho (microondas) y presiona ACCIÓN para meter la lasaña a calentar.",
+                summary = "La lasaña está fría; necesita unos segundos en el microondas."
+            )
+
+            stage == NightShiftStage.N3_MICROWAVE_WAIT -> StoryGuideInfo(
+                chapter = "Noche 3 — Calentando lasaña",
+                nextAction = "Espera un momento o ve a la computadora y abre 'Plague.exe' para jugar contra zombies mientras se calienta.",
+                summary = "Al salir de Plague.exe (o terminar el temporizador), la lasaña ya estará lista.",
+                tip = "El ícono de Plague.exe está en la columna izquierda de Rainbow OS."
+            )
+
+            stage == NightShiftStage.N3_TAKE_LASAGNA -> StoryGuideInfo(
+                chapter = "Noche 3 — ¡Lasaña lista!",
+                nextAction = "Regresa al microondas en el mostrador derecho y presiona ACCIÓN para sacar la lasaña caliente.",
+                summary = "El microondas ya sonó."
+            )
+
+            stage == NightShiftStage.N3_EAT_LASAGNA_BED -> StoryGuideInfo(
+                chapter = "Noche 3 — Comer en la cama",
+                nextAction = "Acércate a tu cama y presiona ACCIÓN para sentarte a comer la lasaña.",
+                summary = "Toca el botón de dar bocado hasta terminar la porción."
+            )
+
+            stage == NightShiftStage.N3_DISH_IN_SINK -> StoryGuideInfo(
+                chapter = "Noche 3 — Lavamanos",
+                nextAction = "Lleva el traste sucio al lavamanos (pared inferior junto a la puerta) y presiona ACCIÓN para dejarlo ahí.",
+                summary = "Último paso de esta actualización."
+            )
+
+            stage == NightShiftStage.N3_FINAL_UPDATE_ENDING -> StoryGuideInfo(
+                chapter = "Fin actual",
                 nextAction = "Has llegado al final actual de la historia.",
-                summary = "La caja de suministros ya está acomodada en el suelo hasta la próxima actualización.",
+                summary = "El traste quedó en el lavamanos. La historia continuará en la próxima actualización.",
                 tip = "Usa el botón MENÚ si deseas reiniciar o volver al inicio."
             )
 

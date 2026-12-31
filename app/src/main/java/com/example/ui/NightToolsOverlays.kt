@@ -246,6 +246,7 @@ fun WindMeterOverlay(
  */
 @Composable
 fun ThermometerOverlay(
+    tempText: String = "46.5 °F",
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -303,7 +304,7 @@ fun ThermometerOverlay(
 
                 Column(horizontalAlignment = Alignment.Start) {
                     Text(
-                        text = "46.5 °F",
+                        text = tempText,
                         fontFamily = FontFamily.Monospace,
                         color = Color(0xFFB83226),
                         fontWeight = FontWeight.ExtraBold,

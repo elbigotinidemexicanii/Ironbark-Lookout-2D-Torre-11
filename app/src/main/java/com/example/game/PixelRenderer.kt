@@ -156,8 +156,9 @@ class PixelRenderer {
         drawList.add(CabinMap.BED_RECT.bottom to { drawBed(state.lyingInBed) })
         drawList.add(CabinMap.CLOSET_RECT.bottom to { drawCloset() })
         drawList.add(CabinMap.STOVE_RECT.bottom to { drawStove(timeSec, state.progress.stoveLit, state.prologue) })
-        drawList.add(CabinMap.COUNTER_RECT.bottom to { drawCoffeeCounter(timeSec, state.progress.coffeeBrewed, state.prologue.day2MugPlaced) })
+        drawList.add(CabinMap.COUNTER_RECT.bottom to { drawCoffeeCounter(timeSec, state.progress.coffeeBrewed, state.prologue.day2MugPlaced, state.prologue, state.microwaveTimer) })
         drawList.add(CabinMap.FRIDGE_RECT.bottom to { drawFridge(timeSec, state.prologue) })
+        drawList.add(CabinMap.SINK_RECT.bottom to { drawCabinSink(timeSec, state.prologue) })
         drawList.add(CabinMap.STOOL_RECT.bottom to { drawStool() })
         if (state.prologue.suitcaseDropped) {
             drawList.add(148f to { drawDroppedSuitcase(172, 142) })
@@ -202,6 +203,20 @@ class PixelRenderer {
                     buffer.fillRect(bx, by, 12, 2, 0xFFD0A976.toInt())
                     buffer.fillRect(bx + 5, by, 2, 8, 0xFFDCC094.toInt()) // packing tape
                     buffer.rectBorder(bx, by, 12, 8, 0xFF3E2916.toInt())
+                }
+                if (state.holdingLasagna) {
+                    val lx = jx - 5
+                    val ly = jy - 12
+                    buffer.fillRect(lx, ly, 10, 6, 0xFFE8E2D4.toInt()) // ceramic tray
+                    buffer.fillRect(lx + 1, ly + 1, 8, 4, if (state.prologue.n3LasagnaReady) 0xFFE8BC58.toInt() else 0xFFB83E2A.toInt())
+                    buffer.rectBorder(lx, ly, 10, 6, 0xFF3E2916.toInt())
+                }
+                if (state.holdingDirtyDish) {
+                    val dx = jx - 4
+                    val dy = jy - 11
+                    buffer.fillRect(dx, dy, 8, 5, 0xFFE2DDD2.toInt())
+                    buffer.fillRect(dx + 2, dy + 1, 4, 2, 0xFF9C4736.toInt()) // sauce smear
+                    buffer.rectBorder(dx, dy, 8, 5, 0xFF3E2916.toInt())
                 }
             })
         }
@@ -1033,43 +1048,99 @@ class PixelRenderer {
         }
     }
 
-    private fun drawCoffeeCounter(timeSec: Float, brewed: Boolean, day2MugPlaced: Boolean = false) {
+    private fun drawCoffeeCounter(
+        timeSec: Float,
+        brewed: Boolean,
+        day2MugPlaced: Boolean = false,
+        pr: PrologueProgress = PrologueProgress(),
+        microwaveTimer: Float = 0f
+    ) {
         val c = CabinMap.COUNTER_RECT
         val x = c.x.toInt()
         val y = c.y.toInt()
         val w = c.w.toInt()
         val h = c.h.toInt()
+        val highlightMicro = (pr.nightShiftStage == NightShiftStage.N3_LASAGNA_MICROWAVE ||
+            pr.nightShiftStage == NightShiftStage.N3_TAKE_LASAGNA) && sin(timeSec * 5f) > 0f
+        if (highlightMicro) {
+            buffer.blendRect(x - 2, y + 18, w + 4, 22, 0xFFF2B644.toInt(), 65)
+        }
         buffer.fillRect(x, y, w, h, 0xFF523522.toInt())
         buffer.fillRect(x + 2, y + 2, w - 4, h - 4, 0xFF6E4B32.toInt())
         buffer.rectBorder(x, y, w, h, 0xFF28180E.toInt())
 
-        // Coffee maker base
-        buffer.fillRect(x + 6, y + 7, 14, 16, 0xFF262A30.toInt())
-        buffer.rectBorder(x + 6, y + 7, 14, 16, 0xFF101214.toInt())
+        // Coffee maker base (upper half of counter)
+        buffer.fillRect(x + 6, y + 4, 14, 14, 0xFF262A30.toInt())
+        buffer.rectBorder(x + 6, y + 4, 14, 14, 0xFF101214.toInt())
         // Glass pot filled with dark coffee
-        buffer.fillRect(x + 8, y + 14, 8, 7, if (brewed) 0xFF472515.toInt() else 0xFF8AA4B5.toInt())
-        buffer.fillRect(x + 10, y + 14, 2, 5, if (brewed) 0xFF7D4B30.toInt() else 0xFFC5DBE8.toInt())
+        buffer.fillRect(x + 8, y + 10, 8, 6, if (brewed) 0xFF472515.toInt() else 0xFF8AA4B5.toInt())
+        buffer.fillRect(x + 10, y + 10, 2, 4, if (brewed) 0xFF7D4B30.toInt() else 0xFFC5DBE8.toInt())
         // Power LED
-        buffer.fillRect(x + 17, y + 10, 2, 2, if (brewed) 0xFFFF6B4A.toInt() else 0xFF505B63.toInt())
+        buffer.fillRect(x + 17, y + 7, 2, 2, if (brewed) 0xFFFF6B4A.toInt() else 0xFF505B63.toInt())
 
-        // Ceramic mug next to maker (shows empty morning mug placed on trastero on Day 2!)
+        // Day 2 ceramic mug tucked near coffee maker
         if (day2MugPlaced) {
-            buffer.fillRect(x + 8, y + 26, 8, 7, 0xFFF2ECE0.toInt())
-            buffer.fillRect(x + 9, y + 27, 6, 3, 0xFF7A533E.toInt())
-            buffer.rectBorder(x + 8, y + 26, 8, 7, 0xFF3A2517.toInt())
-        } else {
-            buffer.fillRect(x + 9, y + 27, 7, 6, 0xFFE5DAC4.toInt())
-            buffer.fillRect(x + 10, y + 28, 5, 2, if (brewed) 0xFF4A2513.toInt() else 0xFFC4B79E.toInt())
+            buffer.fillRect(x + 1, y + 11, 5, 5, 0xFFF2ECE0.toInt())
+            buffer.fillRect(x + 2, y + 12, 3, 2, 0xFF7A533E.toInt())
+            buffer.rectBorder(x + 1, y + 11, 5, 5, 0xFF3A2517.toInt())
         }
 
-        // Rising steam wisps when coffee is brewed
+        // Compact retro microwave on the lower half of the counter
+        val mx = x + 3
+        val my = y + 20
+        buffer.fillRect(mx, my, 20, 14, 0xFFD9D6CE.toInt())
+        buffer.rectBorder(mx, my, 20, 14, 0xFF2E2C28.toInt())
+        val isHeating = microwaveTimer > 0f && pr.nightShiftStage == NightShiftStage.N3_MICROWAVE_WAIT
+        val isReady = pr.nightShiftStage == NightShiftStage.N3_TAKE_LASAGNA
+        val glassCol = when {
+            isHeating -> if (sin(timeSec * 8f) > 0f) 0xFFF5B84B.toInt() else 0xFFBD8426.toInt()
+            isReady -> 0xFFE3C87B.toInt()
+            else -> 0xFF1F2833.toInt()
+        }
+        buffer.fillRect(mx + 2, my + 2, 12, 10, glassCol)
+        buffer.fillRect(mx + 15, my + 2, 3, 4, if (isHeating || isReady) 0xFF5CE66B.toInt() else 0xFF223328.toInt()) // timer LED
+        buffer.fillRect(mx + 15, my + 7, 3, 5, 0xFF8C8982.toInt()) // keypad
+
+        // Rising steam wisps when coffee is brewed or lasagna is ready
         if (brewed) {
             for (i in 0..2) {
                 val p = (timeSec * 0.9f + i * 0.33f) % 1f
-                val sy = (y + 13 - p * 12f).toInt()
+                val sy = (y + 9 - p * 10f).toInt()
                 val sx = (x + 11 + sin(timeSec * 3.5f + i * 2f) * 2.5f).toInt()
                 buffer.blendRect(sx, sy, 2, 2, 0xFFEAF2FA.toInt(), ((1f - p) * 145f).toInt())
             }
+        }
+        if (isReady && sin(timeSec * 4f) > 0f) {
+            buffer.blendRect(mx + 6, my - 4, 2, 3, 0xFFFFF0D4.toInt(), 160)
+            buffer.blendRect(mx + 10, my - 6, 2, 3, 0xFFFFF0D4.toInt(), 140)
+        }
+    }
+
+    private fun drawCabinSink(timeSec: Float, pr: PrologueProgress) {
+        val s = CabinMap.SINK_RECT
+        val x = s.x.toInt()
+        val y = s.y.toInt()
+        val w = s.w.toInt()
+        val h = s.h.toInt()
+        if (pr.nightShiftStage == NightShiftStage.N3_DISH_IN_SINK && sin(timeSec * 5f) > 0f) {
+            buffer.blendRect(x - 3, y - 3, w + 6, h + 6, 0xFF7EC8F2.toInt(), 75)
+        }
+        // Wooden vanity cabinet along south wall
+        buffer.fillRect(x, y, w, h, 0xFF4D3422.toInt())
+        buffer.rectBorder(x, y, w, h, 0xFF24160C.toInt())
+        // Porcelain washbasin + dark drain
+        buffer.fillRect(x + 3, y + 2, w - 6, h - 5, 0xFFCBD4DB.toInt())
+        buffer.fillRect(x + 5, y + 4, w - 10, h - 9, 0xFF98A9B8.toInt())
+        buffer.fillRect(x + w / 2 - 1, y + 6, 2, 2, 0xFF2B343D.toInt())
+        // Chrome faucet on rim
+        buffer.fillRect(x + w / 2 - 1, y, 2, 4, 0xFFEAEEF2.toInt())
+        buffer.fillRect(x + w / 2 - 4, y + 1, 2, 2, 0xFF9AA5B0.toInt())
+        buffer.fillRect(x + w / 2 + 2, y + 1, 2, 2, 0xFF9AA5B0.toInt())
+        // Dirty lasagna dish resting inside sink at the end of the update
+        if (pr.n3DishInSink) {
+            buffer.fillRect(x + 8, y + 4, 10, 6, 0xFFEAE5D8.toInt())
+            buffer.fillRect(x + 10, y + 5, 6, 3, 0xFF9C4736.toInt())
+            buffer.rectBorder(x + 8, y + 4, 10, 6, 0xFF3E2916.toInt())
         }
     }
 
@@ -1079,7 +1150,9 @@ class PixelRenderer {
         val y = f.y.toInt()
         val w = f.w.toInt()
         val h = f.h.toInt()
-        if (pr.nightShiftStage == NightShiftStage.N2_COOK_FRIDGE && sin(timeSec * 5f) > 0f) {
+        val highlightFridge = (pr.nightShiftStage == NightShiftStage.N2_COOK_FRIDGE ||
+            pr.nightShiftStage == NightShiftStage.N3_LASAGNA_FRIDGE) && sin(timeSec * 5f) > 0f
+        if (highlightFridge) {
             buffer.blendRect(x - 3, y - 7, w + 6, h + 9, 0xFFF2B644.toInt(), 65)
         }
         buffer.blendRect(x - 1, y + h, w + 1, 3, 0xFF1A100A.toInt(), 95)

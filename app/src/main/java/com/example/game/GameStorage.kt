@@ -179,6 +179,20 @@ class GameStorage(context: Context) {
             .putBoolean("pr_n3_hiker_end", pr.n3HikerEndingReached)
             .putBoolean("pr_n3_billy", pr.n3BillyVisited)
             .putBoolean("pr_n3_box", pr.n3SupplyBoxPlaced)
+            .putBoolean("pr_n3_wind_chk", pr.n3WindChecked)
+            .putBoolean("pr_n3_temp_chk", pr.n3TempChecked)
+            .putBoolean("pr_n3_rep_sub", pr.n3ReportSubmitted)
+            .putString("pr_n3_sub_temp", pr.n3SubmittedTemp)
+            .putString("pr_n3_sub_wind", pr.n3SubmittedWind)
+            .putString("pr_n3_sub_weather", pr.n3SubmittedWeather)
+            .putString("pr_n3_sub_hikers", pr.n3SubmittedHikers)
+            .putString("pr_n3_sub_reporter", pr.n3SubmittedReporter)
+            .putBoolean("pr_n3_las_taken", pr.n3LasagnaTaken)
+            .putBoolean("pr_n3_las_micro", pr.n3LasagnaInMicrowave)
+            .putBoolean("pr_n3_plague", pr.n3PlayedPlague)
+            .putBoolean("pr_n3_las_ready", pr.n3LasagnaReady)
+            .putBoolean("pr_n3_las_eaten", pr.n3LasagnaEaten)
+            .putBoolean("pr_n3_dish_sink", pr.n3DishInSink)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -361,7 +375,21 @@ class GameStorage(context: Context) {
             n3HikerDirectionChosen = prefs.getBoolean("pr_n3_dir_hiker", false),
             n3HikerEndingReached = prefs.getBoolean("pr_n3_hiker_end", false),
             n3BillyVisited = prefs.getBoolean("pr_n3_billy", false),
-            n3SupplyBoxPlaced = prefs.getBoolean("pr_n3_box", false)
+            n3SupplyBoxPlaced = prefs.getBoolean("pr_n3_box", false),
+            n3WindChecked = prefs.getBoolean("pr_n3_wind_chk", false),
+            n3TempChecked = prefs.getBoolean("pr_n3_temp_chk", false),
+            n3ReportSubmitted = prefs.getBoolean("pr_n3_rep_sub", false),
+            n3SubmittedTemp = prefs.getString("pr_n3_sub_temp", "58") ?: "58",
+            n3SubmittedWind = prefs.getString("pr_n3_sub_wind", "23") ?: "23",
+            n3SubmittedWeather = prefs.getString("pr_n3_sub_weather", "Cloud") ?: "Cloud",
+            n3SubmittedHikers = prefs.getString("pr_n3_sub_hikers", "1") ?: "1",
+            n3SubmittedReporter = prefs.getString("pr_n3_sub_reporter", "Jack") ?: "Jack",
+            n3LasagnaTaken = prefs.getBoolean("pr_n3_las_taken", false),
+            n3LasagnaInMicrowave = prefs.getBoolean("pr_n3_las_micro", false),
+            n3PlayedPlague = prefs.getBoolean("pr_n3_plague", false),
+            n3LasagnaReady = prefs.getBoolean("pr_n3_las_ready", false),
+            n3LasagnaEaten = prefs.getBoolean("pr_n3_las_eaten", false),
+            n3DishInSink = prefs.getBoolean("pr_n3_dish_sink", false)
         )
         return SavedCheckpoint(
             scene = scene,

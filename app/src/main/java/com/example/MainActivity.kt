@@ -103,7 +103,7 @@ private fun IronbarkApp(
             .onPreviewKeyEvent { event ->
                 if (uiState.showRainbowComputer || uiState.showCameraViewfinder || uiState.showBinocularsSmoke ||
                     uiState.showKaylaPhone || uiState.show837Card || uiState.showEnding907 ||
-                    uiState.showCasserolePrep || uiState.showEatCasserole || uiState.showEnding227 ||
+                    uiState.showCasserolePrep || uiState.showEatCasserole || uiState.showEatLasagna || uiState.showEnding227 ||
                     uiState.showDiscoveredGameOver || uiState.showSkullAtDoor || uiState.showNoche3Card ||
                     uiState.showNoche3Monologue || uiState.showTime834Card ||
                     uiState.showDirtyBinoculars || uiState.showFlareSky ||
@@ -268,13 +268,22 @@ private fun IronbarkApp(
                 onOpenVideo = { id -> viewModel.openRainbowVideo(id) },
                 onOpenFlashDrive = { viewModel.openFlashDriveFolder() },
                 onOpenTrailMap = { viewModel.openTrailMap() },
+                onOpenPlagueGame = { viewModel.openPlagueGame() },
+                onClosePlagueGame = { viewModel.onPlagueGameClosed() },
                 onSubmitReport = { t, w, c, h, r -> viewModel.submitServiceReport(t, w, c, h, r) },
                 onExitComputer = { viewModel.exitRainbowComputer() }
             )
         }
 
+        val isN3Report = uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_CHECK_WEATHER_REPORT ||
+            (uiState.prologue.n3SupplyBoxPlaced && !uiState.prologue.n3ReportSubmitted)
+
         if (uiState.showWindMeter) {
-            val knots = if (uiState.prologue.n2StoveLit && !uiState.prologue.n2ReportSubmitted) 19 else 20
+            val knots = when {
+                isN3Report -> 23
+                uiState.prologue.n2StoveLit && !uiState.prologue.n2ReportSubmitted -> 19
+                else -> 20
+            }
             com.example.ui.WindMeterOverlay(
                 knots = knots,
                 onClose = { viewModel.closeWindMeter() }
@@ -283,6 +292,7 @@ private fun IronbarkApp(
 
         if (uiState.showThermometer) {
             com.example.ui.ThermometerOverlay(
+                tempText = if (isN3Report) "58 °F" else "46.5 °F",
                 onClose = { viewModel.closeThermometer() }
             )
         }
@@ -360,6 +370,12 @@ private fun IronbarkApp(
             )
         }
 
+        if (uiState.showEatLasagna) {
+            com.example.ui.EatLasagnaOverlay(
+                onFinishedEating = { viewModel.finishEatingLasagna() }
+            )
+        }
+
         if (uiState.showEnding227) {
             com.example.ui.Ending227Overlay(
                 onContinue = { viewModel.wakeUpAt227() },
@@ -422,6 +438,14 @@ private fun IronbarkApp(
             )
         }
 
+        if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_FINAL_UPDATE_ENDING &&
+            uiState.screen == AppScreen.PLAYING
+        ) {
+            com.example.ui.EndingSinkDishBanner(
+                onOpenMenu = { viewModel.pauseGame() }
+            )
+        }
+
         uiState.showTimeCardText?.let { timeCard ->
             com.example.ui.TimeInterludeOverlay(timeText = timeCard)
         }
@@ -429,8 +453,8 @@ private fun IronbarkApp(
         val overlayCoversHud = uiState.screen == AppScreen.PLAYING && (
             uiState.showRainbowComputer || uiState.showRulesBoard || uiState.showMissingBoard ||
                 uiState.showWindMeter || uiState.showThermometer || uiState.showCasserolePrep ||
-                uiState.showEatCasserole || uiState.showBinocularsSky || uiState.showBinocularsShadows ||
-                uiState.showBinocularsSmoke
+                uiState.showEatCasserole || uiState.showEatLasagna || uiState.showBinocularsSky ||
+                uiState.showBinocularsShadows || uiState.showBinocularsSmoke
             )
         if (overlayCoversHud && !uiState.showStoryGuide) {
             com.example.ui.FloatingOverlayGuideButton(

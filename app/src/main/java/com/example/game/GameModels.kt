@@ -100,7 +100,15 @@ enum class NightShiftStage {
     N3_BILLY_TALKING,
     N3_CLOSE_DOOR_AFTER_BILLY,
     N3_PLACE_SUPPLY_BOX,
-    N3_BILLY_ENDING
+    N3_BILLY_ENDING,
+    N3_CHECK_WEATHER_REPORT,
+    N3_LASAGNA_FRIDGE,
+    N3_LASAGNA_MICROWAVE,
+    N3_MICROWAVE_WAIT,
+    N3_TAKE_LASAGNA,
+    N3_EAT_LASAGNA_BED,
+    N3_DISH_IN_SINK,
+    N3_FINAL_UPDATE_ENDING
 }
 
 enum class TowerArrivalStage {
@@ -126,7 +134,8 @@ enum class RainbowScreenMode {
     REPORT_DATA,
     FLASH_DRIVE_FOLDER,
     VIDEO_PLAYER,
-    TRAIL_MAP
+    TRAIL_MAP,
+    PLAGUE_GAME
 }
 
 enum class BillyStage {
@@ -310,6 +319,8 @@ enum class InteractableId {
     CABIN_WIND_METER,
     CABIN_THERMOMETER,
     CABIN_BEAR_SPRAY,
+    CABIN_MICROWAVE,
+    CABIN_SINK,
     BASE_TO_CROSSROADS,
     GOLD_BEAR_SIGN,
     GOLD_EXIT_EAST,
@@ -518,7 +529,22 @@ data class PrologueProgress(
     val n3HikerDirectionChosen: Boolean = false,
     val n3HikerEndingReached: Boolean = false,
     val n3BillyVisited: Boolean = false,
-    val n3SupplyBoxPlaced: Boolean = false
+    val n3SupplyBoxPlaced: Boolean = false,
+    // Night 3 finale: weather report (23 kn, 58 F, Cloud, 1, Jack) -> lasagna -> microwave + plague.exe -> bed -> sink
+    val n3WindChecked: Boolean = false,
+    val n3TempChecked: Boolean = false,
+    val n3ReportSubmitted: Boolean = false,
+    val n3SubmittedTemp: String = "58",
+    val n3SubmittedWind: String = "23",
+    val n3SubmittedWeather: String = "Cloud",
+    val n3SubmittedHikers: String = "1",
+    val n3SubmittedReporter: String = "Jack",
+    val n3LasagnaTaken: Boolean = false,
+    val n3LasagnaInMicrowave: Boolean = false,
+    val n3PlayedPlague: Boolean = false,
+    val n3LasagnaReady: Boolean = false,
+    val n3LasagnaEaten: Boolean = false,
+    val n3DishInSink: Boolean = false
 )
 
 data class DroppedItem(
@@ -651,5 +677,9 @@ data class GameUiState(
     val hikerMapRadioTimer: Float = 0f,
     val billyAtDoor: Boolean = false,
     val billyShadowTimer: Float = 0f,
-    val holdingSupplyBox: Boolean = false
+    val holdingSupplyBox: Boolean = false,
+    val holdingLasagna: Boolean = false,
+    val holdingDirtyDish: Boolean = false,
+    val showEatLasagna: Boolean = false,
+    val microwaveTimer: Float = 0f
 )

@@ -849,6 +849,19 @@ private fun currentObjectiveHint(s: GameUiState): String {
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY -> "CIERRA LA PUERTA PRINCIPAL"
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_PLACE_SUPPLY_BOX -> "BAJA LA CAJA AL SUELO (ACCIÓN)"
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_BILLY_ENDING -> "FIN ACTUAL · SUMINISTROS EN SUELO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_CHECK_WEATHER_REPORT -> when {
+                !pr.n3WindChecked -> "MIDE EL AIRE (23 KNOTS)"
+                !pr.n3TempChecked -> "MIRA EL TERMÓMETRO (58 °F)"
+                !pr.n3ReportSubmitted -> "PC: 58 · 23 · CLOUD · 1 · JACK"
+                else -> "SAL DE LA COMPUTADORA"
+            }
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_LASAGNA_FRIDGE -> "REFRIGERADOR: SACA LA LASAÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_LASAGNA_MICROWAVE -> "METE LA LASAÑA AL MICROONDAS"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_MICROWAVE_WAIT -> "ESPERA O JUEGA PLAGUE.EXE EN LA PC"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_TAKE_LASAGNA -> "SACA LA LASAÑA DEL MICROONDAS"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_EAT_LASAGNA_BED -> "SIÉNTATE EN LA CAMA A COMER"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_DISH_IN_SINK -> "PON EL TRASTE EN EL LAVAMANOS"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_FINAL_UPDATE_ENDING -> "FIN HASTA LA PRÓXIMA ACTUALIZACIÓN"
             else -> when (pr.towerArrivalStage) {
                 com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
                 com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"

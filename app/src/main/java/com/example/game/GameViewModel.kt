@@ -286,6 +286,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 billyShadowTimer = 0f,
                 holdingSupplyBox = cp.prologue.nightShiftStage == NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY ||
                     cp.prologue.nightShiftStage == NightShiftStage.N3_PLACE_SUPPLY_BOX,
+                holdingLasagna = cp.prologue.nightShiftStage == NightShiftStage.N3_LASAGNA_MICROWAVE ||
+                    cp.prologue.nightShiftStage == NightShiftStage.N3_EAT_LASAGNA_BED,
+                holdingDirtyDish = cp.prologue.nightShiftStage == NightShiftStage.N3_DISH_IN_SINK,
+                showEatLasagna = false,
+                microwaveTimer = if (cp.prologue.nightShiftStage == NightShiftStage.N3_MICROWAVE_WAIT) 18f else 0f,
                 equippedItemId = savedEquipped,
                 droppedItems = savedDropped,
                 nearbyDroppedItem = null,
@@ -540,14 +545,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         reportedBy: String
     ) {
         audio.playInteractConfirm()
-        val isN2 = _uiState.value.prologue.let {
-            it.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER ||
-                it.nightShiftStage == NightShiftStage.N2_SUBMIT_REPORT ||
-                it.n2StoveLit
-        }
+        val cur = _uiState.value.prologue
+        val isN3 = cur.nightShiftStage == NightShiftStage.N3_CHECK_WEATHER_REPORT ||
+            (cur.n3SupplyBoxPlaced && !cur.n3ReportSubmitted)
+        val isN2 = !isN3 && (
+            cur.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER ||
+                cur.nightShiftStage == NightShiftStage.N2_SUBMIT_REPORT ||
+                cur.n2StoveLit
+            )
         _uiState.update {
-            if (isN2) {
-                it.copy(
+            when {
+                isN3 -> it.copy(
+                    clockLabel = "10:14 PM",
+                    prologue = it.prologue.copy(
+                        n3ReportSubmitted = true,
+                        n3SubmittedTemp = temp,
+                        n3SubmittedWind = wind,
+                        n3SubmittedWeather = weather,
+                        n3SubmittedHikers = hikers,
+                        n3SubmittedReporter = reportedBy,
+                        nightShiftStage = NightShiftStage.N3_LASAGNA_FRIDGE
+                    )
+                )
+                isN2 -> it.copy(
                     prologue = it.prologue.copy(
                         n2ReportSubmitted = true,
                         n2SubmittedTemp = temp,
@@ -558,8 +578,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         nightShiftStage = NightShiftStage.N2_COOK_FRIDGE
                     )
                 )
-            } else {
-                it.copy(
+                else -> it.copy(
                     prologue = it.prologue.copy(
                         reportFormSubmitted = true,
                         submittedTemp = temp,
@@ -578,36 +597,96 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeWindMeter() {
         audio.playSwitchClick()
-        val isN2 = _uiState.value.prologue.n2StoveLit && !_uiState.value.prologue.n2ReportSubmitted
+        val cur = _uiState.value.prologue
+        val isN3 = cur.nightShiftStage == NightShiftStage.N3_CHECK_WEATHER_REPORT ||
+            (cur.n3SupplyBoxPlaced && !cur.n3ReportSubmitted)
+        val isN2 = !isN3 && cur.n2StoveLit && !cur.n2ReportSubmitted
         _uiState.update {
             it.copy(
                 showWindMeter = false,
-                prologue = if (isN2) {
-                    it.prologue.copy(n2WindChecked = true)
-                } else {
-                    it.prologue.copy(windChecked = true)
+                prologue = when {
+                    isN3 -> it.prologue.copy(n3WindChecked = true)
+                    isN2 -> it.prologue.copy(n2WindChecked = true)
+                    else -> it.prologue.copy(windChecked = true)
                 }
             )
         }
         saveCurrentCheckpoint()
-        showToast(if (isN2) "Viento registrado: 19 KNOTS" else "Viento registrado: 20 KNOTS")
+        showToast(
+            when {
+                isN3 -> "Viento registrado: 23 KNOTS"
+                isN2 -> "Viento registrado: 19 KNOTS"
+                else -> "Viento registrado: 20 KNOTS"
+            }
+        )
     }
 
     fun closeThermometer() {
         audio.playSwitchClick()
-        val isN2 = _uiState.value.prologue.n2StoveLit && !_uiState.value.prologue.n2ReportSubmitted
+        val cur = _uiState.value.prologue
+        val isN3 = cur.nightShiftStage == NightShiftStage.N3_CHECK_WEATHER_REPORT ||
+            (cur.n3SupplyBoxPlaced && !cur.n3ReportSubmitted)
+        val isN2 = !isN3 && cur.n2StoveLit && !cur.n2ReportSubmitted
         _uiState.update {
             it.copy(
                 showThermometer = false,
-                prologue = if (isN2) {
-                    it.prologue.copy(n2TempChecked = true)
-                } else {
-                    it.prologue.copy(tempChecked = true)
+                prologue = when {
+                    isN3 -> it.prologue.copy(n3TempChecked = true)
+                    isN2 -> it.prologue.copy(n2TempChecked = true)
+                    else -> it.prologue.copy(tempChecked = true)
                 }
             )
         }
         saveCurrentCheckpoint()
-        showToast("Temperatura registrada: 46.5 °F")
+        showToast(if (isN3) "Temperatura registrada: 58 °F" else "Temperatura registrada: 46.5 °F")
+    }
+
+    fun openPlagueGame() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                rainbowMode = RainbowScreenMode.PLAGUE_GAME,
+                prologue = it.prologue.copy(n3PlayedPlague = true)
+            )
+        }
+    }
+
+    fun onPlagueGameClosed() {
+        val s = _uiState.value
+        if (s.prologue.nightShiftStage == NightShiftStage.N3_MICROWAVE_WAIT && !s.prologue.n3LasagnaReady) {
+            audio.playMicrowaveDing()
+            _uiState.update {
+                it.copy(
+                    microwaveTimer = 0f,
+                    prologue = it.prologue.copy(
+                        n3PlayedPlague = true,
+                        n3LasagnaReady = true,
+                        nightShiftStage = NightShiftStage.N3_TAKE_LASAGNA
+                    )
+                )
+            }
+            saveCurrentCheckpoint()
+            showToast("¡DING! Tu lasaña ya está lista en el microondas.")
+        } else {
+            audio.playSwitchClick()
+        }
+    }
+
+    fun finishEatingLasagna() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                showEatLasagna = false,
+                holdingLasagna = false,
+                holdingDirtyDish = true,
+                prologue = it.prologue.copy(
+                    n3LasagnaEaten = true,
+                    nightShiftStage = NightShiftStage.N3_DISH_IN_SINK
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night3FinaleScript.afterEatingLasagnaLines())
     }
 
     fun openRainbowVideo(videoId: String) {
@@ -1224,6 +1303,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 enqueueDialogue(NightShiftScript.connorGoodnightAlertLines()) {
                     showChoice(NightShiftScript.GOODNIGHT_CHOICE_1)
                 }
+            }
+            pr.n3ReportSubmitted && !pr.n3LasagnaTaken -> {
+                _uiState.update {
+                    it.copy(
+                        sittingAtDesk = false,
+                        prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N3_LASAGNA_FRIDGE)
+                    )
+                }
+                enqueueDialogue(Night3FinaleScript.afterN3ReportLines())
+            }
+            pr.n3LasagnaReady && !pr.n3LasagnaEaten && pr.nightShiftStage == NightShiftStage.N3_TAKE_LASAGNA -> {
+                _uiState.update { it.copy(sittingAtDesk = false) }
+                enqueueDialogue(Night3FinaleScript.lasagnaReadyLines())
             }
             pr.n2ReportSubmitted && !pr.n2CasserolePrepped -> {
                 _uiState.update {
@@ -2221,7 +2313,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        // Set Billy's supply box down gently on the cabin floor
+        // Set Billy's supply box down gently on the cabin floor -> start Night 3 weather report
         if (s.scene == SceneId.TOWER_CABIN &&
             s.holdingSupplyBox &&
             s.prologue.nightShiftStage == NightShiftStage.N3_PLACE_SUPPLY_BOX
@@ -2232,12 +2324,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     holdingSupplyBox = false,
                     prologue = it.prologue.copy(
                         n3SupplyBoxPlaced = true,
-                        nightShiftStage = NightShiftStage.N3_BILLY_ENDING
+                        nightShiftStage = NightShiftStage.N3_CHECK_WEATHER_REPORT
                     )
                 )
             }
             saveCurrentCheckpoint()
-            enqueueDialogue(Night3BillyScript.boxPlacedLines())
+            enqueueDialogue(Night3FinaleScript.needReportLines()) {
+                showToast("Mide aire (23 kn), temp (58°F) y llena el reporte en la PC")
+            }
             return
         }
 
@@ -3658,6 +3752,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             InteractableId.FRIDGE -> {
                 audio.playInteractConfirm()
+                if (pr.nightShiftStage == NightShiftStage.N3_LASAGNA_FRIDGE && !pr.n3LasagnaTaken) {
+                    _uiState.update {
+                        it.copy(
+                            holdingLasagna = true,
+                            prologue = it.prologue.copy(
+                                n3LasagnaTaken = true,
+                                nightShiftStage = NightShiftStage.N3_LASAGNA_MICROWAVE
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(Night3FinaleScript.takeLasagnaFromFridgeLines())
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.N2_COOK_FRIDGE && !pr.n2CasserolePrepped) {
                     _uiState.update { it.copy(showCasserolePrep = true) }
                     return
@@ -3665,6 +3773,67 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val (lines, nextProgress) = CabinMap.buildDialogueFor(id, s.progress)
                 _uiState.update { it.copy(progress = nextProgress) }
                 enqueueDialogue(lines)
+                return
+            }
+
+            InteractableId.CABIN_MICROWAVE -> {
+                when (pr.nightShiftStage) {
+                    NightShiftStage.N3_LASAGNA_MICROWAVE -> {
+                        audio.playSwitchClick()
+                        _uiState.update {
+                            it.copy(
+                                holdingLasagna = false,
+                                microwaveTimer = 18f,
+                                prologue = it.prologue.copy(
+                                    n3LasagnaInMicrowave = true,
+                                    nightShiftStage = NightShiftStage.N3_MICROWAVE_WAIT
+                                )
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(Night3FinaleScript.putLasagnaInMicrowaveLines())
+                    }
+                    NightShiftStage.N3_MICROWAVE_WAIT -> {
+                        audio.playSwitchClick()
+                        showToast("Calentando lasaña (${s.microwaveTimer.toInt()}s) — prueba plague.exe en la PC")
+                    }
+                    NightShiftStage.N3_TAKE_LASAGNA -> {
+                        audio.playInteractConfirm()
+                        _uiState.update {
+                            it.copy(
+                                holdingLasagna = true,
+                                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N3_EAT_LASAGNA_BED)
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(Night3FinaleScript.takeHotLasagnaLines())
+                    }
+                    else -> {
+                        audio.playSwitchClick()
+                        showToast("Microondas de la cabaña — listo para recalentar comida")
+                    }
+                }
+                return
+            }
+
+            InteractableId.CABIN_SINK -> {
+                if (pr.nightShiftStage == NightShiftStage.N3_DISH_IN_SINK) {
+                    audio.playWaterFlow()
+                    _uiState.update {
+                        it.copy(
+                            holdingDirtyDish = false,
+                            prologue = it.prologue.copy(
+                                n3DishInSink = true,
+                                nightShiftStage = NightShiftStage.N3_FINAL_UPDATE_ENDING
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(Night3FinaleScript.dishPlacedInSinkLines())
+                } else {
+                    audio.playSwitchClick()
+                    showToast("Lavamanos de la cabaña")
+                }
                 return
             }
 
@@ -3770,6 +3939,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             InteractableId.BED -> {
+                if (pr.nightShiftStage == NightShiftStage.N3_EAT_LASAGNA_BED && !pr.n3LasagnaEaten) {
+                    audio.playInteractConfirm()
+                    _uiState.update { it.copy(showEatLasagna = true) }
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.N2_EAT_ON_BED && pr.n2CasseroleBaked && !pr.n2CasseroleEaten) {
                     audio.playInteractConfirm()
                     _uiState.update { it.copy(showEatCasserole = true) }
@@ -4263,6 +4437,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+        // Night 3: microwave heating timer (finishes automatically if player waits, or instantly on exiting plague.exe)
+        if (s.prologue.nightShiftStage == NightShiftStage.N3_MICROWAVE_WAIT &&
+            !s.showRainbowComputer && s.activeDialogue == null
+        ) {
+            val next = (s.microwaveTimer - clampedDt).coerceAtLeast(0f)
+            if (next <= 0f) {
+                audio.playMicrowaveDing()
+                _uiState.update {
+                    it.copy(
+                        microwaveTimer = 0f,
+                        prologue = it.prologue.copy(
+                            n3LasagnaReady = true,
+                            nightShiftStage = NightShiftStage.N3_TAKE_LASAGNA
+                        )
+                    )
+                }
+                saveCurrentCheckpoint()
+                enqueueDialogue(Night3FinaleScript.lasagnaReadyLines())
+            } else {
+                _uiState.update { it.copy(microwaveTimer = next) }
+            }
+        }
+
         // Highway driving scenes scroll smoothly with player speed + lane steering + live traffic!
         if (s.scene == SceneId.PROLOGUE_DRIVE_DAY || s.scene == SceneId.PROLOGUE_DRIVE_NIGHT) {
             val approachingDiner = s.scene == SceneId.PROLOGUE_DRIVE_DAY && s.prologue.sawDinerSign
@@ -4591,14 +4788,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             else -> CabinMap.interactables.filter { item ->
                 val showN2Wind = pr.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER && !pr.n2WindChecked
+                val showN3Wind = (pr.nightShiftStage == NightShiftStage.N3_CHECK_WEATHER_REPORT ||
+                    (pr.n3SupplyBoxPlaced && !pr.n3ReportSubmitted)) && !pr.n3WindChecked
+                val useMicrowave = pr.nightShiftStage == NightShiftStage.N3_LASAGNA_MICROWAVE ||
+                    pr.nightShiftStage == NightShiftStage.N3_MICROWAVE_WAIT ||
+                    pr.nightShiftStage == NightShiftStage.N3_TAKE_LASAGNA
                 when (item.id) {
                     InteractableId.CABIN_GAS_CAN -> !pr.hasGasCan
                     InteractableId.CABIN_MATCHES -> !pr.hasMatches
                     InteractableId.CABIN_COMPASS -> !pr.hasCompass
                     InteractableId.CABIN_BINOCULARS -> !pr.hasBinoculars
-                    InteractableId.CABIN_WIND_METER -> !pr.hasWindMeter || showN2Wind
+                    InteractableId.CABIN_WIND_METER -> !pr.hasWindMeter || showN2Wind || showN3Wind
                     InteractableId.CABIN_BEAR_SPRAY -> !pr.hasBearSpray
                     InteractableId.CABIN_SUITCASE_SPOT -> !pr.suitcaseDropped
+                    InteractableId.CABIN_MICROWAVE -> useMicrowave
+                    InteractableId.COFFEE_MAKER -> !useMicrowave
                     else -> true
                 }
             }
