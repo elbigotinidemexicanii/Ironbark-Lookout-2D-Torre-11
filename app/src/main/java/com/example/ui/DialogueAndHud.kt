@@ -843,7 +843,12 @@ private fun currentObjectiveHint(s: GameUiState): String {
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_HIKER_CALL -> "HABLA CON EL EXCURSIONISTA"
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_CHECK_MAP -> "PC: IRONBARK TRAIL MAP"
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_HIKER_FINAL_CALL -> "REGRESA A LA RADIO (HIKER)"
-            pr.nightShiftStage == com.example.game.NightShiftStage.N3_HIKER_ENDING -> "FIN ACTUAL · RADIO EN SILENCIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_HIKER_ENDING -> "ESCUCHA LA PUERTA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_BILLY_KNOCK -> "ABRE LA PUERTA PRINCIPAL"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_BILLY_TALKING -> "HABLA CON BILLY"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY -> "CIERRA LA PUERTA PRINCIPAL"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_PLACE_SUPPLY_BOX -> "BAJA LA CAJA AL SUELO (ACCIÓN)"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_BILLY_ENDING -> "FIN ACTUAL · SUMINISTROS EN SUELO"
             else -> when (pr.towerArrivalStage) {
                 com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
                 com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"

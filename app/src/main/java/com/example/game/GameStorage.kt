@@ -177,6 +177,8 @@ class GameStorage(context: Context) {
             .putBoolean("pr_n3_map_hiker", pr.n3MapCheckedForHiker)
             .putBoolean("pr_n3_dir_hiker", pr.n3HikerDirectionChosen)
             .putBoolean("pr_n3_hiker_end", pr.n3HikerEndingReached)
+            .putBoolean("pr_n3_billy", pr.n3BillyVisited)
+            .putBoolean("pr_n3_box", pr.n3SupplyBoxPlaced)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -357,7 +359,9 @@ class GameStorage(context: Context) {
             n3DoorClosedForHiker = prefs.getBoolean("pr_n3_door_hiker", false),
             n3MapCheckedForHiker = prefs.getBoolean("pr_n3_map_hiker", false),
             n3HikerDirectionChosen = prefs.getBoolean("pr_n3_dir_hiker", false),
-            n3HikerEndingReached = prefs.getBoolean("pr_n3_hiker_end", false)
+            n3HikerEndingReached = prefs.getBoolean("pr_n3_hiker_end", false),
+            n3BillyVisited = prefs.getBoolean("pr_n3_billy", false),
+            n3SupplyBoxPlaced = prefs.getBoolean("pr_n3_box", false)
         )
         return SavedCheckpoint(
             scene = scene,

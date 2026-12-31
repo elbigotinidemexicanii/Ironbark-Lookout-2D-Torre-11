@@ -414,10 +414,10 @@ private fun IronbarkApp(
             )
         }
 
-        if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_HIKER_ENDING &&
+        if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_BILLY_ENDING &&
             uiState.screen == AppScreen.PLAYING
         ) {
-            com.example.ui.EndingHikerSilentBanner(
+            com.example.ui.EndingBillySuppliesBanner(
                 onOpenMenu = { viewModel.pauseGame() }
             )
         }

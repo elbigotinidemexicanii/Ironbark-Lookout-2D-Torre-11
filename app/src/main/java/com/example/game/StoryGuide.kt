@@ -541,8 +541,40 @@ object StoryGuide {
 
             stage == NightShiftStage.N3_HIKER_ENDING -> StoryGuideInfo(
                 chapter = "Radio en silencio",
+                nextAction = "Escucha con atención... alguien está tocando tu puerta principal.",
+                summary = "La comunicación con el excursionista se cortó de repente."
+            )
+
+            stage == NightShiftStage.N3_BILLY_KNOCK -> StoryGuideInfo(
+                chapter = "Alguien toca la puerta",
+                nextAction = "Camina hacia la puerta principal (abajo) y presiona ACCIÓN para abrirla.",
+                summary = "Se escucharon golpes fuertes en la puerta de la torre.",
+                tip = "Mantén la calma antes de abrir."
+            )
+
+            stage == NightShiftStage.N3_BILLY_TALKING -> StoryGuideInfo(
+                chapter = "Visita de Billy",
+                nextAction = "Habla con Billy y recibe la caja de suministros de la torre.",
+                summary = "La sombra afuera de tu puerta resultó ser el guardabosques Billy.",
+                tip = "Elige tus respuestas durante la conversación."
+            )
+
+            stage == NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY -> StoryGuideInfo(
+                chapter = "Cerrar la puerta",
+                nextAction = "Presiona ACCIÓN en la puerta principal para cerrarla ahora que Billy se fue.",
+                summary = "Ya tienes la caja de suministros en tus manos."
+            )
+
+            stage == NightShiftStage.N3_PLACE_SUPPLY_BOX -> StoryGuideInfo(
+                chapter = "Acomodar suministros",
+                nextAction = "Camina un poco hacia el centro del suelo y presiona ACCIÓN para bajar y acomodar la caja.",
+                summary = "Ya cerraste la puerta; ahora deja los suministros en el suelo."
+            )
+
+            stage == NightShiftStage.N3_BILLY_ENDING -> StoryGuideInfo(
+                chapter = "Suministros guardados",
                 nextAction = "Has llegado al final actual de la historia.",
-                summary = "La comunicación con el excursionista se cortó de repente.",
+                summary = "La caja de suministros ya está acomodada en el suelo hasta la próxima actualización.",
                 tip = "Usa el botón MENÚ si deseas reiniciar o volver al inicio."
             )
 

@@ -258,6 +258,26 @@ class GameAudio {
         }
     }
 
+    fun playDoorKnock() {
+        val amp = 0.36f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 680) { t, progress ->
+            // Three distinct low-mid woody knocks at t=0.04, 0.25, 0.46
+            val peaks = listOf(0.05f, 0.35f, 0.65f)
+            var out = 0f
+            for (p in peaks) {
+                val d = progress - p
+                if (d in 0f..0.11f) {
+                    val env = (1f - d / 0.11f)
+                    val thud = sin(2.0 * PI * 145.0 * t).toFloat() * 0.72f +
+                        sin(2.0 * PI * 310.0 * t).toFloat() * 0.28f
+                    out += thud * env * env
+                }
+            }
+            out * amp
+        }
+    }
+
     private fun playBurst(durationMs: Int, generator: (t: Double, progress: Float) -> Float) {
         thread(isDaemon = true) {
             val count = (sampleRate * durationMs / 1000).coerceAtLeast(128)

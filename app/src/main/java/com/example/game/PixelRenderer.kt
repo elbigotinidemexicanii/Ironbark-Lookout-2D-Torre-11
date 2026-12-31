@@ -195,6 +195,52 @@ class PixelRenderer {
                     buffer.fillRect(mx + 1, my + 1, 3, 2, 0xFF5C311B.toInt())
                     buffer.rectBorder(mx, my, 5, 5, 0xFF3A2517.toInt())
                 }
+                if (state.holdingSupplyBox) {
+                    val bx = jx - 6
+                    val by = jy - 13
+                    buffer.fillRect(bx, by, 12, 8, 0xFFB08452.toInt())
+                    buffer.fillRect(bx, by, 12, 2, 0xFFD0A976.toInt())
+                    buffer.fillRect(bx + 5, by, 2, 8, 0xFFDCC094.toInt()) // packing tape
+                    buffer.rectBorder(bx, by, 12, 8, 0xFF3E2916.toInt())
+                }
+            })
+        }
+        if (state.prologue.n3SupplyBoxPlaced) {
+            drawList.add(186f to {
+                val bx = 228
+                val by = 174
+                buffer.fillRect(bx + 1, by + 9, 14, 3, 0x66000000.toInt())
+                buffer.fillRect(bx, by, 14, 10, 0xFFA67948.toInt())
+                buffer.fillRect(bx, by, 14, 3, 0xFFCFA875.toInt())
+                buffer.fillRect(bx + 6, by, 2, 10, 0xFFE0C59B.toInt())
+                buffer.rectBorder(bx, by, 14, 10, 0xFF3A2614.toInt())
+            })
+        }
+        if (state.billyAtDoor) {
+            drawList.add(226f to {
+                val bx = 240
+                val by = 224
+                if (state.billyShadowTimer > 0f) {
+                    // Mysterious dark shadow before resolving into Billy
+                    buffer.blendRect(bx - 8, by - 24, 16, 22, 0xFF06080D.toInt(), 240)
+                    buffer.blendRect(bx - 6, by - 31, 12, 8, 0xFF06080D.toInt(), 245)
+                } else {
+                    // Ranger / Deputy Billy standing in the open doorway
+                    buffer.fillRect(bx - 6, by - 5, 4, 6, 0xFF282E36.toInt()) // boots/legs
+                    buffer.fillRect(bx + 2, by - 5, 4, 6, 0xFF282E36.toInt())
+                    buffer.fillRect(bx - 7, by - 16, 14, 12, 0xFF566B47.toInt()) // olive ranger uniform
+                    buffer.rectBorder(bx - 7, by - 16, 14, 12, 0xFF1F261A.toInt())
+                    buffer.fillRect(bx + 2, by - 13, 3, 3, 0xFFE6C15A.toInt()) // deputy badge
+                    buffer.fillRect(bx - 5, by - 23, 10, 7, 0xFFD9AE84.toInt()) // head/face
+                    buffer.fillRect(bx - 8, by - 25, 16, 3, 0xFF4A3624.toInt()) // ranger hat brim
+                    buffer.fillRect(bx - 5, by - 29, 10, 4, 0xFF634830.toInt()) // ranger hat crown
+                    if (!state.holdingSupplyBox && !state.prologue.n3SupplyBoxPlaced) {
+                        // Billy holding the supply box out toward Jack
+                        buffer.fillRect(bx - 6, by - 14, 12, 7, 0xFFB08452.toInt())
+                        buffer.fillRect(bx - 1, by - 14, 2, 7, 0xFFDCC094.toInt())
+                        buffer.rectBorder(bx - 6, by - 14, 12, 7, 0xFF3E2916.toInt())
+                    }
+                }
             })
         }
 

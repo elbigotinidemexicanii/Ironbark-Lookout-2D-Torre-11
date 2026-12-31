@@ -282,6 +282,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showNoche3Card = cp.prologue.nightShiftStage == NightShiftStage.N3_NOCHE3_CARD,
                 showNoche3Monologue = cp.prologue.nightShiftStage == NightShiftStage.N3_MONOLOGUE_CARD,
                 showTime834Card = cp.prologue.nightShiftStage == NightShiftStage.N3_TIME_834_CARD,
+                billyAtDoor = cp.prologue.nightShiftStage == NightShiftStage.N3_BILLY_TALKING,
+                billyShadowTimer = 0f,
+                holdingSupplyBox = cp.prologue.nightShiftStage == NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY ||
+                    cp.prologue.nightShiftStage == NightShiftStage.N3_PLACE_SUPPLY_BOX,
                 equippedItemId = savedEquipped,
                 droppedItems = savedDropped,
                 nearbyDroppedItem = null,
@@ -1735,11 +1739,84 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             prologue = it.prologue.copy(
                                 n3HikerDirectionChosen = true,
                                 n3HikerEndingReached = true,
-                                nightShiftStage = NightShiftStage.N3_HIKER_ENDING
+                                nightShiftStage = NightShiftStage.N3_BILLY_KNOCK
                             )
                         )
                     }
                     saveCurrentCheckpoint()
+                    audio.playDoorKnock()
+                    enqueueDialogue(Night3BillyScript.knockAtDoorLines()) {
+                        showToast("Abre la puerta principal")
+                    }
+                }
+            }
+            "n3b_1" -> {
+                val reply = Night3BillyScript.BILLY_CHOICE_1.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Estaba asistiendo a un senderista perdido"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night3BillyScript.billyAfterC1()
+                ) {
+                    showChoice(Night3BillyScript.BILLY_CHOICE_2)
+                }
+            }
+            "n3b_2" -> {
+                audio.playInteractConfirm()
+                _uiState.update { it.copy(holdingSupplyBox = true) }
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Tomar suministros", mood = PortraitMood.CALM)) +
+                        Night3BillyScript.billyAfterTakingBox()
+                ) {
+                    showChoice(Night3BillyScript.BILLY_CHOICE_3)
+                }
+            }
+            "n3b_3" -> {
+                val reply = Night3BillyScript.BILLY_CHOICE_3.options.firstOrNull { it.id == optionId }?.label ?: "..."
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3BillyScript.billyAfterC3()
+                ) {
+                    showChoice(Night3BillyScript.BILLY_CHOICE_4)
+                }
+            }
+            "n3b_4" -> {
+                val reply = Night3BillyScript.BILLY_CHOICE_4.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Solo estoy acostumbrandome al nuevo entorno"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3BillyScript.billyAfterC4()
+                ) {
+                    showChoice(Night3BillyScript.BILLY_CHOICE_5)
+                }
+            }
+            "n3b_5" -> {
+                val reply = Night3BillyScript.BILLY_CHOICE_5.options.firstOrNull { it.id == optionId }?.label ?: "No"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3BillyScript.billyAfterC5()
+                ) {
+                    showChoice(Night3BillyScript.BILLY_CHOICE_6)
+                }
+            }
+            "n3b_6" -> {
+                val reply = Night3BillyScript.BILLY_CHOICE_6.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Gracias por los suministros"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM))
+                ) {
+                    audio.playFootstep(false)
+                    _uiState.update {
+                        it.copy(
+                            billyAtDoor = false,
+                            billyShadowTimer = 0f,
+                            prologue = it.prologue.copy(
+                                n3BillyVisited = true,
+                                nightShiftStage = NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Cierra la puerta principal")
                 }
             }
             "connor_c1" -> {
@@ -2141,6 +2218,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // Wake up from bed at 2:27 AM (Night 3 — horned shadow outside, do NOT turn on light!)
         if (s.lyingInBed && s.prologue.nightShiftStage == NightShiftStage.N3_WAKE_227_IN_BED) {
             standUpFromBed227()
+            return
+        }
+
+        // Set Billy's supply box down gently on the cabin floor
+        if (s.scene == SceneId.TOWER_CABIN &&
+            s.holdingSupplyBox &&
+            s.prologue.nightShiftStage == NightShiftStage.N3_PLACE_SUPPLY_BOX
+        ) {
+            audio.playInteractConfirm()
+            _uiState.update {
+                it.copy(
+                    holdingSupplyBox = false,
+                    prologue = it.prologue.copy(
+                        n3SupplyBoxPlaced = true,
+                        nightShiftStage = NightShiftStage.N3_BILLY_ENDING
+                    )
+                )
+            }
+            saveCurrentCheckpoint()
+            enqueueDialogue(Night3BillyScript.boxPlacedLines())
             return
         }
 
@@ -3353,6 +3450,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             InteractableId.SOUTH_DOOR -> {
                 audio.playSwitchClick()
+                if (pr.nightShiftStage == NightShiftStage.N3_BILLY_KNOCK) {
+                    _uiState.update {
+                        it.copy(
+                            playerX = 240f,
+                            playerY = 198f,
+                            facing = Direction.DOWN,
+                            billyAtDoor = true,
+                            billyShadowTimer = 1.15f,
+                            prologue = it.prologue.copy(
+                                doorClosed = false,
+                                nightShiftStage = NightShiftStage.N3_BILLY_TALKING
+                            )
+                        )
+                    }
+                    enqueueDialogue(Night3BillyScript.shadowRevealAndBillyStart()) {
+                        showChoice(Night3BillyScript.BILLY_CHOICE_1)
+                    }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY) {
+                    _uiState.update {
+                        it.copy(
+                            prologue = it.prologue.copy(
+                                doorClosed = true,
+                                nightShiftStage = NightShiftStage.N3_PLACE_SUPPLY_BOX
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Camina al centro y presiona ACCIÓN para bajar la caja al suelo")
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.N3_CLOSE_DOOR_FOR_HIKER) {
                     _uiState.update {
                         it.copy(
@@ -4082,7 +4211,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         // Decay jumpscare flash, screen shake, bear spray mist, shed window shadow & Night 3 shadows
         if (s.screenShake > 0.01f || s.scareFlashAlpha > 0.01f || s.sprayMistTimer > 0.01f ||
-            s.shedShadowTimer > 0.01f || s.windowShadowTimer > 0.01f
+            s.shedShadowTimer > 0.01f || s.windowShadowTimer > 0.01f || s.billyShadowTimer > 0.01f
         ) {
             _uiState.update {
                 it.copy(
@@ -4090,7 +4219,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     scareFlashAlpha = (it.scareFlashAlpha - clampedDt * 3.2f).coerceAtLeast(0f),
                     sprayMistTimer = (it.sprayMistTimer - clampedDt).coerceAtLeast(0f),
                     shedShadowTimer = (it.shedShadowTimer - clampedDt).coerceAtLeast(0f),
-                    windowShadowTimer = (it.windowShadowTimer - clampedDt).coerceAtLeast(0f)
+                    windowShadowTimer = (it.windowShadowTimer - clampedDt).coerceAtLeast(0f),
+                    billyShadowTimer = (it.billyShadowTimer - clampedDt).coerceAtLeast(0f)
                 )
             }
         }

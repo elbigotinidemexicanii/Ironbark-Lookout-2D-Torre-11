@@ -95,7 +95,12 @@ enum class NightShiftStage {
     N3_HIKER_CALL,
     N3_CHECK_MAP,
     N3_HIKER_FINAL_CALL,
-    N3_HIKER_ENDING
+    N3_HIKER_ENDING,
+    N3_BILLY_KNOCK,
+    N3_BILLY_TALKING,
+    N3_CLOSE_DOOR_AFTER_BILLY,
+    N3_PLACE_SUPPLY_BOX,
+    N3_BILLY_ENDING
 }
 
 enum class TowerArrivalStage {
@@ -511,7 +516,9 @@ data class PrologueProgress(
     val n3DoorClosedForHiker: Boolean = false,
     val n3MapCheckedForHiker: Boolean = false,
     val n3HikerDirectionChosen: Boolean = false,
-    val n3HikerEndingReached: Boolean = false
+    val n3HikerEndingReached: Boolean = false,
+    val n3BillyVisited: Boolean = false,
+    val n3SupplyBoxPlaced: Boolean = false
 )
 
 data class DroppedItem(
@@ -641,5 +648,8 @@ data class GameUiState(
     val showDirtyBinoculars: Boolean = false,
     val showFlareSky: Boolean = false,
     val hikerMapRadioStep: Int = 0,
-    val hikerMapRadioTimer: Float = 0f
+    val hikerMapRadioTimer: Float = 0f,
+    val billyAtDoor: Boolean = false,
+    val billyShadowTimer: Float = 0f,
+    val holdingSupplyBox: Boolean = false
 )

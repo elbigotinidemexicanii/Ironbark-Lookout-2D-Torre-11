@@ -429,3 +429,62 @@ fun EndingHikerSilentBanner(
         }
     }
 }
+
+/**
+ * Subtle resting badge shown after Billy leaves and Jack sets the supply box down on the floor.
+ */
+@Composable
+fun EndingBillySuppliesBanner(
+    onOpenMenu: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("ending_billy_supplies_banner")
+    ) {
+        Surface(
+            color = Color(0xBB0C0E14),
+            border = BorderStroke(1.dp, Color(0xFF9E7B52)),
+            shape = RoundedCornerShape(4.dp),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "SUMINISTROS EN SUELO  ·  FIN ACTUAL",
+                    fontFamily = FontFamily.Monospace,
+                    color = Color(0xFFF3DEC0),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.5.sp
+                )
+            }
+        }
+        Surface(
+            onClick = onOpenMenu,
+            color = Color(0xCC121622),
+            border = BorderStroke(1.dp, Color(0xFF9E7B52)),
+            shape = RoundedCornerShape(4.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(18.dp)
+                .height(48.dp)
+                .testTag("ending_billy_menu_button")
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                Text(
+                    text = "MENÚ",
+                    fontFamily = FontFamily.Monospace,
+                    color = Color(0xFFE7DCEB),
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
