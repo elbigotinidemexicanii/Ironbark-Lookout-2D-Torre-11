@@ -87,7 +87,15 @@ enum class NightShiftStage {
     N3_NOCHE3_CARD,
     N3_MONOLOGUE_CARD,
     N3_TIME_834_CARD,
-    N3_ENDING_834
+    N3_ENDING_834,
+    N3_BINOCULARS_DIRTY,
+    N3_SEE_FLARE,
+    N3_ENTER_FOR_RADIO,
+    N3_CLOSE_DOOR_FOR_HIKER,
+    N3_HIKER_CALL,
+    N3_CHECK_MAP,
+    N3_HIKER_FINAL_CALL,
+    N3_HIKER_ENDING
 }
 
 enum class TowerArrivalStage {
@@ -112,7 +120,8 @@ enum class RainbowScreenMode {
     REPORT_OK,
     REPORT_DATA,
     FLASH_DRIVE_FOLDER,
-    VIDEO_PLAYER
+    VIDEO_PLAYER,
+    TRAIL_MAP
 }
 
 enum class BillyStage {
@@ -496,7 +505,13 @@ data class PrologueProgress(
     val n3SawHornedShadow: Boolean = false,
     val n3SawSkullAtDoor: Boolean = false,
     val n3ConnorCallDone: Boolean = false,
-    val n3Ending834Reached: Boolean = false
+    val n3Ending834Reached: Boolean = false,
+    val n3BinocularsCleaned: Boolean = false,
+    val n3SawFlare: Boolean = false,
+    val n3DoorClosedForHiker: Boolean = false,
+    val n3MapCheckedForHiker: Boolean = false,
+    val n3HikerDirectionChosen: Boolean = false,
+    val n3HikerEndingReached: Boolean = false
 )
 
 data class DroppedItem(
@@ -622,5 +637,9 @@ data class GameUiState(
     val showSkullAtDoor: Boolean = false,
     val showNoche3Card: Boolean = false,
     val showNoche3Monologue: Boolean = false,
-    val showTime834Card: Boolean = false
+    val showTime834Card: Boolean = false,
+    val showDirtyBinoculars: Boolean = false,
+    val showFlareSky: Boolean = false,
+    val hikerMapRadioStep: Int = 0,
+    val hikerMapRadioTimer: Float = 0f
 )

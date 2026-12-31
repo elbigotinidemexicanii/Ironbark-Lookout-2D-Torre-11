@@ -171,6 +171,12 @@ class GameStorage(context: Context) {
             .putBoolean("pr_n3_skull", pr.n3SawSkullAtDoor)
             .putBoolean("pr_n3_connor", pr.n3ConnorCallDone)
             .putBoolean("pr_n3_end_834", pr.n3Ending834Reached)
+            .putBoolean("pr_n3_bino_clean", pr.n3BinocularsCleaned)
+            .putBoolean("pr_n3_flare", pr.n3SawFlare)
+            .putBoolean("pr_n3_door_hiker", pr.n3DoorClosedForHiker)
+            .putBoolean("pr_n3_map_hiker", pr.n3MapCheckedForHiker)
+            .putBoolean("pr_n3_dir_hiker", pr.n3HikerDirectionChosen)
+            .putBoolean("pr_n3_hiker_end", pr.n3HikerEndingReached)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -345,7 +351,13 @@ class GameStorage(context: Context) {
             n3SawHornedShadow = prefs.getBoolean("pr_n3_horned", false),
             n3SawSkullAtDoor = prefs.getBoolean("pr_n3_skull", false),
             n3ConnorCallDone = prefs.getBoolean("pr_n3_connor", false),
-            n3Ending834Reached = prefs.getBoolean("pr_n3_end_834", false)
+            n3Ending834Reached = prefs.getBoolean("pr_n3_end_834", false),
+            n3BinocularsCleaned = prefs.getBoolean("pr_n3_bino_clean", false),
+            n3SawFlare = prefs.getBoolean("pr_n3_flare", false),
+            n3DoorClosedForHiker = prefs.getBoolean("pr_n3_door_hiker", false),
+            n3MapCheckedForHiker = prefs.getBoolean("pr_n3_map_hiker", false),
+            n3HikerDirectionChosen = prefs.getBoolean("pr_n3_dir_hiker", false),
+            n3HikerEndingReached = prefs.getBoolean("pr_n3_hiker_end", false)
         )
         return SavedCheckpoint(
             scene = scene,

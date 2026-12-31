@@ -82,12 +82,14 @@ fun RainbowOsOverlay(
     passwordError: String?,
     prologue: com.example.game.PrologueProgress,
     activeVideoId: String?,
+    hikerMapRadioMessage: String?,
     onStartUpdate: () -> Unit,
     onUpdateFinished: () -> Unit,
     onSubmitPassword: (String) -> Unit,
     onOpenMode: (RainbowScreenMode) -> Unit,
     onOpenVideo: (String) -> Unit,
     onOpenFlashDrive: () -> Unit,
+    onOpenTrailMap: () -> Unit,
     onSubmitReport: (temp: String, wind: String, weather: String, hikers: String, reportedBy: String) -> Unit,
     onExitComputer: () -> Unit,
     modifier: Modifier = Modifier
@@ -127,6 +129,7 @@ fun RainbowOsOverlay(
                 onOpenServiceReporting = { onOpenMode(RainbowScreenMode.REPORT_FORM) },
                 onOpenTrainingVideo = { onOpenVideo(com.example.game.Night2FinaleScript.VIDEO_EMPLOYEE_TRAINING.id) },
                 onOpenFlashDrive = onOpenFlashDrive,
+                onOpenTrailMap = onOpenTrailMap,
                 onExitComputer = onExitComputer
             )
             RainbowScreenMode.REPORT_FORM -> {
@@ -222,6 +225,21 @@ fun RainbowOsOverlay(
                             onOpenMode(RainbowScreenMode.FLASH_DRIVE_FOLDER)
                         }
                     }
+                )
+            }
+            RainbowScreenMode.TRAIL_MAP -> {
+                RainbowDesktopScreen(
+                    toastMessage = null,
+                    onDesktopToast = { },
+                    onOpenServiceReporting = { },
+                    onOpenTrainingVideo = { },
+                    onOpenFlashDrive = { },
+                    onOpenTrailMap = { },
+                    onExitComputer = onExitComputer
+                )
+                IronbarkTrailMapWindow(
+                    hikerRadioMessage = hikerMapRadioMessage,
+                    onClose = { onOpenMode(RainbowScreenMode.DESKTOP) }
                 )
             }
         }
@@ -576,6 +594,7 @@ private fun RainbowDesktopScreen(
     onOpenServiceReporting: () -> Unit,
     onOpenTrainingVideo: () -> Unit,
     onOpenFlashDrive: () -> Unit,
+    onOpenTrailMap: () -> Unit = {},
     onExitComputer: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -682,8 +701,8 @@ private fun RainbowDesktopScreen(
                     DesktopIconItem("Service Reporting", IconKind.REPORT, tag = "desktop_service_reporting_icon") {
                         onOpenServiceReporting()
                     }
-                    DesktopIconItem("Ironbark Trail Map", IconKind.MAP) {
-                        onDesktopToast("Mapa digital cargado — Sector Torre 11.")
+                    DesktopIconItem("Ironbark Trail Map", IconKind.MAP, tag = "desktop_trail_map_icon") {
+                        onOpenTrailMap()
                     }
                 }
 

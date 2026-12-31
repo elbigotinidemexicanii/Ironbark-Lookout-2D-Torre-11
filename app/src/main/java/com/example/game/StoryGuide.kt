@@ -323,7 +323,11 @@ object StoryGuide {
             NightShiftStage.DAY2_FINISH_COFFEE -> "Presiona ACCIÓN para terminarte el café que queda en tu taza."
             NightShiftStage.DAY2_ENTER_CABIN -> "Camina a la puerta de ARRIBA y presiona ACCIÓN para entrar (suena la radio)."
             NightShiftStage.DAY2_LOOK_SMOKE -> "Usa los binoculares en el balcón para buscar el humo blanco en el norte."
-            NightShiftStage.N3_ENDING_834 -> "Has llegado al final actual (8:34 PM). Disfruta el cielo del anochecer o abre el MENÚ."
+            NightShiftStage.N3_ENDING_834,
+            NightShiftStage.N3_BINOCULARS_DIRTY -> "Camina al borde izquierdo del balcón y presiona ACCIÓN para usar y limpiar tus binoculares."
+            NightShiftStage.N3_SEE_FLARE -> "Mira la luz de bengala y entra por la puerta de ARRIBA para contestar la radio."
+            NightShiftStage.N3_ENTER_FOR_RADIO -> "Entra por la puerta de ARRIBA a la torre y ve a la radio CB."
+            NightShiftStage.N3_HIKER_ENDING -> "La radio quedó en silencio. Has llegado al final actual de la historia."
             else -> "Sube caminando hasta la puerta de ARRIBA y presiona ACCIÓN para entrar a la Torre 11."
         }
         return StoryGuideInfo(
@@ -489,10 +493,56 @@ object StoryGuide {
                 summary = "Pasas al anochecer del día siguiente."
             )
 
-            stage == NightShiftStage.N3_ENDING_834 -> StoryGuideInfo(
-                chapter = "8:34 PM",
+            stage == NightShiftStage.N3_ENDING_834 || stage == NightShiftStage.N3_BINOCULARS_DIRTY -> StoryGuideInfo(
+                chapter = "8:34 PM — Binoculares",
+                nextAction = "Sal al balcón y presiona ACCIÓN en el borde izquierdo para usar y limpiar tus binoculares.",
+                summary = "Estás atento tras lo que ocurrió anoche.",
+                tip = "Toca las 6 manchas en las lentes para limpiarlas por completo."
+            )
+
+            stage == NightShiftStage.N3_SEE_FLARE || stage == NightShiftStage.N3_ENTER_FOR_RADIO -> StoryGuideInfo(
+                chapter = "8:34 PM — Luz de bengala",
+                nextAction = "Ve al escritorio de la radio CB dentro de la torre y presiona ACCIÓN para contestar.",
+                summary = "Alguien lanzó una bengala en el bosque y está pidiendo ayuda por la frecuencia.",
+                tip = "La radio está en el escritorio principal."
+            )
+
+            stage == NightShiftStage.N3_CLOSE_DOOR_FOR_HIKER -> StoryGuideInfo(
+                chapter = "Llamada de emergencia (???)",
+                nextAction = "Camina hacia la puerta principal (abajo) y presiona ACCIÓN para cerrarla antes de volver a la radio.",
+                summary = "Tu paranoia te impulsó a cerrar la puerta antes de seguir hablando.",
+                tip = "Después regresa al escritorio de la radio."
+            )
+
+            stage == NightShiftStage.N3_HIKER_CALL -> StoryGuideInfo(
+                chapter = "Radio — Excursionista perdido",
+                nextAction = "Regresa al escritorio de la radio CB y presiona ACCIÓN para hablar con la persona perdida.",
+                summary = "Alguien necesita orientación en medio del bosque oscuro.",
+                tip = "Responde las opciones durante la conversación."
+            )
+
+            stage == NightShiftStage.N3_CHECK_MAP -> StoryGuideInfo(
+                chapter = "Revisar Ironbark Trail Map",
+                nextAction = if (!pr.n3MapCheckedForHiker) {
+                    "Abre la computadora → 'Ironbark Trail Map' para revisar la intersección del camino."
+                } else {
+                    "Sal de la computadora y regresa a la radio para guiar al excursionista."
+                },
+                summary = "El excursionista está en una intersección y no recuerda si girar a la derecha o a la izquierda.",
+                tip = "Usa los botones + y − (o pellizca) en el mapa para hacer zoom."
+            )
+
+            stage == NightShiftStage.N3_HIKER_FINAL_CALL -> StoryGuideInfo(
+                chapter = "Decisión en la radio",
+                nextAction = "Siéntate en el escritorio de la radio CB y presiona ACCIÓN para decirle qué camino tomar.",
+                summary = "Ya revisaste el mapa; ahora responde al excursionista.",
+                tip = "Si quieres volver a ver el mapa, elige la opción de salir."
+            )
+
+            stage == NightShiftStage.N3_HIKER_ENDING -> StoryGuideInfo(
+                chapter = "Radio en silencio",
                 nextAction = "Has llegado al final actual de la historia.",
-                summary = "Estás afuera de la torre mirando el cielo a las 8:34 PM.",
+                summary = "La comunicación con el excursionista se cortó de repente.",
                 tip = "Usa el botón MENÚ si deseas reiniciar o volver al inicio."
             )
 

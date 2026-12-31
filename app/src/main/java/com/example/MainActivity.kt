@@ -106,6 +106,7 @@ private fun IronbarkApp(
                     uiState.showCasserolePrep || uiState.showEatCasserole || uiState.showEnding227 ||
                     uiState.showDiscoveredGameOver || uiState.showSkullAtDoor || uiState.showNoche3Card ||
                     uiState.showNoche3Monologue || uiState.showTime834Card ||
+                    uiState.showDirtyBinoculars || uiState.showFlareSky ||
                     uiState.showStoryGuide ||
                     uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
                 ) {
@@ -248,17 +249,25 @@ private fun IronbarkApp(
         }
 
         if (uiState.showRainbowComputer) {
+            val mapMsg = when (uiState.hikerMapRadioStep) {
+                1 -> com.example.game.Night3HikerScript.MAP_RADIO_LINES[0]
+                2 -> com.example.game.Night3HikerScript.MAP_RADIO_LINES[1]
+                3 -> com.example.game.Night3HikerScript.MAP_RADIO_LINES[2]
+                else -> null
+            }
             com.example.ui.RainbowOsOverlay(
                 mode = uiState.rainbowMode,
                 passwordError = uiState.passwordError,
                 prologue = uiState.prologue,
                 activeVideoId = uiState.activeVideoId,
+                hikerMapRadioMessage = if (uiState.rainbowMode == com.example.game.RainbowScreenMode.TRAIL_MAP) mapMsg else null,
                 onStartUpdate = { viewModel.startRainbowUpdate() },
                 onUpdateFinished = { viewModel.finishRainbowUpdate() },
                 onSubmitPassword = { pw -> viewModel.submitRainbowPassword(pw) },
                 onOpenMode = { m -> viewModel.setRainbowMode(m) },
                 onOpenVideo = { id -> viewModel.openRainbowVideo(id) },
                 onOpenFlashDrive = { viewModel.openFlashDriveFolder() },
+                onOpenTrailMap = { viewModel.openTrailMap() },
                 onSubmitReport = { t, w, c, h, r -> viewModel.submitServiceReport(t, w, c, h, r) },
                 onExitComputer = { viewModel.exitRainbowComputer() }
             )
@@ -393,11 +402,22 @@ private fun IronbarkApp(
             )
         }
 
-        if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_ENDING_834 &&
-            !uiState.showTime834Card && !uiState.showNoche3Monologue && !uiState.showNoche3Card &&
+        if (uiState.showDirtyBinoculars) {
+            com.example.ui.DirtyBinocularsOverlay(
+                onFinishedCleaning = { viewModel.finishDirtyBinoculars() }
+            )
+        }
+
+        if (uiState.showFlareSky) {
+            com.example.ui.FlareSkyOverlay(
+                onContinueToTower = { viewModel.enterTowerAfterFlare() }
+            )
+        }
+
+        if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_HIKER_ENDING &&
             uiState.screen == AppScreen.PLAYING
         ) {
-            com.example.ui.Ending834Banner(
+            com.example.ui.EndingHikerSilentBanner(
                 onOpenMenu = { viewModel.pauseGame() }
             )
         }

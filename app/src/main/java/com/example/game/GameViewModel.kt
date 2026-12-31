@@ -632,6 +632,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveCurrentCheckpoint()
     }
 
+    fun openTrailMap() {
+        audio.playInteractConfirm()
+        val s = _uiState.value
+        val startHikerLines = s.prologue.nightShiftStage == NightShiftStage.N3_CHECK_MAP && s.hikerMapRadioStep == 0
+        _uiState.update {
+            it.copy(
+                rainbowMode = RainbowScreenMode.TRAIL_MAP,
+                hikerMapRadioStep = if (startHikerLines) 1 else it.hikerMapRadioStep,
+                hikerMapRadioTimer = if (startHikerLines) 4.0f else it.hikerMapRadioTimer,
+                prologue = it.prologue.copy(
+                    n3MapCheckedForHiker = if (it.prologue.nightShiftStage == NightShiftStage.N3_CHECK_MAP) true else it.prologue.n3MapCheckedForHiker
+                )
+            )
+        }
+        if (startHikerLines) audio.playRadioSquelch()
+        saveCurrentCheckpoint()
+    }
+
     fun finishCasserolePrep() {
         audio.playInteractConfirm()
         _uiState.update {
@@ -860,11 +878,53 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 prologue = it.prologue.copy(
                     after907Return = true,
                     n3Ending834Reached = true,
-                    nightShiftStage = NightShiftStage.N3_ENDING_834
+                    nightShiftStage = NightShiftStage.N3_BINOCULARS_DIRTY
                 )
             )
         }
         saveCurrentCheckpoint()
+        enqueueDialogue(Night3HikerScript.maintenanceThoughtLines()) {
+            showToast("Usa tus binoculares en el borde izquierdo del balcón")
+        }
+    }
+
+    fun finishDirtyBinoculars() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                showDirtyBinoculars = false,
+                showFlareSky = true,
+                prologue = it.prologue.copy(
+                    n3BinocularsCleaned = true,
+                    nightShiftStage = NightShiftStage.N3_SEE_FLARE
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun enterTowerAfterFlare() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showFlareSky = false,
+                scene = SceneId.TOWER_CABIN,
+                playerX = 240f,
+                playerY = 194f,
+                facing = Direction.UP,
+                clockLabel = "8:39 PM",
+                progress = it.progress.copy(lightsOn = false, nightMood = true),
+                prologue = it.prologue.copy(
+                    n3SawFlare = true,
+                    doorClosed = false,
+                    nightShiftStage = NightShiftStage.N3_ENTER_FOR_RADIO
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night3HikerScript.flareSpottedLines()) {
+            showToast("Ve al escritorio de la radio CB")
+        }
     }
 
     fun closeBinocularsShadows() {
@@ -1169,6 +1229,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 enqueueDialogue(Night2FinaleScript.afterN2ReportLines())
+            }
+            pr.nightShiftStage == NightShiftStage.N3_CHECK_MAP && pr.n3MapCheckedForHiker -> {
+                _uiState.update {
+                    it.copy(
+                        sittingAtDesk = false,
+                        hikerMapRadioStep = 0,
+                        hikerMapRadioTimer = 0f,
+                        prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N3_HIKER_FINAL_CALL)
+                    )
+                }
+                saveCurrentCheckpoint()
+                showToast("Regresa a la radio para guiar al excursionista")
             }
             pr.n2CasseroleInOven && pr.n2WatchedTraining && pr.n2OpenedFlashDrive && !pr.n2ConnorGoodnightDone -> {
                 _uiState.update {
@@ -1511,6 +1583,163 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     saveCurrentCheckpoint()
                     showToast("Ve a tu cama para intentar descansar")
+                }
+            }
+            "n3h_1" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_1.options.firstOrNull { it.id == optionId }?.label ?: "Soy Jack, Torre 11"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC1()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_2)
+                }
+            }
+            "n3h_2" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_2.options.firstOrNull { it.id == optionId }?.label ?: "Respira hondo"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC2()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_3)
+                }
+            }
+            "n3h_3" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_3.options.firstOrNull { it.id == optionId }?.label ?: "¿Cuál es tu ubicación actual?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC3()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_4)
+                }
+            }
+            "n3h_4" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_4.options.firstOrNull { it.id == optionId }?.label ?: "¿Puedes describir tus alrededores?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC4()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_5)
+                }
+            }
+            "n3h_5" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_5.options.firstOrNull { it.id == optionId }?.label ?: "¿Que ves?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC5()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_6)
+                }
+            }
+            "n3h_6" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_6.options.firstOrNull { it.id == optionId }?.label
+                    ?: "[Salir] déjame ver el mapa y volver a ti"
+                val extra = if (optionId != "h6_c") {
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Espera, mejor confirmo en Ironbark Trail Map en la computadora primero.", mood = PortraitMood.CONCERNED))
+                } else emptyList()
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) + extra
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 122f,
+                            facing = Direction.UP,
+                            hikerMapRadioStep = 0,
+                            hikerMapRadioTimer = 0f,
+                            prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N3_CHECK_MAP)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Abre la computadora → Ironbark Trail Map")
+                }
+            }
+            "n3h_7" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_7.options.firstOrNull { it.id == optionId }?.label ?: "Toma el camino derecho"
+                if (optionId == "h7_c") {
+                    enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED))
+                    ) {
+                        _uiState.update {
+                            it.copy(
+                                sittingAtDesk = false,
+                                playerX = 191f,
+                                playerY = 122f,
+                                facing = Direction.UP,
+                                hikerMapRadioStep = 0,
+                                hikerMapRadioTimer = 0f,
+                                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N3_CHECK_MAP)
+                            )
+                        }
+                        showToast("Abre la computadora → Ironbark Trail Map")
+                    }
+                } else {
+                    val choseLeft = optionId == "h7_b"
+                    enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                            Night3HikerScript.hikerAfterDirection(choseLeft)
+                    ) {
+                        showChoice(Night3HikerScript.HIKER_CHOICE_8)
+                    }
+                }
+            }
+            "n3h_8" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_8.options.firstOrNull { it.id == optionId }?.label ?: "De nada"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night3HikerScript.hikerAfterC8()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_9)
+                }
+            }
+            "n3h_9" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_9.options.firstOrNull { it.id == optionId }?.label ?: "¿Que?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC9()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_10)
+                }
+            }
+            "n3h_10" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_10.options.firstOrNull { it.id == optionId }?.label ?: "No soy yo"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC10()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_11)
+                }
+            }
+            "n3h_11" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_11.options.firstOrNull { it.id == optionId }?.label ?: "¿Estás seguro?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.hikerAfterC11()
+                ) {
+                    showChoice(Night3HikerScript.HIKER_CHOICE_12)
+                }
+            }
+            "n3h_12" -> {
+                val reply = Night3HikerScript.HIKER_CHOICE_12.options.firstOrNull { it.id == optionId }?.label ?: "Corre"
+                audio.playScareStinger()
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3HikerScript.radioDeadSilenceLines()
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 122f,
+                            facing = Direction.DOWN,
+                            prologue = it.prologue.copy(
+                                n3HikerDirectionChosen = true,
+                                n3HikerEndingReached = true,
+                                nightShiftStage = NightShiftStage.N3_HIKER_ENDING
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
                 }
             }
             "connor_c1" -> {
@@ -2948,6 +3177,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         when (id) {
             InteractableId.STAIRS_TOP_DOOR -> {
                 audio.playSwitchClick()
+                if (pr.nightShiftStage == NightShiftStage.N3_BINOCULARS_DIRTY || pr.nightShiftStage == NightShiftStage.N3_ENDING_834) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo usar y limpiar mis binoculares en el borde izquierdo del balcón.")))
+                    return
+                }
                 if (!pr.arrivedTowerCabin) {
                     _uiState.update {
                         it.copy(
@@ -3026,6 +3259,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             InteractableId.STAIRS_LOOK_SKY -> {
                 when {
+                    pr.nightShiftStage == NightShiftStage.N3_ENDING_834 ||
+                        pr.nightShiftStage == NightShiftStage.N3_BINOCULARS_DIRTY -> {
+                        audio.playInteractConfirm()
+                        _uiState.update { it.copy(showDirtyBinoculars = true) }
+                    }
                     pr.nightShiftStage == NightShiftStage.WAKE_BINOCULARS_SHADOWS -> {
                         audio.playInteractConfirm()
                         _uiState.update { it.copy(showBinocularsShadows = true) }
@@ -3115,6 +3353,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             InteractableId.SOUTH_DOOR -> {
                 audio.playSwitchClick()
+                if (pr.nightShiftStage == NightShiftStage.N3_CLOSE_DOOR_FOR_HIKER) {
+                    _uiState.update {
+                        it.copy(
+                            prologue = it.prologue.copy(
+                                doorClosed = true,
+                                n3DoorClosedForHiker = true,
+                                nightShiftStage = NightShiftStage.N3_HIKER_CALL
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Vuelve a la radio para responder")
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.N3_OPEN_DOOR_SKULL) {
                     audio.playRadioSquelch()
                     _uiState.update {
@@ -3542,6 +3794,60 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     return
                 }
+                if (pr.nightShiftStage == NightShiftStage.N3_ENTER_FOR_RADIO) {
+                    audio.playRadioSquelch()
+                    _uiState.update {
+                        it.copy(
+                            prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N3_CLOSE_DOOR_FOR_HIKER)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(Night3HikerScript.unknownInitialCallLines()) {
+                        showToast("Cierra la puerta principal antes de sentarte")
+                    }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N3_CLOSE_DOOR_FOR_HIKER) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero voy a cerrar la puerta principal antes de sentarme.", mood = PortraitMood.CONCERNED)))
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N3_HIKER_CALL) {
+                    audio.playRadioSquelch()
+                    _uiState.update { it.copy(sittingAtDesk = true) }
+                    enqueueDialogue(Night3HikerScript.unknownAfterDoorLines()) {
+                        showChoice(Night3HikerScript.HIKER_CHOICE_1)
+                    }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N3_CHECK_MAP) {
+                    if (!pr.n3MapCheckedForHiker) {
+                        enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo revisar Ironbark Trail Map en la computadora.", mood = PortraitMood.CONCERNED)))
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                sittingAtDesk = true,
+                                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N3_HIKER_FINAL_CALL)
+                            )
+                        }
+                        audio.playRadioSquelch()
+                        enqueueDialogue(Night3HikerScript.hikerAfterMapPrompt()) {
+                            showChoice(Night3HikerScript.HIKER_CHOICE_7)
+                        }
+                    }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N3_HIKER_FINAL_CALL) {
+                    audio.playRadioSquelch()
+                    _uiState.update { it.copy(sittingAtDesk = true) }
+                    enqueueDialogue(Night3HikerScript.hikerAfterMapPrompt()) {
+                        showChoice(Night3HikerScript.HIKER_CHOICE_7)
+                    }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N3_HIKER_ENDING) {
+                    enqueueDialogue(Night3HikerScript.radioDeadSilenceLines())
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.DAY2_SMOKE_SPOTTED) {
                     audio.playRadioSquelch()
                     _uiState.update { it.copy(sittingAtDesk = true) }
@@ -3807,6 +4113,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } else {
                 _uiState.update { it.copy(hornedShadowTimer = nextTimer) }
+            }
+        }
+        // Night 3: Hiker broadcasts worried lines over the radio while Jack views Ironbark Trail Map
+        if (s.showRainbowComputer && s.rainbowMode == RainbowScreenMode.TRAIL_MAP &&
+            s.hikerMapRadioStep in 1..2
+        ) {
+            val next = (s.hikerMapRadioTimer - clampedDt).coerceAtLeast(0f)
+            if (next <= 0f) {
+                audio.playRadioSquelch()
+                _uiState.update {
+                    it.copy(
+                        hikerMapRadioStep = it.hikerMapRadioStep + 1,
+                        hikerMapRadioTimer = 4.2f
+                    )
+                }
+            } else {
+                _uiState.update { it.copy(hikerMapRadioTimer = next) }
             }
         }
 
@@ -4172,6 +4495,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun handleBackPressed(): Boolean {
         val s = _uiState.value
         return when {
+            s.showFlareSky -> { enterTowerAfterFlare(); true }
+            s.showDirtyBinoculars -> { true }
             s.showTime834Card -> { finishTime834Card(); true }
             s.showNoche3Monologue -> { finishNoche3Monologue(); true }
             s.showNoche3Card -> { finishNoche3Card(); true }

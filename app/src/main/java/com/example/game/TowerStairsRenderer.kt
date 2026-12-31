@@ -50,7 +50,7 @@ object TowerStairsRenderer {
         val buf = core.buffer
         val w = buf.width
         val h = buf.height
-        val isDusk834 = state.prologue.nightShiftStage == NightShiftStage.N3_ENDING_834
+        val isDusk834 = state.prologue.nightShiftStage.ordinal >= NightShiftStage.N3_ENDING_834.ordinal
         val isDay = state.prologue.isDay2 && !state.prologue.after907Return && !isDusk834
         if (isDusk834) {
             // 8:34 PM deep twilight indigo-violet-rose dusk sky
