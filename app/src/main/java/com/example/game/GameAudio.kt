@@ -26,6 +26,9 @@ class GameAudio {
     private var engineMode = false
 
     @Volatile
+    private var calmMusicMode = false
+
+    @Volatile
     private var masterVol = 0.8f
 
     @Volatile
@@ -38,6 +41,10 @@ class GameAudio {
 
     fun setEngineMode(active: Boolean) {
         engineMode = active
+    }
+
+    fun setCalmMusicMode(active: Boolean) {
+        calmMusicMode = active
     }
 
     fun startAmbientLoop() {
@@ -95,7 +102,20 @@ class GameAudio {
                         lp2 += (lp1 - lp2) * 0.045f
                         phase += 0.00018
                         val gust = 0.55f + 0.45f * sin(phase).toFloat()
-                        val sampleFloat = if (engineMode) {
+                        val sampleFloat = if (calmMusicMode) {
+                            // Soft warm ambient chord pad (C-G-A-F calm ending progression)
+                            val beat = (phase * 18.0).toInt()
+                            val notes = doubleArrayOf(261.63, 329.63, 392.00, 440.00, 349.23, 392.00, 293.66, 329.63)
+                            val baseF = notes[beat % notes.size]
+                            val fifthF = baseF * 1.5
+                            val subF = baseF * 0.5
+                            enginePhase += (2.0 * PI * baseF) / sampleRate
+                            val tone = (sin(enginePhase) * 0.40 +
+                                sin(enginePhase * 1.5) * 0.18 +
+                                sin(enginePhase * 0.5) * 0.22).toFloat()
+                            val env = (0.65f + 0.35f * sin(phase * 14.0).toFloat())
+                            (tone * env + lp2 * 0.08f) * (gain * 1.35f)
+                        } else if (engineMode) {
                             enginePhase += (2.0 * PI * 54.0) / sampleRate
                             val hum = (sin(enginePhase) * 0.45 + sin(enginePhase * 2.0) * 0.18).toFloat()
                             (hum + lp2 * 0.35f) * gain
@@ -287,6 +307,34 @@ class GameAudio {
             val bell = sin(2.0 * PI * 1568.0 * t).toFloat() * 0.65f +
                 sin(2.0 * PI * 3136.0 * t).toFloat() * 0.35f
             bell * env * amp
+        }
+    }
+
+    fun playCameraShutter() {
+        val amp = 0.38f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 210) { t, progress ->
+            val click1 = if (progress < 0.14f) (Random.nextFloat() * 2f - 1f) * (1f - progress / 0.14f) else 0f
+            val click2 = if (progress in 0.24f..0.42f) {
+                val p = (progress - 0.24f) / 0.18f
+                sin(2.0 * PI * 1200.0 * t).toFloat() * (1f - p) * 0.6f + (Random.nextFloat() * 2f - 1f) * (1f - p) * 0.4f
+            } else 0f
+            val flashWhine = if (progress > 0.35f) {
+                sin(2.0 * PI * 2400.0 * t).toFloat() * ((progress - 0.35f) * 0.16f)
+            } else 0f
+            (click1 + click2 + flashWhine).coerceIn(-1f, 1f) * amp
+        }
+    }
+
+    fun playEngineStart() {
+        val amp = 0.34f * masterVol * sfxVol
+        if (amp <= 0.01f) return
+        playBurst(durationMs = 760) { t, progress ->
+            val f = if (progress < 0.45f) 42.0 + 38.0 * sin(progress * 28.0) else 66.0 + 28.0 * (progress - 0.45f)
+            val rumble = sin(2.0 * PI * f * t).toFloat() * 0.65f + sin(2.0 * PI * f * 2.0 * t).toFloat() * 0.22f
+            val gravel = (Random.nextFloat() * 2f - 1f) * 0.25f * (1f - progress * 0.5f)
+            val env = sin((progress * PI).coerceIn(0.0, PI)).toFloat().coerceAtLeast(0.2f)
+            (rumble + gravel) * env * amp
         }
     }
 

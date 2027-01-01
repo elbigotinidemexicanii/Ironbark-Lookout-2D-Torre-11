@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -447,6 +448,7 @@ fun OuthouseMicOverlay(
  */
 @Composable
 fun N5OneWeekLaterOverlay(
+    onContinue: () -> Unit,
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -455,6 +457,7 @@ fun N5OneWeekLaterOverlay(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
+            .clickable(onClick = onContinue)
             .testTag("n5_one_week_later_overlay")
     ) {
         Column(
@@ -470,9 +473,9 @@ fun N5OneWeekLaterOverlay(
                 letterSpacing = 1.6.sp
             )
             Text(
-                text = "FIN HASTA LA PRÓXIMA ACTUALIZACIÓN",
+                text = "TOCA PARA CONTINUAR",
                 fontFamily = FontFamily.Monospace,
-                color = Color(0xFF7FA6BD),
+                color = Color(0xFFD9C05B),
                 fontSize = 11.sp,
                 letterSpacing = 1.4.sp
             )

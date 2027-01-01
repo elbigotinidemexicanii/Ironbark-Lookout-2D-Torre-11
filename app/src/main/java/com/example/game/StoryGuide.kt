@@ -782,9 +782,75 @@ object StoryGuide {
 
             stage == NightShiftStage.N5_ONE_WEEK_LATER_ENDING -> StoryGuideInfo(
                 chapter = "Una semana después",
-                nextAction = "Has llegado al final actual de la historia.",
-                summary = "La historia continuará en la próxima actualización.",
-                tip = "Usa el botón MENÚ para volver al inicio."
+                nextAction = "Toca la pantalla para continuar hacia la noche final.",
+                summary = "Una semana ha pasado desde la tormenta.",
+                tip = "Mantén silencio cuando sea necesario."
+            )
+
+            stage == NightShiftStage.FIN_MONOLOGUE_CARD || stage == NightShiftStage.FIN_TIME_234_CARD -> StoryGuideInfo(
+                chapter = "Noche Final — 2:34 AM",
+                nextAction = "Toca la pantalla para continuar.",
+                summary = "Connor vuelve a llamarte de madrugada."
+            )
+
+            stage == NightShiftStage.FIN_WAKE_RADIO_LISTEN || stage == NightShiftStage.FIN_STAND_UP_RADIO -> StoryGuideInfo(
+                chapter = "2:34 AM — Despertar",
+                nextAction = "Levántate de la cama y acércate a la radio CB en el escritorio.",
+                summary = "La radio funciona aunque la luz esté apagada."
+            )
+
+            stage == NightShiftStage.FIN_CONNOR_RADIO_CALL -> StoryGuideInfo(
+                chapter = "2:34 AM — Radio con Connor",
+                nextAction = "Usa la radio CB en el escritorio y responde a Connor.",
+                summary = "Hay otro humo al oeste."
+            )
+
+            stage == NightShiftStage.FIN_DOOR_CONNOR_FAREWELL -> StoryGuideInfo(
+                chapter = "2:37 AM — Salir al balcón",
+                nextAction = "Abre la puerta principal de la Torre 11.",
+                summary = "Connor se despedirá por radio antes de que salgas."
+            )
+
+            stage == NightShiftStage.FIN_BINOCULARS_RITUAL -> StoryGuideInfo(
+                chapter = "2:39 AM — El ritual",
+                nextAction = "Ve al borde izquierdo del balcón y usa tus binoculares.",
+                summary = "Haz zoom para ver qué ocurre en el claro."
+            )
+
+            stage == NightShiftStage.FIN_CAMERA_RITUAL -> StoryGuideInfo(
+                chapter = "2:40 AM — Tomar pruebas",
+                nextAction = "En el mismo borde del balcón, usa la cámara para tomar la foto.",
+                summary = "Es la única prueba de lo que viste."
+            )
+
+            stage == NightShiftStage.FIN_HIDE_UNDER_BED -> StoryGuideInfo(
+                chapter = "2:41 AM — ¡Escóndete!",
+                nextAction = "Corre a la cama y presiona ACCIÓN para esconderte debajo.",
+                summary = "Guarda completo silencio cuando entre."
+            )
+
+            stage == NightShiftStage.FIN_ESCAPE_TOWER -> StoryGuideInfo(
+                chapter = "2:42 AM — Escapar",
+                nextAction = "Sal por la puerta principal de la Torre 11.",
+                summary = "Parece que ya se fue... por ahora."
+            )
+
+            stage == NightShiftStage.FIN_STAIRS_CHASE -> StoryGuideInfo(
+                chapter = "2:42 AM — ¡Persecución!",
+                nextAction = "Mantén presionado CORRER y baja corriendo a la base de la torre.",
+                summary = "La silueta con cuernos viene por ti."
+            )
+
+            stage == NightShiftStage.FIN_BASE_HIDE_OUTHOUSE -> StoryGuideInfo(
+                chapter = "2:43 AM — ¡Baño portátil!",
+                nextAction = "Mantén CORRER y métete al baño portátil antes de que se acabe el tiempo.",
+                summary = "No hagas ruido hasta que se aleje."
+            )
+
+            stage == NightShiftStage.FIN_BASE_RUN_CAMPER -> StoryGuideInfo(
+                chapter = "2:44 AM — ¡Al camper!",
+                nextAction = "Corre hacia tu camper estacionado a la izquierda y presiona ACCIÓN.",
+                summary = "Es tu única salida de Ironbark."
             )
 
             // Gold Creek debrief & Day 2

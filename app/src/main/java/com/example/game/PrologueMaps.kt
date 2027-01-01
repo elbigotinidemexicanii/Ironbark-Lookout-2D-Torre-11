@@ -379,6 +379,13 @@ object PrologueMaps {
             promptOffsetY = -12f
         ),
         Interactable(
+            id = InteractableId.BASE_ESCAPE_CAMPER,
+            label = "Subir al camper",
+            kind = ActionKind.CAR,
+            zone = PixelRect(24f, 138f, 96f, 44f),
+            promptOffsetY = -14f
+        ),
+        Interactable(
             id = InteractableId.BASE_TO_CROSSROADS,
             label = "← Ir al sendero",
             kind = ActionKind.STAIRS,

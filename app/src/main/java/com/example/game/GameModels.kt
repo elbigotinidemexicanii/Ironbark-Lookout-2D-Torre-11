@@ -124,7 +124,26 @@ enum class NightShiftStage {
     N5_GENERATOR_OUTAGE,
     N5_OUTHOUSE_PEE,
     N5_CLIMB_TO_WEEK_LATER,
-    N5_ONE_WEEK_LATER_ENDING
+    N5_ONE_WEEK_LATER_ENDING,
+    FIN_MONOLOGUE_CARD,
+    FIN_TIME_234_CARD,
+    FIN_WAKE_RADIO_LISTEN,
+    FIN_STAND_UP_RADIO,
+    FIN_CONNOR_RADIO_CALL,
+    FIN_DOOR_CONNOR_FAREWELL,
+    FIN_BINOCULARS_RITUAL,
+    FIN_CAMERA_RITUAL,
+    FIN_HIDE_UNDER_BED,
+    FIN_ESCAPE_TOWER,
+    FIN_STAIRS_CHASE,
+    FIN_BASE_HIDE_OUTHOUSE,
+    FIN_BASE_RUN_CAMPER,
+    FIN_EPILOGUE_1,
+    FIN_EPILOGUE_2,
+    FIN_EPILOGUE_3,
+    FIN_DRIVE_CREDITS,
+    FIN_BY_CARD,
+    FIN_THE_END_MENU
 }
 
 enum class TowerArrivalStage {
@@ -310,6 +329,7 @@ enum class InteractableId {
     // Tower Base Exterior & Stairs
     TOWER_OUTHOUSE,
     BASE_GENERATOR_P2500,
+    BASE_ESCAPE_CAMPER,
     TOWER_STAIRS,
     TOWER_SIGN,
     BASE_SHED_DOOR,
@@ -575,7 +595,15 @@ data class PrologueProgress(
     val n5PowerOutageActive: Boolean = false,
     val n5PowerRestored: Boolean = false,
     val n5OuthousePeed: Boolean = false,
-    val n5OneWeekLaterReached: Boolean = false
+    val n5OneWeekLaterReached: Boolean = false,
+    // Grand Finale: 2:34 AM -> Ritual -> Photo -> Hide under bed -> Chase -> Outhouse hide -> Escape camper -> Epilogue -> Credits
+    val finConnorRadioDone: Boolean = false,
+    val finDoorFarewellDone: Boolean = false,
+    val finRitualZoomed: Boolean = false,
+    val finPhotoTaken: Boolean = false,
+    val finHidUnderBedDone: Boolean = false,
+    val finHidOuthouseDone: Boolean = false,
+    val finGameCompleted: Boolean = false
 )
 
 data class DroppedItem(
@@ -723,5 +751,27 @@ data class GameUiState(
     val showN5TwoNightsCard: Boolean = false,
     val showN5Time918Card: Boolean = false,
     val showOuthouseMic: Boolean = false,
-    val showN5OneWeekLaterCard: Boolean = false
+    val showN5OneWeekLaterCard: Boolean = false,
+    // Grand Finale overlays & chase state
+    val showFinMonologueCard: Boolean = false,
+    val showFinTime234Card: Boolean = false,
+    val showCultBinoculars: Boolean = false,
+    val showCultCamera: Boolean = false,
+    val showUnderBedMic: Boolean = false,
+    val showOuthouseHideMic: Boolean = false,
+    val showFinCaughtGameOver: Boolean = false,
+    val finCaughtReason: String = "",
+    val finCaughtRetryMode: String = "bed",
+    val showFinEpilogue1: Boolean = false,
+    val showFinEpilogue2: Boolean = false,
+    val showFinEpilogue3: Boolean = false,
+    val showFinCreditsDrive: Boolean = false,
+    val showFinByCard: Boolean = false,
+    val showFinEndBlackMenu: Boolean = false,
+    val isSprinting: Boolean = false,
+    val cultistVisible: Boolean = false,
+    val cultistX: Float = 240f,
+    val cultistY: Float = 120f,
+    val cultistAlertTimer: Float = 0f,
+    val baseHideTimer: Float = 0f
 )

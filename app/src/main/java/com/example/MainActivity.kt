@@ -109,6 +109,11 @@ private fun IronbarkApp(
                     uiState.showDirtyBinoculars || uiState.showFlareSky ||
                     uiState.showN5MonologueCard || uiState.showN5TwoNightsCard || uiState.showN5Time918Card ||
                     uiState.showOuthouseMic || uiState.showN5OneWeekLaterCard ||
+                    uiState.showFinMonologueCard || uiState.showFinTime234Card ||
+                    uiState.showCultBinoculars || uiState.showCultCamera ||
+                    uiState.showUnderBedMic || uiState.showOuthouseHideMic || uiState.showFinCaughtGameOver ||
+                    uiState.showFinEpilogue1 || uiState.showFinEpilogue2 || uiState.showFinEpilogue3 ||
+                    uiState.showFinCreditsDrive || uiState.showFinByCard || uiState.showFinEndBlackMenu ||
                     uiState.showStoryGuide ||
                     uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
                 ) {
@@ -187,6 +192,7 @@ private fun IronbarkApp(
                         onActionPressed = { viewModel.onActionPressed() },
                         onFlashlightToggle = { viewModel.toggleFlashlight() },
                         onStealthToggle = { viewModel.toggleStealth() },
+                        onSprintChanged = { active -> viewModel.setSprinting(active) },
                         onUseEquippedItem = { viewModel.useEquippedItem() }
                     )
                     InGameHudAndDialogue(
@@ -483,7 +489,90 @@ private fun IronbarkApp(
 
         if (uiState.showN5OneWeekLaterCard) {
             com.example.ui.N5OneWeekLaterOverlay(
+                onContinue = { viewModel.continueFromOneWeekLater() },
                 onOpenMenu = { viewModel.returnToMainMenu() }
+            )
+        }
+
+        if (uiState.showFinMonologueCard) {
+            com.example.ui.FinMonologueYellowOverlay(
+                onContinue = { viewModel.finishFinMonologueCard() }
+            )
+        }
+
+        if (uiState.showFinTime234Card) {
+            com.example.ui.FinTime234Overlay(
+                onContinue = { viewModel.finishFinTime234Card() }
+            )
+        }
+
+        if (uiState.showCultBinoculars) {
+            com.example.ui.CultBinocularsOverlay(
+                onFinishedZoom = { viewModel.onFinCultBinocularsDone() }
+            )
+        }
+
+        if (uiState.showCultCamera) {
+            com.example.ui.CultCameraOverlay(
+                onPlayShutter = { viewModel.playCultCameraShutter() },
+                onSequenceDone = { viewModel.onFinCultCameraDone() }
+            )
+        }
+
+        if (uiState.showUnderBedMic) {
+            com.example.ui.UnderBedMicOverlay(
+                onCaughtByNoise = { viewModel.onUnderBedCaught() },
+                onCultistLeft = { viewModel.onUnderBedSafe() }
+            )
+        }
+
+        if (uiState.showOuthouseHideMic) {
+            com.example.ui.OuthouseHideMicOverlay(
+                onCaughtByNoise = { viewModel.onOuthouseHideCaught() },
+                onEscapeRun = { viewModel.onOuthouseHideEscape() }
+            )
+        }
+
+        if (uiState.showFinCaughtGameOver) {
+            com.example.ui.FinCaughtGameOverOverlay(
+                reason = uiState.finCaughtReason,
+                onRetry = { viewModel.retryFromFinCaught() },
+                onOpenMenu = { viewModel.returnToMainMenu() }
+            )
+        }
+
+        if (uiState.showFinEpilogue1) {
+            com.example.ui.FinEpilogueTextOverlay(
+                text = com.example.game.Night6FinaleScript.EPILOGUE_1_TEXT,
+                onContinue = { viewModel.advanceFinEpilogue1() }
+            )
+        }
+
+        if (uiState.showFinEpilogue2) {
+            com.example.ui.FinEpilogueTextOverlay(
+                text = com.example.game.Night6FinaleScript.EPILOGUE_2_TEXT,
+                onContinue = { viewModel.advanceFinEpilogue2() }
+            )
+        }
+
+        if (uiState.showFinEpilogue3) {
+            com.example.ui.FinEpilogueTextOverlay(
+                text = com.example.game.Night6FinaleScript.EPILOGUE_3_TEXT,
+                onContinue = { viewModel.advanceFinEpilogue3() }
+            )
+        }
+
+        if (uiState.showFinCreditsDrive || uiState.showFinByCard || uiState.showFinEndBlackMenu) {
+            val creditsStage = when {
+                uiState.showFinEndBlackMenu -> 2
+                uiState.showFinByCard -> 1
+                else -> 0
+            }
+            com.example.ui.FinCreditsOverlay(
+                stage = creditsStage,
+                onCreditsFinished = { viewModel.onFinCreditsFinished() },
+                onByCardFinished = { viewModel.onFinByCardFinished() },
+                onReturnToMenu = { viewModel.returnToMainMenu() }
             )
         }
 

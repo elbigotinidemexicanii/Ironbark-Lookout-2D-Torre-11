@@ -89,6 +89,7 @@ fun InGameHudAndDialogue(
     onChoiceSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (uiState.showFinCreditsDrive || uiState.showFinByCard || uiState.showFinEndBlackMenu) return
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -897,7 +898,26 @@ private fun currentObjectiveHint(s: GameUiState): String {
             pr.nightShiftStage == com.example.game.NightShiftStage.N5_GENERATOR_OUTAGE -> "BAJA AL GENERADOR P 2500"
             pr.nightShiftStage == com.example.game.NightShiftStage.N5_OUTHOUSE_PEE -> "VE AL BAÑO PORTÁTIL"
             pr.nightShiftStage == com.example.game.NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "SUBE A LA TORRE 11"
-            pr.nightShiftStage == com.example.game.NightShiftStage.N5_ONE_WEEK_LATER_ENDING -> "UNA SEMANA DESPUÉS"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_ONE_WEEK_LATER_ENDING -> "TOCA PARA CONTINUAR"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_MONOLOGUE_CARD -> "TOCA PARA CONTINUAR"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_TIME_234_CARD -> "2:34 AM"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_WAKE_RADIO_LISTEN -> "ESCUCHA A CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_STAND_UP_RADIO -> if (s.lyingInBed) "LEVÁNTATE DE LA CAMA" else "VE A LA RADIO CB"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_CONNOR_RADIO_CALL -> "CONTESTA A CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_DOOR_CONNOR_FAREWELL -> "SAL POR LA PUERTA PRINCIPAL"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_BINOCULARS_RITUAL -> "USA LOS BINOCULARES EN EL BALCÓN"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_CAMERA_RITUAL -> "TOMA UNA FOTO EN EL BALCÓN"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_HIDE_UNDER_BED -> "¡ESCÓNDETE DEBAJO DE LA CAMA!"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_ESCAPE_TOWER -> "SAL POR LA PUERTA PRINCIPAL"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_STAIRS_CHASE -> "¡CORRE Y BAJA A LA BASE!"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_BASE_HIDE_OUTHOUSE -> "¡ESCÓNDETE EN EL BAÑO PORTÁTIL!"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_BASE_RUN_CAMPER -> "¡CORRE AL CAMPER Y ESCAPA!"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_EPILOGUE_1 ||
+                pr.nightShiftStage == com.example.game.NightShiftStage.FIN_EPILOGUE_2 ||
+                pr.nightShiftStage == com.example.game.NightShiftStage.FIN_EPILOGUE_3 -> "EPÍLOGO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.FIN_DRIVE_CREDITS ||
+                pr.nightShiftStage == com.example.game.NightShiftStage.FIN_BY_CARD ||
+                pr.nightShiftStage == com.example.game.NightShiftStage.FIN_THE_END_MENU -> "FINAL"
             else -> when (pr.towerArrivalStage) {
                 com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
                 com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"

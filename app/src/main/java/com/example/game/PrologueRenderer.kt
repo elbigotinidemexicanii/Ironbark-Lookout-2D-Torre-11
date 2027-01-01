@@ -122,13 +122,17 @@ class PrologueRenderer(private val core: PixelRenderer) {
         val vib = if (sin(timeSec * 28f) > 0.2f) 1 else 0
         val cy = 148 + vib
 
-        if (isNight) {
+        val isCreditsDrive = state.showFinCreditsDrive || state.showFinByCard ||
+            state.prologue.nightShiftStage == NightShiftStage.FIN_DRIVE_CREDITS ||
+            state.prologue.nightShiftStage == NightShiftStage.FIN_BY_CARD
+
+        if (isNight && !isCreditsDrive) {
             buf.addFlashlightCone(cx - 12f, cy - 26f, (-PI / 2.0).toFloat(), 140f, 0.36f, 0.92f)
             buf.addFlashlightCone(cx + 12f, cy - 26f, (-PI / 2.0).toFloat(), 140f, 0.36f, 0.92f)
         }
 
-        // Roadside houses, gas station & approaching diner during the day drive
-        if (!isNight) {
+        // Roadside houses, gas station & approaching diner during the day drive (skipped during ending credits)
+        if (!isNight && !isCreditsDrive) {
             DinerAndRoadRenderer.drawApproachLandmarks(
                 buf = buf,
                 scroll = state.driveScroll,
@@ -138,19 +142,25 @@ class PrologueRenderer(private val core: PixelRenderer) {
         }
 
         // Background passing traffic vehicles (cars & campers)
-        for (v in state.trafficVehicles) {
-            DinerAndRoadRenderer.drawTrafficVehicleTopDown(buf, v, isNight)
+        if (!isCreditsDrive) {
+            for (v in state.trafficVehicles) {
+                DinerAndRoadRenderer.drawTrafficVehicleTopDown(buf, v, isNight)
+            }
         }
 
         // Draw passing oncoming semi-truck (tráiler) in the left lane!
-        if (!isNight && state.truckActive) {
+        if (!isNight && !isCreditsDrive && state.truckActive) {
             drawOncomingSemiTruck(188, state.truckY.roundToInt())
         }
 
         // Draw Jack's vintage top-down camper van!
-        drawCamperTopDown(cx, cy, isNight)
+        drawCamperTopDown(cx, cy, isNight && !isCreditsDrive)
 
-        if (isNight) {
+        if (isCreditsDrive) {
+            // Calm golden-dusk sunlight for the peaceful ending highway drive
+            buf.blendRect(0, 0, w, h, 0xFFFFD89B.toInt(), 28)
+            buf.blendRect(0, 0, w, h / 3, 0xFF3E5573.toInt(), 42)
+        } else if (isNight) {
             buf.applyTintMultiply(0.76f, 0.80f, 0.96f)
             // Keep headlights & taillights punchy
             buf.addGlowCircle(cx - 12, cy - 30, 22, 180, 165, 110, 0.45f)
@@ -792,6 +802,15 @@ class PrologueRenderer(private val core: PixelRenderer) {
             buf.rectBorder(sx, sy, 26, 5, 0xFF2B1B0F.toInt())
         }
 
+        // Jack's parked escape camper at the west road entrance during the finale escape
+        val st = state.prologue.nightShiftStage
+        if (st == NightShiftStage.FIN_BASE_HIDE_OUTHOUSE || st == NightShiftStage.FIN_BASE_RUN_CAMPER) {
+            drawCamperSideParked(22, 152)
+            if (st == NightShiftStage.FIN_BASE_RUN_CAMPER) {
+                buf.addGlowCircle(122, 180, 26, 255, 225, 130, 0.45f)
+            }
+        }
+
         core.drawDroppedItemsPublic(state)
         core.drawJackSpritePublic(
             x = state.playerX.roundToInt(),
@@ -821,6 +840,17 @@ class PrologueRenderer(private val core: PixelRenderer) {
                 timeSec = timeSec,
                 walkingLeft = state.silasLeaving,
                 darkness = shadowDark
+            )
+        }
+
+        if (state.cultistVisible) {
+            TrailAndBillyRenderer.drawHornedCultistSprite(
+                buf = buf,
+                x = state.cultistX.roundToInt(),
+                y = state.cultistY.roundToInt(),
+                timeSec = timeSec,
+                facingRight = state.playerX > state.cultistX,
+                running = true
             )
         }
 

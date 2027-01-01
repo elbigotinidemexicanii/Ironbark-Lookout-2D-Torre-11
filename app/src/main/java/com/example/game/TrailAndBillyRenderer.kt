@@ -398,6 +398,58 @@ object TrailAndBillyRenderer {
         }
     }
 
+    /**
+     * Renders the tall horned hooded cultist silhouette (sharp curved horns, wide pointed shoulder mantle, long robe).
+     */
+    fun drawHornedCultistSprite(
+        buf: PixelBuffer,
+        x: Int,
+        y: Int,
+        timeSec: Float,
+        facingRight: Boolean,
+        running: Boolean
+    ) {
+        val bob = if (running) {
+            if (sin(timeSec * 14f) > 0f) -2 else 0
+        } else {
+            if (sin(timeSec * 2.1f) > 0.65f) -1 else 0
+        }
+        val stride = if (running && sin(timeSec * 14f) > 0f) 2 else 0
+        val topY = y - 34 + bob
+        val bodyCol = 0xFF06070B.toInt()
+        val edgeCol = 0xFF141822.toInt()
+        val hornCol = 0xFF0C0E14.toInt()
+        val hornRim = 0xFF283042.toInt()
+
+        // Ground shadow
+        buf.blendRect(x - 10, y - 3, 20, 6, 0xFF020306.toInt(), 180)
+        // Lower flowing robe hem + running stride
+        buf.fillRect(x - 8 - stride / 2, topY + 20, 16 + stride, 14, bodyCol)
+        buf.fillRect(x - 7, topY + 21, 14, 12, bodyCol)
+        buf.fillRect(x - 9, y - 3, 5, 3, bodyCol)
+        buf.fillRect(x + 4, y - 3, 5, 3, bodyCol)
+        // Wide pointed shoulder mantle / hooded cape
+        buf.fillRect(x - 12, topY + 12, 24, 5, bodyCol)
+        buf.fillRect(x - 14, topY + 15, 28, 3, bodyCol)
+        buf.fillRect(x - 10, topY + 10, 20, 11, bodyCol)
+        buf.blendLine(x - 13, topY + 15, x - 5, topY + 9, edgeCol, 220)
+        buf.blendLine(x + 13, topY + 15, x + 5, topY + 9, edgeCol, 220)
+        // Hooded head
+        buf.fillRect(x - 5, topY + 4, 10, 8, bodyCol)
+        buf.fillRect(x - 4, topY + 2, 8, 3, bodyCol)
+        // Two tall sharp curved horns sweeping upward and slightly outward
+        buf.blendLine(x - 3, topY + 3, x - 7, topY - 4, hornCol, 255)
+        buf.blendLine(x - 7, topY - 4, x - 9, topY - 10, hornCol, 255)
+        buf.blendLine(x - 4, topY + 3, x - 8, topY - 4, hornRim, 165)
+        buf.blendLine(x + 3, topY + 3, x + 7, topY - 4, hornCol, 255)
+        buf.blendLine(x + 7, topY - 4, x + 9, topY - 10, hornCol, 255)
+        buf.blendLine(x + 4, topY + 3, x + 8, topY - 4, hornRim, 165)
+        // Subtle eerie faint eye glints looking at Jack
+        val eyeOffset = if (facingRight) 1 else -1
+        buf.blendRect(x - 2 + eyeOffset, topY + 6, 1, 1, 0xFFCFD8EE.toInt(), 115)
+        buf.blendRect(x + 1 + eyeOffset, topY + 6, 1, 1, 0xFFCFD8EE.toInt(), 115)
+    }
+
     private fun drawFlashlightCone(buf: PixelBuffer, state: GameUiState) {
         val dirAngle = when (state.facing) {
             Direction.RIGHT -> 0f

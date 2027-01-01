@@ -98,6 +98,7 @@ fun TouchControlsOverlay(
     onActionPressed: () -> Unit,
     onFlashlightToggle: () -> Unit,
     onStealthToggle: () -> Unit,
+    onSprintChanged: (Boolean) -> Unit,
     onUseEquippedItem: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -115,7 +116,15 @@ fun TouchControlsOverlay(
         uiState.showDirtyBinoculars || uiState.showFlareSky ||
         uiState.showN5MonologueCard || uiState.showN5TwoNightsCard || uiState.showN5Time918Card ||
         uiState.showOuthouseMic || uiState.showN5OneWeekLaterCard ||
+        uiState.showFinMonologueCard || uiState.showFinTime234Card ||
+        uiState.showCultBinoculars || uiState.showCultCamera ||
+        uiState.showUnderBedMic || uiState.showOuthouseHideMic || uiState.showFinCaughtGameOver ||
+        uiState.showFinEpilogue1 || uiState.showFinEpilogue2 || uiState.showFinEpilogue3 ||
+        uiState.showFinCreditsDrive || uiState.showFinByCard || uiState.showFinEndBlackMenu ||
         uiState.showStoryGuide || uiState.showTimeCardText != null
+    val isChaseStage = uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.FIN_STAIRS_CHASE ||
+        uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.FIN_BASE_HIDE_OUTHOUSE ||
+        uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.FIN_BASE_RUN_CAMPER
     val hideMovePad = overlayBlocking || (uiState.activeDialogue != null && !isHighway) || uiState.activeChoice != null ||
         (uiState.sittingAtBooth && !uiState.drivingInLot) || uiState.sittingAtDesk || uiState.lyingInBed
     val canEatSeated = uiState.sittingAtBooth &&
@@ -126,7 +135,8 @@ fun TouchControlsOverlay(
     val contextLabel = when {
         uiState.drivingInLot -> "BAJAR / ESTACIONAR"
         canEatSeated -> "COMER Y BEBER"
-        uiState.lyingInBed && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.WAKE_IN_BED -> "LEVANTARSE"
+        uiState.lyingInBed && (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.WAKE_IN_BED ||
+            uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.FIN_STAND_UP_RADIO) -> "LEVANTARSE"
         uiState.scene == com.example.game.SceneId.PROLOGUE_TOWER_STAIRS && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.DAY2_COFFEE_SIP -> "SORBO DE CAFÉ"
         uiState.scene == com.example.game.SceneId.PROLOGUE_TOWER_STAIRS && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.DAY2_TAKE_PHOTO -> "TOMAR FOTO"
         uiState.scene == com.example.game.SceneId.PROLOGUE_TOWER_STAIRS && uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.DAY2_FINISH_COFFEE -> "ACABAR CAFÉ"
@@ -161,6 +171,28 @@ fun TouchControlsOverlay(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                // Countdown chip while running to hide in the portable bathroom
+                if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.FIN_BASE_HIDE_OUTHOUSE &&
+                    uiState.baseHideTimer > 0f
+                ) {
+                    val secs = kotlin.math.ceil(uiState.baseHideTimer).toInt().coerceAtLeast(0)
+                    Box(
+                        modifier = Modifier
+                            .background(Color(0xE67A1919), RoundedCornerShape(4.dp))
+                            .border(1.5.dp, Color(0xFFFFB2A8), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .testTag("base_hide_countdown_badge")
+                    ) {
+                        Text(
+                            text = "ESCÓNDETE: ${secs}s",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color(0xFFFFECEA),
+                                fontSize = 11.sp
+                            )
+                        )
+                    }
+                }
+
                 // Contextual target label badge above buttons
                 contextLabel?.let { lbl ->
                     Box(
@@ -174,6 +206,39 @@ fun TouchControlsOverlay(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = AmberBright,
                                 fontSize = 11.sp
+                            )
+                        )
+                    }
+                }
+
+                // Hold-to-sprint CORRER button during finale chase sequences
+                if (isChaseStage) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(if (uiState.isSprinting) Color(0xFFE04B3E) else Color(0xE68F251F))
+                            .border(2.dp, if (uiState.isSprinting) Color(0xFFFFE1DC) else Color(0xFFFFA59E), RoundedCornerShape(24.dp))
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    onSprintChanged(true)
+                                    do {
+                                        val event = awaitPointerEvent(PointerEventPass.Main)
+                                    } while (event.changes.any { it.pressed })
+                                    onSprintChanged(false)
+                                }
+                            }
+                            .padding(horizontal = 18.dp)
+                            .testTag("sprint_button")
+                            .semantics { contentDescription = "Mantener presionado para correr" }
+                    ) {
+                        Text(
+                            text = if (uiState.isSprinting) "CORRIENDO" else "CORRER",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = Color(0xFFFFF2F0),
+                                fontSize = 12.sp
                             )
                         )
                     }

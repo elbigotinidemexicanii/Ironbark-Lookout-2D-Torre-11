@@ -148,6 +148,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showN5Time918Card = false,
                 showOuthouseMic = false,
                 showN5OneWeekLaterCard = false,
+                showFinMonologueCard = false,
+                showFinTime234Card = false,
+                showCultBinoculars = false,
+                showCultCamera = false,
+                showUnderBedMic = false,
+                showOuthouseHideMic = false,
+                showFinCaughtGameOver = false,
+                finCaughtReason = "",
+                finCaughtRetryMode = "bed",
+                showFinEpilogue1 = false,
+                showFinEpilogue2 = false,
+                showFinEpilogue3 = false,
+                showFinCreditsDrive = false,
+                showFinByCard = false,
+                showFinEndBlackMenu = false,
+                isSprinting = false,
+                cultistVisible = false,
+                cultistX = 240f,
+                cultistY = 120f,
+                cultistAlertTimer = 0f,
+                baseHideTimer = 0f,
                 screenShake = 0f,
                 scareFlashAlpha = 0f,
                 sceneFadeAlpha = 0f,
@@ -155,6 +176,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         storage.clearItemState()
+        audio.setCalmMusicMode(false)
         audio.setEngineMode(false)
         audio.setAmbientPaused(true)
     }
@@ -289,7 +311,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showEnding227 = st == NightShiftStage.N2_ENDING_227,
                 sleeplessEffect = st == NightShiftStage.N3_WAKE_227_IN_BED,
                 lyingInBed = st == NightShiftStage.WAKE_IN_BED ||
-                    st == NightShiftStage.N3_WAKE_227_IN_BED,
+                    st == NightShiftStage.N3_WAKE_227_IN_BED ||
+                    st == NightShiftStage.FIN_WAKE_RADIO_LISTEN ||
+                    st == NightShiftStage.FIN_STAND_UP_RADIO,
                 windowShadowTimer = 0f,
                 hornedShadowVisible = st == NightShiftStage.N3_WAIT_HORNED_SHADOW ||
                     st == NightShiftStage.N3_STAND_AVOID_LIGHT,
@@ -319,6 +343,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showN5Time918Card = st == NightShiftStage.N5_TIME_918_CARD,
                 showOuthouseMic = false,
                 showN5OneWeekLaterCard = st == NightShiftStage.N5_ONE_WEEK_LATER_ENDING,
+                showFinMonologueCard = st == NightShiftStage.FIN_MONOLOGUE_CARD,
+                showFinTime234Card = st == NightShiftStage.FIN_TIME_234_CARD,
+                showCultBinoculars = false,
+                showCultCamera = false,
+                showUnderBedMic = false,
+                showOuthouseHideMic = false,
+                showFinCaughtGameOver = false,
+                showFinEpilogue1 = st == NightShiftStage.FIN_EPILOGUE_1,
+                showFinEpilogue2 = st == NightShiftStage.FIN_EPILOGUE_2,
+                showFinEpilogue3 = st == NightShiftStage.FIN_EPILOGUE_3,
+                showFinCreditsDrive = st == NightShiftStage.FIN_DRIVE_CREDITS,
+                showFinByCard = st == NightShiftStage.FIN_BY_CARD,
+                showFinEndBlackMenu = st == NightShiftStage.FIN_THE_END_MENU,
+                isSprinting = false,
+                cultistVisible = st == NightShiftStage.FIN_STAIRS_CHASE || st == NightShiftStage.FIN_BASE_RUN_CAMPER,
+                baseHideTimer = if (st == NightShiftStage.FIN_BASE_HIDE_OUTHOUSE) 14f else 0f,
                 equippedItemId = savedEquipped,
                 droppedItems = savedDropped,
                 nearbyDroppedItem = null,
@@ -341,6 +381,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             startNightDriveSequence()
         } else if (cp.scene == SceneId.PROLOGUE_RANGER_OUTSIDE && !cp.prologue.parkedAtRanger) {
             _uiState.update { it.copy(drivingInLot = true, camperLotX = 365f, camperLotY = 165f) }
+        } else if (st == NightShiftStage.FIN_WAKE_RADIO_LISTEN) {
+            finishFinTime234Card()
+        } else if (st == NightShiftStage.FIN_DRIVE_CREDITS || st == NightShiftStage.FIN_BY_CARD) {
+            audio.setCalmMusicMode(true)
+            audio.setEngineMode(false)
         }
     }
 
@@ -396,6 +441,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         dialogueQueue.clear()
         onDialogueComplete = null
         saveCurrentCheckpoint()
+        audio.setCalmMusicMode(false)
         audio.setEngineMode(false)
         audio.setAmbientPaused(false)
         _uiState.update {
@@ -408,7 +454,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showStoryGuide = false,
                 activeDialogue = null,
                 activeChoice = null,
-                isMoving = false
+                isMoving = false,
+                isSprinting = false
             )
         }
     }
@@ -1080,6 +1127,315 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ---- GRAND FINALE (AFTER "Una semana después" -> ENDING CREDITS) ----
+
+    fun continueFromOneWeekLater() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showN5OneWeekLaterCard = false,
+                showFinMonologueCard = true,
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_MONOLOGUE_CARD)
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun finishFinMonologueCard() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showFinMonologueCard = false,
+                showFinTime234Card = true,
+                clockLabel = "2:34 AM",
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_TIME_234_CARD)
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun finishFinTime234Card() {
+        audio.playRadioSquelch()
+        _uiState.update {
+            it.copy(
+                showFinTime234Card = false,
+                scene = SceneId.TOWER_CABIN,
+                playerX = 332f,
+                playerY = 112f,
+                facing = Direction.DOWN,
+                lyingInBed = true,
+                sleepyEffect = true,
+                sittingAtDesk = false,
+                clockLabel = "2:34 AM",
+                progress = it.progress.copy(lightsOn = false, nightMood = true),
+                prologue = it.prologue.copy(
+                    doorClosed = true,
+                    nightShiftStage = NightShiftStage.FIN_WAKE_RADIO_LISTEN
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night6FinaleScript.wakeRadioListenLines()) {
+            _uiState.update {
+                it.copy(prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_STAND_UP_RADIO))
+            }
+            saveCurrentCheckpoint()
+            showToast("Levántate de la cama y ve a la radio")
+        }
+    }
+
+    fun onFinCultBinocularsDone() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                showCultBinoculars = false,
+                prologue = it.prologue.copy(
+                    finRitualZoomed = true,
+                    nightShiftStage = NightShiftStage.FIN_CAMERA_RITUAL
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night6FinaleScript.afterBinocularsLines()) {
+            showToast("Usa la cámara desde el balcón para tomar pruebas")
+        }
+    }
+
+    fun playCultCameraShutter() {
+        audio.playCameraShutter()
+    }
+
+    fun onFinCultCameraDone() {
+        audio.playCameraShutter()
+        _uiState.update {
+            it.copy(
+                showCultCamera = false,
+                scareFlashAlpha = 1.0f,
+                screenShake = 0.9f,
+                prologue = it.prologue.copy(
+                    finPhotoTaken = true,
+                    doorClosed = true,
+                    nightShiftStage = NightShiftStage.FIN_HIDE_UNDER_BED
+                ),
+                progress = it.progress.copy(lightsOn = false)
+            )
+        }
+        transitionToScene(SceneId.TOWER_CABIN, 240f, 192f, Direction.UP, "2:41 AM") {
+            saveCurrentCheckpoint()
+            enqueueDialogue(Night6FinaleScript.afterPhotoRunInsideLines()) {
+                showToast("¡Escóndete debajo de la cama!")
+            }
+        }
+    }
+
+    fun onUnderBedCaught() {
+        audio.playRadioSquelch()
+        triggerFinCaught(
+            reason = "Te escucharon debajo de la cama",
+            retryMode = "bed"
+        )
+    }
+
+    fun onUnderBedSafe() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                showUnderBedMic = false,
+                lyingInBed = false,
+                sleepyEffect = false,
+                playerX = 310f,
+                playerY = 122f,
+                facing = Direction.LEFT,
+                prologue = it.prologue.copy(
+                    finHidUnderBedDone = true,
+                    nightShiftStage = NightShiftStage.FIN_ESCAPE_TOWER
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night6FinaleScript.afterBedHideEscapeLines()) {
+            showToast("Sal por la puerta principal de la torre")
+        }
+    }
+
+    fun onOuthouseHideCaught() {
+        audio.playRadioSquelch()
+        triggerFinCaught(
+            reason = "Te escucharon dentro del baño portátil",
+            retryMode = "base"
+        )
+    }
+
+    fun onOuthouseHideEscape() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showOuthouseHideMic = false,
+                playerX = 96f,
+                playerY = 140f,
+                facing = Direction.DOWN,
+                cultistVisible = true,
+                cultistX = 286f,
+                cultistY = 166f,
+                cultistAlertTimer = 0f,
+                baseHideTimer = 0f,
+                isSprinting = false,
+                prologue = it.prologue.copy(
+                    finHidOuthouseDone = true,
+                    nightShiftStage = NightShiftStage.FIN_BASE_RUN_CAMPER
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night6FinaleScript.outhouseExitChaseLines()) {
+            showToast("¡Corre al camper y escapa!")
+        }
+    }
+
+    private fun triggerFinCaught(reason: String, retryMode: String) {
+        inputX = 0f
+        inputY = 0f
+        _uiState.update {
+            it.copy(
+                showUnderBedMic = false,
+                showOuthouseHideMic = false,
+                showFinCaughtGameOver = true,
+                finCaughtReason = reason,
+                finCaughtRetryMode = retryMode,
+                isSprinting = false,
+                screenShake = 1.0f,
+                scareFlashAlpha = 0.9f
+            )
+        }
+    }
+
+    fun retryFromFinCaught() {
+        val mode = _uiState.value.finCaughtRetryMode
+        audio.playSwitchClick()
+        inputX = 0f
+        inputY = 0f
+        when (mode) {
+            "base" -> {
+                _uiState.update {
+                    it.copy(
+                        showFinCaughtGameOver = false,
+                        scene = SceneId.PROLOGUE_TOWER_BASE,
+                        playerX = 324f,
+                        playerY = 192f,
+                        facing = Direction.LEFT,
+                        cultistVisible = false,
+                        isSprinting = false,
+                        baseHideTimer = 14f,
+                        prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_BASE_HIDE_OUTHOUSE)
+                    )
+                }
+                showToast("¡Escóndete en el baño portátil antes de que llegue!")
+            }
+            "camper" -> {
+                _uiState.update {
+                    it.copy(
+                        showFinCaughtGameOver = false,
+                        scene = SceneId.PROLOGUE_TOWER_BASE,
+                        playerX = 112f,
+                        playerY = 142f,
+                        facing = Direction.LEFT,
+                        cultistVisible = true,
+                        cultistX = 286f,
+                        cultistY = 166f,
+                        isSprinting = false,
+                        prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_BASE_RUN_CAMPER)
+                    )
+                }
+                showToast("¡Sube al camper rápido!")
+            }
+            else -> {
+                _uiState.update {
+                    it.copy(
+                        showFinCaughtGameOver = false,
+                        scene = SceneId.TOWER_CABIN,
+                        playerX = 240f,
+                        playerY = 192f,
+                        facing = Direction.UP,
+                        cultistVisible = false,
+                        isSprinting = false,
+                        showUnderBedMic = true,
+                        prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_HIDE_UNDER_BED)
+                    )
+                }
+            }
+        }
+    }
+
+    fun advanceFinEpilogue1() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showFinEpilogue1 = false,
+                showFinEpilogue2 = true,
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_EPILOGUE_2)
+            )
+        }
+    }
+
+    fun advanceFinEpilogue2() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showFinEpilogue2 = false,
+                showFinEpilogue3 = true,
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_EPILOGUE_3)
+            )
+        }
+    }
+
+    fun advanceFinEpilogue3() {
+        audio.playSwitchClick()
+        audio.setEngineMode(false)
+        audio.setCalmMusicMode(true)
+        audio.setAmbientPaused(false)
+        _uiState.update {
+            it.copy(
+                showFinEpilogue3 = false,
+                showFinCreditsDrive = true,
+                showFinByCard = false,
+                showFinEndBlackMenu = false,
+                scene = SceneId.PROLOGUE_DRIVE_DAY,
+                driveLaneOffset = 30f,
+                driveSpeed = 110f,
+                truckActive = false,
+                trafficVehicles = emptyList(),
+                clockLabel = "AMANECER",
+                prologue = it.prologue.copy(
+                    finGameCompleted = true,
+                    nightShiftStage = NightShiftStage.FIN_DRIVE_CREDITS
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun onFinCreditsFinished() {
+        _uiState.update {
+            it.copy(
+                showFinCreditsDrive = false,
+                showFinByCard = true,
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_BY_CARD)
+            )
+        }
+    }
+
+    fun onFinByCardFinished() {
+        audio.setCalmMusicMode(false)
+        _uiState.update {
+            it.copy(
+                showFinByCard = false,
+                showFinEndBlackMenu = true,
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_THE_END_MENU)
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
     fun finishDirtyBinoculars() {
         audio.playInteractConfirm()
         _uiState.update {
@@ -1536,6 +1892,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         triggerHaptic(14L)
         _uiState.update { it.copy(isStealth = next) }
         showToast(if (next) "Modo sigilo activado" else "Paso normal")
+    }
+
+    fun setSprinting(active: Boolean) {
+        if (_uiState.value.screen != AppScreen.PLAYING) return
+        if (_uiState.value.isSprinting == active) return
+        _uiState.update {
+            it.copy(
+                isSprinting = active,
+                isStealth = if (active) false else it.isStealth
+            )
+        }
     }
 
     fun onChoiceSelected(optionId: String) {
@@ -2245,6 +2612,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     ) { finishUpdateCall() }
                 }
             }
+            "fin_c1" -> {
+                val reply = Night6FinaleScript.CONNOR_FIN_CHOICE_1.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Aquí mismo, Connor"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night6FinaleScript.connorRadioAfterC1()
+                ) {
+                    showChoice(Night6FinaleScript.CONNOR_FIN_CHOICE_2)
+                }
+            }
+            "fin_c2" -> {
+                audio.playRadioSquelch()
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Déjame echar un vistazo", mood = PortraitMood.CALM))
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 128f,
+                            facing = Direction.DOWN,
+                            clockLabel = "2:37 AM",
+                            prologue = it.prologue.copy(
+                                finConnorRadioDone = true,
+                                nightShiftStage = NightShiftStage.FIN_DOOR_CONNOR_FAREWELL
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Sal por la puerta principal")
+                }
+            }
             "connor_c1" -> {
                 val reply = TowerArrivalScript.CONNOR_CHOICE_1.options.firstOrNull { it.id == optionId }?.label ?: "Soy Jack"
                 enqueueDialogue(
@@ -2644,6 +3043,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // Wake up from bed at 2:27 AM (Night 3 — horned shadow outside, do NOT turn on light!)
         if (s.lyingInBed && s.prologue.nightShiftStage == NightShiftStage.N3_WAKE_227_IN_BED) {
             standUpFromBed227()
+            return
+        }
+
+        // Grand Finale: stand up from bed at 2:34 AM after Connor's radio wake-up call
+        if (s.lyingInBed && s.prologue.nightShiftStage == NightShiftStage.FIN_STAND_UP_RADIO) {
+            audio.playSwitchClick()
+            _uiState.update {
+                it.copy(
+                    lyingInBed = false,
+                    sleepyEffect = false,
+                    playerX = 304f,
+                    playerY = 122f,
+                    facing = Direction.LEFT,
+                    prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_CONNOR_RADIO_CALL)
+                )
+            }
+            saveCurrentCheckpoint()
+            showToast("Ve a la radio CB (funciona sin luz)")
             return
         }
 
@@ -3429,12 +3846,42 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             InteractableId.TOWER_OUTHOUSE -> {
-                if (pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE) {
+                if (pr.nightShiftStage == NightShiftStage.FIN_BASE_HIDE_OUTHOUSE) {
+                    audio.playSwitchClick()
+                    inputX = 0f
+                    inputY = 0f
+                    _uiState.update {
+                        it.copy(
+                            showOuthouseHideMic = true,
+                            isSprinting = false,
+                            cultistVisible = false
+                        )
+                    }
+                } else if (pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE) {
                     audio.playSwitchClick()
                     _uiState.update { it.copy(showOuthouseMic = true) }
                 } else {
                     audio.playInteractConfirm()
                     enqueueDialogue(BillyOfficeScript.outhouseLines())
+                }
+            }
+            InteractableId.BASE_ESCAPE_CAMPER -> {
+                if (pr.nightShiftStage == NightShiftStage.FIN_BASE_RUN_CAMPER) {
+                    audio.playEngineStart()
+                    inputX = 0f
+                    inputY = 0f
+                    _uiState.update {
+                        it.copy(
+                            cultistVisible = false,
+                            isSprinting = false,
+                            showFinEpilogue1 = true,
+                            prologue = it.prologue.copy(
+                                finHidOuthouseDone = true,
+                                nightShiftStage = NightShiftStage.FIN_EPILOGUE_1
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
                 }
             }
             InteractableId.TOWER_SIGN -> {
@@ -3850,6 +4297,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             InteractableId.STAIRS_DOWN_BASE -> {
+                if (pr.nightShiftStage == NightShiftStage.FIN_STAIRS_CHASE) {
+                    audio.playFootstep(false)
+                    transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 324f, 192f, Direction.LEFT, "2:43 AM") {
+                        _uiState.update {
+                            it.copy(
+                                cultistVisible = false,
+                                baseHideTimer = 14f,
+                                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_BASE_HIDE_OUTHOUSE)
+                            )
+                        }
+                        enqueueDialogue(Night6FinaleScript.baseHideUrgentLines()) {
+                            showToast("¡Escóndete en el baño portátil rápido!")
+                        }
+                    }
+                    return
+                }
                 if (pr.nightShiftStage in listOf(NightShiftStage.WAKE_PEE_BALCONY, NightShiftStage.WAKE_BINOCULARS_SHADOWS)) {
                     enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "No pienso bajar allá abajo a las tres de la mañana.")))
                     return
@@ -3890,6 +4353,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             InteractableId.STAIRS_LOOK_SKY -> {
                 when {
+                    pr.nightShiftStage == NightShiftStage.FIN_BINOCULARS_RITUAL -> {
+                        audio.playInteractConfirm()
+                        _uiState.update { it.copy(showCultBinoculars = true) }
+                    }
+                    pr.nightShiftStage == NightShiftStage.FIN_CAMERA_RITUAL -> {
+                        audio.playInteractConfirm()
+                        _uiState.update { it.copy(showCultCamera = true) }
+                    }
                     pr.nightShiftStage == NightShiftStage.N3_ENDING_834 ||
                         pr.nightShiftStage == NightShiftStage.N3_BINOCULARS_DIRTY -> {
                         audio.playInteractConfirm()
@@ -4032,6 +4503,43 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     saveCurrentCheckpoint()
                     showToast("Vuelve a la radio para responder")
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.FIN_DOOR_CONNOR_FAREWELL) {
+                    audio.playRadioSquelch()
+                    enqueueDialogue(Night6FinaleScript.doorConnorFarewellLines()) {
+                        _uiState.update {
+                            it.copy(
+                                prologue = it.prologue.copy(
+                                    finDoorFarewellDone = true,
+                                    nightShiftStage = NightShiftStage.FIN_BINOCULARS_RITUAL
+                                )
+                            )
+                        }
+                        transitionToScene(SceneId.PROLOGUE_TOWER_STAIRS, 242f, 76f, Direction.DOWN, "2:39 AM") {
+                            saveCurrentCheckpoint()
+                            showToast("Mira hacia el bosque con los binoculares")
+                        }
+                    }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.FIN_ESCAPE_TOWER) {
+                    audio.playSwitchClick()
+                    _uiState.update {
+                        it.copy(
+                            cultistVisible = true,
+                            cultistX = 318f,
+                            cultistY = 130f,
+                            cultistAlertTimer = 1.8f,
+                            prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_STAIRS_CHASE)
+                        )
+                    }
+                    transitionToScene(SceneId.PROLOGUE_TOWER_STAIRS, 242f, 76f, Direction.DOWN, "2:42 AM") {
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(Night6FinaleScript.stairsSightingLines()) {
+                            showToast("¡Mantén CORRER y baja a la base!")
+                        }
+                    }
                     return
                 }
                 if (pr.nightShiftStage == NightShiftStage.N3_OPEN_DOOR_SKULL) {
@@ -4411,6 +4919,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             InteractableId.BED -> {
+                if (pr.nightShiftStage == NightShiftStage.FIN_STAND_UP_RADIO) {
+                    audio.playSwitchClick()
+                    _uiState.update {
+                        it.copy(
+                            lyingInBed = false,
+                            sleepyEffect = false,
+                            playerX = 304f,
+                            playerY = 122f,
+                            facing = Direction.LEFT,
+                            prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_CONNOR_RADIO_CALL)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Ve a la radio CB (funciona sin luz)")
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.FIN_HIDE_UNDER_BED) {
+                    audio.playSwitchClick()
+                    inputX = 0f
+                    inputY = 0f
+                    _uiState.update { it.copy(showUnderBedMic = true, isSprinting = false) }
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.N3_EAT_LASAGNA_BED && !pr.n3LasagnaEaten) {
                     audio.playInteractConfirm()
                     _uiState.update { it.copy(showEatLasagna = true) }
@@ -4534,6 +5065,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             InteractableId.RADIO_DESK -> {
+                if (pr.nightShiftStage == NightShiftStage.FIN_STAND_UP_RADIO ||
+                    pr.nightShiftStage == NightShiftStage.FIN_CONNOR_RADIO_CALL
+                ) {
+                    audio.playRadioSquelch()
+                    _uiState.update {
+                        it.copy(
+                            lyingInBed = false,
+                            sleepyEffect = false,
+                            sittingAtDesk = true,
+                            playerX = 191f,
+                            playerY = 104f,
+                            facing = Direction.UP,
+                            prologue = it.prologue.copy(nightShiftStage = NightShiftStage.FIN_CONNOR_RADIO_CALL)
+                        )
+                    }
+                    enqueueDialogue(Night6FinaleScript.connorRadioStartLines()) {
+                        showChoice(Night6FinaleScript.CONNOR_FIN_CHOICE_1)
+                    }
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.WAKE_CHECK_RADIO) {
                     audio.playRadioSquelch()
                     _uiState.update {
@@ -4987,6 +5538,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         // Highway driving scenes scroll smoothly with player speed + lane steering + live traffic!
         if (s.scene == SceneId.PROLOGUE_DRIVE_DAY || s.scene == SceneId.PROLOGUE_DRIVE_NIGHT) {
+            val isCreditsDrive = s.showFinCreditsDrive || s.showFinByCard ||
+                s.prologue.nightShiftStage == NightShiftStage.FIN_DRIVE_CREDITS ||
+                s.prologue.nightShiftStage == NightShiftStage.FIN_BY_CARD
+            if (isCreditsDrive) {
+                val calmScroll = (s.driveScroll + 108f * clampedDt) % 100000f
+                _uiState.update {
+                    it.copy(
+                        driveScroll = calmScroll,
+                        driveSpeed = 108f,
+                        driveLaneOffset = 30f,
+                        truckActive = false,
+                        trafficVehicles = emptyList()
+                    )
+                }
+                return timeSec
+            }
             val approachingDiner = s.scene == SceneId.PROLOGUE_DRIVE_DAY && s.prologue.sawDinerSign
             val targetSpeed = when {
                 approachingDiner && s.dinerApproachY >= 40f -> 0f
@@ -5161,6 +5728,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             s.showWindMeter || s.showThermometer || s.showBinocularsSky || s.showSleep326 ||
             s.showNoche2Card || s.showBinocularsShadows || s.showCameraViewfinder || s.showBinocularsSmoke ||
             s.showKaylaPhone || s.show837Card || s.showEnding907 ||
+            s.showFinMonologueCard || s.showFinTime234Card || s.showCultBinoculars || s.showCultCamera ||
+            s.showUnderBedMic || s.showOuthouseHideMic || s.showFinCaughtGameOver ||
+            s.showFinEpilogue1 || s.showFinEpilogue2 || s.showFinEpilogue3 ||
+            s.showFinCreditsDrive || s.showFinByCard || s.showFinEndBlackMenu ||
             s.showTimeCardText != null
         val rawX = if (!frozen) inputX else 0f
         val rawY = if (!frozen) inputY else 0f
@@ -5174,7 +5745,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val colliders = collidersForScene(s.scene)
 
         if (moving) {
-            val speed = if (s.isStealth) 46f else 82f
+            val speed = when {
+                s.isSprinting && !s.isStealth -> 138f
+                s.isStealth -> 46f
+                else -> 82f
+            }
             val len = sqrt(rawX * rawX + rawY * rawY).coerceAtLeast(1f)
             val vx = (rawX / len) * speed * clampedDt
             val vy = (rawY / len) * speed * clampedDt
@@ -5192,13 +5767,69 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             footstepTimer += clampedDt
-            val stepInterval = if (s.isStealth) 0.42f else 0.27f
+            val stepInterval = when {
+                s.isSprinting && !s.isStealth -> 0.17f
+                s.isStealth -> 0.42f
+                else -> 0.27f
+            }
             if (footstepTimer >= stepInterval) {
                 footstepTimer = 0f
                 audio.playFootstep(s.isStealth)
             }
         } else {
             footstepTimer = 0.2f
+        }
+
+        // Grand Finale chase & hide countdown ticks (paused during dialogues or overlays)
+        if (!frozen) {
+            when (s.prologue.nightShiftStage) {
+                NightShiftStage.FIN_STAIRS_CHASE -> if (s.cultistVisible && s.scene == SceneId.PROLOGUE_TOWER_STAIRS) {
+                    if (s.cultistAlertTimer > 0f) {
+                        _uiState.update { it.copy(cultistAlertTimer = (it.cultistAlertTimer - clampedDt).coerceAtLeast(0f)) }
+                    } else {
+                        val dx = nx - s.cultistX
+                        val dy = ny - s.cultistY
+                        val dist = sqrt(dx * dx + dy * dy).coerceAtLeast(0.01f)
+                        if (dist < 15f) {
+                            triggerFinCaught("El encapuchado te alcanzó en las escaleras", "base")
+                            return timeSec
+                        }
+                        val cSpeed = 52f
+                        _uiState.update {
+                            it.copy(
+                                cultistX = s.cultistX + (dx / dist) * cSpeed * clampedDt,
+                                cultistY = s.cultistY + (dy / dist) * cSpeed * clampedDt
+                            )
+                        }
+                    }
+                }
+                NightShiftStage.FIN_BASE_HIDE_OUTHOUSE -> if (s.scene == SceneId.PROLOGUE_TOWER_BASE && s.baseHideTimer > 0f) {
+                    val nextT = (s.baseHideTimer - clampedDt).coerceAtLeast(0f)
+                    if (nextT <= 0f) {
+                        triggerFinCaught("El encapuchado te alcanzó antes de esconderte", "base")
+                        return timeSec
+                    } else {
+                        _uiState.update { it.copy(baseHideTimer = nextT) }
+                    }
+                }
+                NightShiftStage.FIN_BASE_RUN_CAMPER -> if (s.cultistVisible && s.scene == SceneId.PROLOGUE_TOWER_BASE) {
+                    val dx = nx - s.cultistX
+                    val dy = ny - s.cultistY
+                    val dist = sqrt(dx * dx + dy * dy).coerceAtLeast(0.01f)
+                    if (dist < 16f) {
+                        triggerFinCaught("Te alcanzó antes de llegar al camper", "camper")
+                        return timeSec
+                    }
+                    val cSpeed = 90f
+                    _uiState.update {
+                        it.copy(
+                            cultistX = s.cultistX + (dx / dist) * cSpeed * clampedDt,
+                            cultistY = s.cultistY + (dy / dist) * cSpeed * clampedDt
+                        )
+                    }
+                }
+                else -> {}
+            }
         }
 
         // Trigger the Chief Ranger sudden jump-scare automatically when stepping into the office!
@@ -5291,7 +5922,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             SceneId.PROLOGUE_RANGER_OFFICE -> PrologueMaps.officeInteractables
             SceneId.PROLOGUE_TRAIL_BRIDGE -> PrologueMaps.bridgeInteractables
             SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.crossroadsInteractables
-            SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseInteractables
+            SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseInteractables.filter { item ->
+                val isFinEscape = pr.nightShiftStage == NightShiftStage.FIN_BASE_HIDE_OUTHOUSE ||
+                    pr.nightShiftStage == NightShiftStage.FIN_BASE_RUN_CAMPER
+                when (item.id) {
+                    InteractableId.BASE_ESCAPE_CAMPER -> pr.nightShiftStage == NightShiftStage.FIN_BASE_RUN_CAMPER
+                    InteractableId.BASE_TO_CROSSROADS -> !isFinEscape
+                    else -> true
+                }
+            }
             SceneId.PROLOGUE_SHED -> ShedRenderer.shedInteractables.filter { item ->
                 val woodTaken = when (pr.nightShiftStage) {
                     NightShiftStage.N3_SILAS_NEED_WOOD,
@@ -5369,6 +6008,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun handleBackPressed(): Boolean {
         val s = _uiState.value
         return when {
+            s.showFinEndBlackMenu -> { returnToMainMenu(); true }
+            s.showFinByCard || s.showFinCreditsDrive -> { true }
+            s.showFinEpilogue3 -> { advanceFinEpilogue3(); true }
+            s.showFinEpilogue2 -> { advanceFinEpilogue2(); true }
+            s.showFinEpilogue1 -> { advanceFinEpilogue1(); true }
+            s.showFinCaughtGameOver -> { retryFromFinCaught(); true }
+            s.showOuthouseHideMic || s.showUnderBedMic -> { true }
+            s.showCultCamera || s.showCultBinoculars -> { true }
+            s.showFinTime234Card -> { finishFinTime234Card(); true }
+            s.showFinMonologueCard -> { finishFinMonologueCard(); true }
+            s.showN5OneWeekLaterCard -> { continueFromOneWeekLater(); true }
             s.showOuthouseMic -> { true }
             s.showN5Time918Card -> { finishN5Time918Card(); true }
             s.showN5TwoNightsCard -> { finishN5TwoNightsCard(); true }

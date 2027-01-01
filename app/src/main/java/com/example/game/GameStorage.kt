@@ -203,6 +203,13 @@ class GameStorage(context: Context) {
             .putBoolean("pr_n5_power_ok", pr.n5PowerRestored)
             .putBoolean("pr_n5_outhouse", pr.n5OuthousePeed)
             .putBoolean("pr_n5_week_later", pr.n5OneWeekLaterReached)
+            .putBoolean("pr_fin_connor_done", pr.finConnorRadioDone)
+            .putBoolean("pr_fin_door_done", pr.finDoorFarewellDone)
+            .putBoolean("pr_fin_ritual_zoom", pr.finRitualZoomed)
+            .putBoolean("pr_fin_photo_taken", pr.finPhotoTaken)
+            .putBoolean("pr_fin_bed_done", pr.finHidUnderBedDone)
+            .putBoolean("pr_fin_outhouse_done", pr.finHidOuthouseDone)
+            .putBoolean("pr_fin_completed", pr.finGameCompleted)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -409,7 +416,14 @@ class GameStorage(context: Context) {
             n5PowerOutageActive = prefs.getBoolean("pr_n5_outage", false),
             n5PowerRestored = prefs.getBoolean("pr_n5_power_ok", false),
             n5OuthousePeed = prefs.getBoolean("pr_n5_outhouse", false),
-            n5OneWeekLaterReached = prefs.getBoolean("pr_n5_week_later", false)
+            n5OneWeekLaterReached = prefs.getBoolean("pr_n5_week_later", false),
+            finConnorRadioDone = prefs.getBoolean("pr_fin_connor_done", false),
+            finDoorFarewellDone = prefs.getBoolean("pr_fin_door_done", false),
+            finRitualZoomed = prefs.getBoolean("pr_fin_ritual_zoom", false),
+            finPhotoTaken = prefs.getBoolean("pr_fin_photo_taken", false),
+            finHidUnderBedDone = prefs.getBoolean("pr_fin_bed_done", false),
+            finHidOuthouseDone = prefs.getBoolean("pr_fin_outhouse_done", false),
+            finGameCompleted = prefs.getBoolean("pr_fin_completed", false)
         )
         return SavedCheckpoint(
             scene = scene,

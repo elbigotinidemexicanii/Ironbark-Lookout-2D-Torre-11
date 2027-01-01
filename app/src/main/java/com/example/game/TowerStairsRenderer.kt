@@ -199,6 +199,18 @@ object TowerStairsRenderer {
             buf.rectBorder(mx, my, 5, 5, 0xFF3A2517.toInt())
         }
 
+        // Horned cultist silhouette staring down the balcony during the finale chase
+        if (state.cultistVisible) {
+            TrailAndBillyRenderer.drawHornedCultistSprite(
+                buf = buf,
+                x = state.cultistX.roundToInt(),
+                y = state.cultistY.roundToInt(),
+                timeSec = timeSec,
+                facingRight = state.playerX > state.cultistX,
+                running = state.prologue.nightShiftStage == NightShiftStage.FIN_STAIRS_CHASE && state.cultistAlertTimer <= 0f
+            )
+        }
+
         // Interaction marker above nearby target
         state.nearbyInteractable?.let { target ->
             if (state.activeDialogue == null && state.activeChoice == null) {
