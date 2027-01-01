@@ -451,6 +451,7 @@ fun InGameHudAndDialogue(
                 dialogue.speaker == Speaker.CONNOR -> RadioCyan
                 dialogue.speaker == Speaker.WAITRESS -> AmberBright
                 dialogue.speaker == Speaker.CHIEF -> Color(0xFFE88D5A)
+                dialogue.speaker == Speaker.SILAS -> Color(0xFF9CB4C9)
                 dialogue.speaker == Speaker.JACK -> AmberGlow
                 else -> MutedSlateText
             }
@@ -733,6 +734,12 @@ private fun currentObjectiveHint(s: GameUiState): String {
             else -> "← IZQUIERDA: TORRE 11 (170FT)"
         }
         SceneId.PROLOGUE_TOWER_BASE -> when {
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_GENERATOR_OUTAGE -> "RECARGA EL GENERADOR P 2500"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_OUTHOUSE_PEE -> "ENTRA AL BAÑO PORTÁTIL"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "SUBE A LA TORRE 11"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_NEED_WOOD && !pr.n3SilasHasWood -> "ENTRA AL COBERTIZO POR LEÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_TALKING -> "HABLA CON EL DESCONOCIDO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "SUBE A LA TORRE CON LA LEÑA"
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_RETURN_RADIO_DEBRIEF -> "SUBE A LA TORRE 11 (RADIO)"
             pr.nightShiftStage == com.example.game.NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood -> "ENTRA AL COBERTIZO POR LEÑA"
             pr.nightShiftStage == com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "← IZQUIERDA: VOLVER AL CRUCE"
@@ -751,8 +758,18 @@ private fun currentObjectiveHint(s: GameUiState): String {
             !pr.campFireExtinguished -> "APAGA LA FOGATA CON EL AGUA"
             else -> "← REGRESA A TU TORRE"
         }
-        SceneId.PROLOGUE_SHED -> if (!pr.hasFirewood) "TOMA LA MADERA APILADA" else "SAL Y SUBE A LA TORRE 11"
+        SceneId.PROLOGUE_SHED -> {
+            val hasWood = when (pr.nightShiftStage) {
+                com.example.game.NightShiftStage.N3_SILAS_NEED_WOOD,
+                com.example.game.NightShiftStage.N3_SILAS_EXIT_SHED -> pr.n3SilasHasWood
+                com.example.game.NightShiftStage.N2_NEED_FIREWOOD -> pr.n2HasFirewood
+                else -> pr.hasFirewood
+            }
+            if (!hasWood) "TOMA LA MADERA APILADA" else "SAL Y SUBE A LA TORRE 11"
+        }
         SceneId.PROLOGUE_TOWER_STAIRS -> when (pr.nightShiftStage) {
+            com.example.game.NightShiftStage.N3_SILAS_NEED_WOOD -> if (!pr.n3SilasHasWood) "BAJA AL COBERTIZO POR LEÑA" else "CAMINA HASTA LA PUERTA DE ARRIBA"
+            com.example.game.NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "ENTRA A LA TORRE CON LA LEÑA"
             com.example.game.NightShiftStage.NEED_FIREWOOD -> if (!pr.hasFirewood) "BAJA POR LAS ESCALERAS" else "CAMINA HASTA LA PUERTA DE ARRIBA"
             com.example.game.NightShiftStage.GC_GO_GOLD_CREEK -> "BAJA HASTA LA BASE DE LA TORRE"
             com.example.game.NightShiftStage.WAKE_PEE_BALCONY -> "ORINA DESDE EL BORDE DERECHO"
@@ -763,6 +780,9 @@ private fun currentObjectiveHint(s: GameUiState): String {
             com.example.game.NightShiftStage.DAY2_FINISH_COFFEE -> "ACCIÓN: ACABARTE EL CAFÉ"
             com.example.game.NightShiftStage.DAY2_ENTER_CABIN -> "ENTRA A LA TORRE 11"
             com.example.game.NightShiftStage.DAY2_LOOK_SMOKE -> "USA BINOCULARES (BUSCAR HUMO)"
+            com.example.game.NightShiftStage.N5_GENERATOR_OUTAGE -> "BAJA AL GENERADOR P 2500"
+            com.example.game.NightShiftStage.N5_OUTHOUSE_PEE -> "BAJA AL BAÑO PORTÁTIL"
+            com.example.game.NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "CAMINA HASTA LA PUERTA DE ARRIBA"
             else -> "CAMINA HASTA LA PUERTA DE ARRIBA"
         }
         SceneId.TOWER_CABIN -> when {
@@ -862,6 +882,22 @@ private fun currentObjectiveHint(s: GameUiState): String {
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_EAT_LASAGNA_BED -> "SIÉNTATE EN LA CAMA A COMER"
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_DISH_IN_SINK -> "PON EL TRASTE EN EL LAVAMANOS"
             pr.nightShiftStage == com.example.game.NightShiftStage.N3_FINAL_UPDATE_ENDING -> "FIN HASTA LA PRÓXIMA ACTUALIZACIÓN"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_NEED_WOOD -> "BAJA AL COBERTIZO POR LEÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_EXIT_SHED -> "SAL DEL COBERTIZO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_TALKING -> "HABLA CON SILAS"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "PON LA LEÑA EN LA CHIMENEA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_RADIO_CALL -> "SIÉNTATE EN LA SILLA DE LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_ENDING -> "APAGA LA LUZ Y VE A DORMIR"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP -> if (s.progress.lightsOn) "APAGA LA LUZ" else "VE A DORMIR A LA CAMA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_MONOLOGUE_CARD -> "TOCA PARA CONTINUAR"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_TWO_NIGHTS_CARD -> "2 NOCHES DESPUÉS"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_TIME_918_CARD -> "9:18 PM"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_CONNOR_UPDATE_CALL -> "HABLA CON CONNOR EN LA RADIO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_PC_CONSOLE_UPDATE -> if (pr.n5ConsoleUpdated) "SAL DE LA COMPUTADORA" else "PC: CONSOLE (4346084 · 5487)"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_GENERATOR_OUTAGE -> "BAJA AL GENERADOR P 2500"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_OUTHOUSE_PEE -> "VE AL BAÑO PORTÁTIL"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "SUBE A LA TORRE 11"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N5_ONE_WEEK_LATER_ENDING -> "UNA SEMANA DESPUÉS"
             else -> when (pr.towerArrivalStage) {
                 com.example.game.TowerArrivalStage.LIGHTS_OFF -> "ENCIENDE LA LUZ"
                 com.example.game.TowerArrivalStage.DROP_SUITCASE -> "DEJA LA MALETA JUNTO A LA CAMA"

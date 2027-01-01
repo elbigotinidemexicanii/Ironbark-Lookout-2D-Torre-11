@@ -733,12 +733,27 @@ class PrologueRenderer(private val core: PixelRenderer) {
             core.drawPineSilhouettePublic(i * 36 + 10, h + 10, 50 + ((i + 1) % 3) * 10, 0xFF050A0C.toInt())
         }
 
-        // Rustic wooden outhouse / baño de madera near Tower 11 base!
-        TrailAndBillyRenderer.drawTowerOuthouse(buf)
+        // Portable bathroom / outhouse near Tower 11 base!
+        val highlightOuthouse = state.prologue.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE
+        TrailAndBillyRenderer.drawTowerOuthouse(buf, highlight = highlightOuthouse, timeSec = timeSec)
+
+        // Industrial Generator P 2500 on the right side of the clearing
+        val genNeedsFuel = state.prologue.nightShiftStage == NightShiftStage.N5_GENERATOR_OUTAGE
+        val genRunning = !genNeedsFuel && !state.prologue.n5PowerOutageActive
+        TrailAndBillyRenderer.drawGeneratorP2500(
+            buf = buf,
+            needsFuel = genNeedsFuel,
+            isRunning = genRunning,
+            timeSec = timeSec
+        )
 
         // Storage shed (cobertizo) near Tower 11 base
-        val highlightShed = !state.prologue.hasFirewood &&
-            state.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD
+        val highlightShed = (!state.prologue.hasFirewood &&
+            state.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD) ||
+            (!state.prologue.n2HasFirewood &&
+                state.prologue.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD) ||
+            (!state.prologue.n3SilasHasWood &&
+                state.prologue.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD)
         ShedRenderer.drawExteriorShed(buf, highlightShed, timeSec)
 
         // Wooden signpost "TORRE 11"
@@ -761,9 +776,13 @@ class PrologueRenderer(private val core: PixelRenderer) {
         buf.blendLine(tx + 16, ty + 24, tx + 96, ty + 58, 0xFF3A2518.toInt(), 255)
         buf.blendLine(tx + 96, ty + 24, tx + 16, ty + 58, 0xFF3A2518.toInt(), 255)
 
-        // Glowing warm cabin window high above
-        buf.fillRect(tx + 28, ty - 56, 60, 20, 0xFFE6A245.toInt())
-        buf.addGlowCircle(tx + 58, ty - 42, 70, 200, 130, 50, 0.35f)
+        // Glowing warm cabin window high above (dark during N5 power outage!)
+        if (state.prologue.n5PowerOutageActive) {
+            buf.fillRect(tx + 28, ty - 56, 60, 20, 0xFF141C24.toInt())
+        } else {
+            buf.fillRect(tx + 28, ty - 56, 60, 20, 0xFFE6A245.toInt())
+            buf.addGlowCircle(tx + 58, ty - 42, 70, 200, 130, 50, 0.35f)
+        }
 
         // Wooden zig-zag stairs leading UP into the darkness
         for (s in 0..8) {
@@ -789,6 +808,22 @@ class PrologueRenderer(private val core: PixelRenderer) {
             TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)
         }
 
+        if (state.silasVisible) {
+            val shadowDark = if (state.silasShadowTimer > 0f) {
+                (state.silasShadowTimer / 1.35f).coerceIn(0f, 1f)
+            } else {
+                state.silasFadeDarkness.coerceIn(0f, 1f)
+            }
+            TrailAndBillyRenderer.drawSilasSprite(
+                buf = buf,
+                x = state.silasX.roundToInt(),
+                y = state.silasY.roundToInt(),
+                timeSec = timeSec,
+                walkingLeft = state.silasLeaving,
+                darkness = shadowDark
+            )
+        }
+
         drawOverlaysForScene(timeSec, state)
 
         if (state.prologue.isDay2 && !state.prologue.after907Return) {
@@ -804,6 +839,11 @@ class PrologueRenderer(private val core: PixelRenderer) {
                 drawJackFlashlight(state, strength = 1.0f)
             }
             core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
+        }
+        // Keep Silas faintly visible through the dark forest night so his pale silhouette & shadow fade read clearly
+        if (state.silasVisible && !state.prologue.isDay2) {
+            val reveal = (1f - state.silasFadeDarkness).coerceIn(0.25f, 1f)
+            buf.addGlowCircle(state.silasX.roundToInt(), state.silasY.roundToInt() - 16, 28, 150, 170, 190, 0.22f * reveal)
         }
     }
 

@@ -200,6 +200,28 @@ object StoryGuide {
             )
 
             SceneId.PROLOGUE_TOWER_BASE -> when {
+                pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD -> StoryGuideInfo(
+                    chapter = "Base de la Torre 11 — Noche 3",
+                    nextAction = if (!pr.n3SilasHasWood) {
+                        "Entra al cobertizo de madera (puerta arriba a la izquierda) para recoger leña para la chimenea."
+                    } else {
+                        "Sube por las escaleras de la derecha de vuelta a la Torre 11."
+                    },
+                    summary = "El fuego se está apagando y necesitas más leña.",
+                    tip = "El cobertizo brilla suavemente arriba a la izquierda."
+                )
+                pr.nightShiftStage == NightShiftStage.N3_SILAS_TALKING -> StoryGuideInfo(
+                    chapter = "Base de la Torre 11 — Silas",
+                    nextAction = "Responde al hombre de overol que apareció frente al cobertizo.",
+                    summary = "Dice llamarse Silas y trabajar en la torre de radio.",
+                    tip = "Elige tus respuestas con cuidado."
+                )
+                pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> StoryGuideInfo(
+                    chapter = "Base de la Torre 11 — Noche 3",
+                    nextAction = "Sube las escaleras de la derecha para llevar la leña a la chimenea de la Torre 11.",
+                    summary = "Silas se alejó hacia el bosque.",
+                    tip = "Acércate al pie de la escalera y presiona ACCIÓN."
+                )
                 pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> StoryGuideInfo(
                     chapter = "Base de la Torre 11 — Noche 2",
                     nextAction = if (!pr.n2HasFirewood) {
@@ -238,6 +260,23 @@ object StoryGuide {
                     summary = "Tienes que reportar lo que viste en Gold Creek Trail.",
                     tip = "Acércate al pie de la escalera y presiona ACCIÓN."
                 )
+                pr.nightShiftStage == NightShiftStage.N5_GENERATOR_OUTAGE -> StoryGuideInfo(
+                    chapter = "Apagón — Generador P 2500",
+                    nextAction = "Acércate al Generador P 2500 (a la derecha de la base de la torre) y presiona ACCIÓN para echarle gasolina.",
+                    summary = "Se fue la luz en la torre mientras llueve afuera.",
+                    tip = "El generador parpadea con una luz roja a la derecha."
+                )
+                pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE -> StoryGuideInfo(
+                    chapter = "Baño portátil",
+                    nextAction = "Camina al baño portátil azul (izquierda) y presiona ACCIÓN para entrar.",
+                    summary = "Ya volvió la electricidad en la torre.",
+                    tip = "Adentro se activará el medidor de volumen del micrófono."
+                )
+                pr.nightShiftStage == NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> StoryGuideInfo(
+                    chapter = "Regreso a la Torre 11",
+                    nextAction = "Sube las escaleras de la derecha y abre la puerta de la torre.",
+                    summary = "Está lloviendo fuerte. Regresa a la cabina."
+                )
                 else -> StoryGuideInfo(
                     chapter = "Base de la Torre 11",
                     nextAction = "Acércate a las escaleras de la derecha y presiona ACCIÓN para subir a tu torre.",
@@ -247,17 +286,21 @@ object StoryGuide {
             }
 
             SceneId.PROLOGUE_SHED -> {
-                val needSecondWood = pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD
-                val hasWood = if (needSecondWood) pr.n2HasFirewood else pr.hasFirewood
+                val hasWood = when (pr.nightShiftStage) {
+                    NightShiftStage.N3_SILAS_NEED_WOOD,
+                    NightShiftStage.N3_SILAS_EXIT_SHED -> pr.n3SilasHasWood
+                    NightShiftStage.N2_NEED_FIREWOOD -> pr.n2HasFirewood
+                    else -> pr.hasFirewood
+                }
                 StoryGuideInfo(
                     chapter = "Cobertizo de almacenamiento",
                     nextAction = if (!hasWood) {
                         "Acércate a la madera apilada y presiona ACCIÓN para tomar leña cortada."
                     } else {
-                        "Sal por la puerta de abajo, regresa a la base y sube las escaleras de la Torre 11."
+                        "Sal por la puerta de abajo para regresar a la base de la Torre 11."
                     },
                     summary = "Aquí se guardan la madera cortada y suministros de la torre.",
-                    tip = "Mira bien alrededor cuando recojas la leña."
+                    tip = "Mantén la calma al salir."
                 )
             }
 
@@ -309,6 +352,12 @@ object StoryGuide {
             } else {
                 "Camina hasta la puerta de ARRIBA y presiona ACCIÓN para entrar a tu torre."
             }
+            NightShiftStage.N3_SILAS_NEED_WOOD -> if (!pr.n3SilasHasWood) {
+                "Camina hacia ABAJO para bajar al cobertizo por leña para la chimenea."
+            } else {
+                "Camina hacia ARRIBA y entra a la Torre 11 con la leña."
+            }
+            NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "Camina hasta la puerta de ARRIBA para entrar a la torre y poner la leña en la chimenea."
             NightShiftStage.N2_NEED_FIREWOOD -> if (!pr.n2HasFirewood) {
                 "Camina hacia ABAJO para bajar al cobertizo y traer más leña."
             } else {
@@ -327,6 +376,9 @@ object StoryGuide {
             NightShiftStage.N3_BINOCULARS_DIRTY -> "Camina al borde izquierdo del balcón y presiona ACCIÓN para usar y limpiar tus binoculares."
             NightShiftStage.N3_SEE_FLARE -> "Mira la luz de bengala y entra por la puerta de ARRIBA para contestar la radio."
             NightShiftStage.N3_ENTER_FOR_RADIO -> "Entra por la puerta de ARRIBA a la torre y ve a la radio CB."
+            NightShiftStage.N5_GENERATOR_OUTAGE -> "Camina hacia ABAJO para bajar y recargar el Generador P 2500."
+            NightShiftStage.N5_OUTHOUSE_PEE -> "Camina hacia ABAJO para ir al baño portátil en la base."
+            NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "Camina hasta la puerta de ARRIBA y presiona ACCIÓN."
             NightShiftStage.N3_HIKER_ENDING -> "La radio quedó en silencio. Has llegado al final actual de la historia."
             else -> "Sube caminando hasta la puerta de ARRIBA y presiona ACCIÓN para entrar a la Torre 11."
         }
@@ -628,7 +680,7 @@ object StoryGuide {
             stage == NightShiftStage.N3_DISH_IN_SINK -> StoryGuideInfo(
                 chapter = "Noche 3 — Lavamanos",
                 nextAction = "Lleva el traste sucio al lavamanos (pared inferior junto a la puerta) y presiona ACCIÓN para dejarlo ahí.",
-                summary = "Último paso de esta actualización."
+                summary = "Después deberás bajar por más leña para la chimenea."
             )
 
             stage == NightShiftStage.N3_FINAL_UPDATE_ENDING -> StoryGuideInfo(
@@ -636,6 +688,103 @@ object StoryGuide {
                 nextAction = "Has llegado al final actual de la historia.",
                 summary = "El traste quedó en el lavamanos. La historia continuará en la próxima actualización.",
                 tip = "Usa el botón MENÚ si deseas reiniciar o volver al inicio."
+            )
+
+            stage == NightShiftStage.N3_SILAS_NEED_WOOD -> StoryGuideInfo(
+                chapter = "Noche 3 — Por leña",
+                nextAction = "Sal por la puerta principal, baja las escaleras y entra al cobertizo por leña para la chimenea.",
+                summary = "El fuego se está apagando y necesitas mantener la cabaña caliente."
+            )
+
+            stage == NightShiftStage.N3_SILAS_EXIT_SHED -> StoryGuideInfo(
+                chapter = "Noche 3 — Salir del cobertizo",
+                nextAction = "Sal por la puerta inferior del cobertizo con la leña.",
+                summary = "Ya recogiste los troncos para la chimenea."
+            )
+
+            stage == NightShiftStage.N3_SILAS_TALKING -> StoryGuideInfo(
+                chapter = "Noche 3 — Silas",
+                nextAction = "Elige tus respuestas mientras conversas con Silas afuera del cobertizo.",
+                summary = "Un desconocido calvo con overol apareció de repente en la oscuridad."
+            )
+
+            stage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> StoryGuideInfo(
+                chapter = "Noche 3 — Regreso a la Torre",
+                nextAction = "Sube de nuevo a la Torre 11, acércate a la chimenea/estufa y presiona ACCIÓN para colocar la leña.",
+                summary = "Silas se internó de vuelta en la oscuridad del bosque."
+            )
+
+            stage == NightShiftStage.N3_SILAS_RADIO_CALL -> StoryGuideInfo(
+                chapter = "Noche 3 — Radio con Connor",
+                nextAction = "Acércate a la silla frente al escritorio de la radio CB y presiona ACCIÓN para sentarte y responderle a Connor.",
+                summary = "Connor vio el humo de tu chimenea y te está llamando por radio."
+            )
+
+            stage == NightShiftStage.N3_SILAS_ENDING || stage == NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP -> StoryGuideInfo(
+                chapter = "Hora de dormir",
+                nextAction = if (s.progress.lightsOn) {
+                    "Apaga la luz en el interruptor junto a la puerta."
+                } else {
+                    "Camina hacia tu cama y presiona ACCIÓN para irte a dormir."
+                },
+                summary = "Ya terminaste tu llamada con Connor.",
+                steps = listOf(
+                    step("Apagar la luz", !s.progress.lightsOn, s.progress.lightsOn),
+                    step("Ir a dormir", false, !s.progress.lightsOn)
+                )
+            )
+
+            stage == NightShiftStage.N5_MONOLOGUE_CARD || stage == NightShiftStage.N5_TWO_NIGHTS_CARD || stage == NightShiftStage.N5_TIME_918_CARD -> StoryGuideInfo(
+                chapter = "2 noches después",
+                nextAction = "Toca la pantalla para continuar.",
+                summary = "Avanzas hacia la noche de la actualización del ordenador."
+            )
+
+            stage == NightShiftStage.N5_CONNOR_UPDATE_CALL -> StoryGuideInfo(
+                chapter = "9:18 PM — Llamada de Connor",
+                nextAction = "Responde a Connor en la radio sobre la actualización de seguridad.",
+                summary = "El cuartel central envió una actualización importante para Rainbow OS."
+            )
+
+            stage == NightShiftStage.N5_PC_CONSOLE_UPDATE -> StoryGuideInfo(
+                chapter = "Actualizar sistema — Console",
+                nextAction = if (!pr.n5ConsoleUpdated) {
+                    "Abre la PC → Console. Escribe HELP, luego CHKUPD, luego UPDATE, código 4346084 y línea activa 5487."
+                } else {
+                    "La actualización terminó y el escritorio se puso verde. Sal de la computadora."
+                },
+                summary = "Usa la consola de Rainbow OS para instalar el paquete de seguridad.",
+                tip = "Las líneas ocupadas son 5416, 1045 y 5987; la activa es 5487.",
+                steps = listOf(
+                    step("Abrir Console en la PC", pr.n5ConsoleUpdated, !pr.n5ConsoleUpdated),
+                    step("CHKUPD → UPDATE → 4346084 → 5487", pr.n5ConsoleUpdated, !pr.n5ConsoleUpdated),
+                    step("Salir de la computadora", false, pr.n5ConsoleUpdated)
+                )
+            )
+
+            stage == NightShiftStage.N5_GENERATOR_OUTAGE -> StoryGuideInfo(
+                chapter = "Apagón — Generador P 2500",
+                nextAction = "Sal por la puerta principal, baja las escaleras y recarga el Generador P 2500 a la derecha.",
+                summary = "Se cortó la electricidad tras actualizar el sistema y está lloviendo afuera."
+            )
+
+            stage == NightShiftStage.N5_OUTHOUSE_PEE -> StoryGuideInfo(
+                chapter = "Baño portátil",
+                nextAction = "Entra al baño portátil azul junto a la base de la torre.",
+                summary = "La electricidad ya volvió; usa el baño portátil antes de subir."
+            )
+
+            stage == NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> StoryGuideInfo(
+                chapter = "Volver a la Torre 11",
+                nextAction = "Sube las escaleras de regreso a la puerta de la Torre 11.",
+                summary = "Está lloviendo afuera."
+            )
+
+            stage == NightShiftStage.N5_ONE_WEEK_LATER_ENDING -> StoryGuideInfo(
+                chapter = "Una semana después",
+                nextAction = "Has llegado al final actual de la historia.",
+                summary = "La historia continuará en la próxima actualización.",
+                tip = "Usa el botón MENÚ para volver al inicio."
             )
 
             // Gold Creek debrief & Day 2

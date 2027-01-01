@@ -332,18 +332,20 @@ object PrologueMaps {
     val BASE_OUTHOUSE = PixelRect(54f, 84f, 46f, 48f)
     val BASE_SHED = PixelRect(138f, 68f, 68f, 38f)
     val BASE_SIGN = PixelRect(216f, 118f, 20f, 22f)
+    val BASE_GENERATOR = PixelRect(398f, 118f, 34f, 28f)
 
     val baseColliders = listOf(
         BASE_TOWER_FOOTPRINT,
         BASE_OUTHOUSE,
         BASE_SHED,
-        BASE_SIGN
+        BASE_SIGN,
+        BASE_GENERATOR
     )
 
     val baseInteractables = listOf(
         Interactable(
             id = InteractableId.TOWER_OUTHOUSE,
-            label = "Baño de madera",
+            label = "Baño portátil",
             kind = ActionKind.DOOR,
             zone = PixelRect(50f, 126f, 54f, 26f),
             promptOffsetY = -14f
@@ -368,6 +370,13 @@ object PrologueMaps {
             kind = ActionKind.EYE,
             zone = PixelRect(204f, 112f, 44f, 38f),
             promptOffsetY = -14f
+        ),
+        Interactable(
+            id = InteractableId.BASE_GENERATOR_P2500,
+            label = "Generador P 2500",
+            kind = ActionKind.SWITCH,
+            zone = PixelRect(392f, 138f, 46f, 26f),
+            promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.BASE_TO_CROSSROADS,

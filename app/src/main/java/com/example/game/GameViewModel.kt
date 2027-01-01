@@ -137,6 +137,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 droppedItems = emptyList(),
                 nearbyDroppedItem = null,
                 sprayMistTimer = 0f,
+                silasVisible = false,
+                silasX = 172f,
+                silasY = 160f,
+                silasShadowTimer = 0f,
+                silasLeaving = false,
+                silasFadeDarkness = 0f,
+                showN5MonologueCard = false,
+                showN5TwoNightsCard = false,
+                showN5Time918Card = false,
+                showOuthouseMic = false,
+                showN5OneWeekLaterCard = false,
                 screenShake = 0f,
                 scareFlashAlpha = 0f,
                 sceneFadeAlpha = 0f,
@@ -218,6 +229,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val isDriving = cp.scene == SceneId.PROLOGUE_DRIVE_DAY || cp.scene == SceneId.PROLOGUE_DRIVE_NIGHT
         val savedEquipped = storage.loadEquippedItemId()
         val savedDropped = storage.loadDroppedItems()
+        val upgradedPrologue = if (cp.prologue.nightShiftStage == NightShiftStage.N3_SILAS_ENDING) {
+            cp.prologue.copy(nightShiftStage = NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP)
+        } else {
+            cp.prologue
+        }
+        val st = upgradedPrologue.nightShiftStage
         _uiState.update {
             it.copy(
                 screen = AppScreen.PLAYING,
@@ -233,14 +250,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 playerX = cp.playerX,
                 playerY = cp.playerY,
                 facing = cp.facing,
-                flashlightOn = cp.flashlightOn && (cp.prologue.hasFlashlight || cp.scene == SceneId.TOWER_CABIN),
-                carryingSuitcase = cp.prologue.parkedAtRanger && !cp.prologue.suitcaseDropped,
+                flashlightOn = cp.flashlightOn && (upgradedPrologue.hasFlashlight || cp.scene == SceneId.TOWER_CABIN),
+                carryingSuitcase = upgradedPrologue.parkedAtRanger && !upgradedPrologue.suitcaseDropped,
                 progress = cp.progress,
-                prologue = cp.prologue,
+                prologue = upgradedPrologue,
                 activeDialogue = null,
                 activeChoice = null,
                 clockLabel = cp.savedAtText,
-                chiefVisible = cp.prologue.chiefScareDone && cp.scene == SceneId.PROLOGUE_RANGER_OFFICE,
+                chiefVisible = upgradedPrologue.chiefScareDone && cp.scene == SceneId.PROLOGUE_RANGER_OFFICE,
                 chiefX = 240f,
                 chiefY = 122f,
                 chiefTargetX = 240f,
@@ -253,50 +270,61 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 showWindMeter = false,
                 showThermometer = false,
                 showBinocularsSky = false,
-                showSleep326 = cp.prologue.nightShiftStage == NightShiftStage.ASLEEP_326,
-                sleepyEffect = cp.prologue.nightShiftStage == NightShiftStage.WAKE_IN_BED,
-                holdingCoffeeMug = cp.prologue.nightShiftStage in listOf(
+                showSleep326 = st == NightShiftStage.ASLEEP_326,
+                sleepyEffect = st == NightShiftStage.WAKE_IN_BED,
+                holdingCoffeeMug = st in listOf(
                     NightShiftStage.DAY2_COFFEE_SIP,
                     NightShiftStage.DAY2_TAKE_PHOTO,
                     NightShiftStage.DAY2_FINISH_COFFEE,
                     NightShiftStage.DAY2_ENTER_CABIN,
                     NightShiftStage.DAY2_PUT_MUG
                 ),
-                showNoche2Card = cp.prologue.nightShiftStage == NightShiftStage.NOCHE_2_CARD,
+                showNoche2Card = st == NightShiftStage.NOCHE_2_CARD,
                 showBinocularsShadows = false,
                 showCameraViewfinder = false,
                 showBinocularsSmoke = false,
                 showKaylaPhone = false,
-                show837Card = cp.prologue.nightShiftStage == NightShiftStage.GC_TIME_837,
-                showEnding907 = cp.prologue.nightShiftStage == NightShiftStage.GC_ENDING_907,
-                showEnding227 = cp.prologue.nightShiftStage == NightShiftStage.N2_ENDING_227,
-                sleeplessEffect = cp.prologue.nightShiftStage == NightShiftStage.N3_WAKE_227_IN_BED,
-                lyingInBed = cp.prologue.nightShiftStage == NightShiftStage.WAKE_IN_BED ||
-                    cp.prologue.nightShiftStage == NightShiftStage.N3_WAKE_227_IN_BED,
+                show837Card = st == NightShiftStage.GC_TIME_837,
+                showEnding907 = st == NightShiftStage.GC_ENDING_907,
+                showEnding227 = st == NightShiftStage.N2_ENDING_227,
+                sleeplessEffect = st == NightShiftStage.N3_WAKE_227_IN_BED,
+                lyingInBed = st == NightShiftStage.WAKE_IN_BED ||
+                    st == NightShiftStage.N3_WAKE_227_IN_BED,
                 windowShadowTimer = 0f,
-                hornedShadowVisible = cp.prologue.nightShiftStage == NightShiftStage.N3_WAIT_HORNED_SHADOW ||
-                    cp.prologue.nightShiftStage == NightShiftStage.N3_STAND_AVOID_LIGHT,
-                hornedShadowTimer = if (cp.prologue.nightShiftStage == NightShiftStage.N3_WAIT_HORNED_SHADOW) 7.0f else 0f,
+                hornedShadowVisible = st == NightShiftStage.N3_WAIT_HORNED_SHADOW ||
+                    st == NightShiftStage.N3_STAND_AVOID_LIGHT,
+                hornedShadowTimer = if (st == NightShiftStage.N3_WAIT_HORNED_SHADOW) 7.0f else 0f,
                 showDiscoveredGameOver = false,
                 showSkullAtDoor = false,
-                showNoche3Card = cp.prologue.nightShiftStage == NightShiftStage.N3_NOCHE3_CARD,
-                showNoche3Monologue = cp.prologue.nightShiftStage == NightShiftStage.N3_MONOLOGUE_CARD,
-                showTime834Card = cp.prologue.nightShiftStage == NightShiftStage.N3_TIME_834_CARD,
-                billyAtDoor = cp.prologue.nightShiftStage == NightShiftStage.N3_BILLY_TALKING,
+                showNoche3Card = st == NightShiftStage.N3_NOCHE3_CARD,
+                showNoche3Monologue = st == NightShiftStage.N3_MONOLOGUE_CARD,
+                showTime834Card = st == NightShiftStage.N3_TIME_834_CARD,
+                billyAtDoor = st == NightShiftStage.N3_BILLY_TALKING,
                 billyShadowTimer = 0f,
-                holdingSupplyBox = cp.prologue.nightShiftStage == NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY ||
-                    cp.prologue.nightShiftStage == NightShiftStage.N3_PLACE_SUPPLY_BOX,
-                holdingLasagna = cp.prologue.nightShiftStage == NightShiftStage.N3_LASAGNA_MICROWAVE ||
-                    cp.prologue.nightShiftStage == NightShiftStage.N3_EAT_LASAGNA_BED,
-                holdingDirtyDish = cp.prologue.nightShiftStage == NightShiftStage.N3_DISH_IN_SINK,
+                holdingSupplyBox = st == NightShiftStage.N3_CLOSE_DOOR_AFTER_BILLY ||
+                    st == NightShiftStage.N3_PLACE_SUPPLY_BOX,
+                holdingLasagna = st == NightShiftStage.N3_LASAGNA_MICROWAVE ||
+                    st == NightShiftStage.N3_EAT_LASAGNA_BED,
+                holdingDirtyDish = st == NightShiftStage.N3_DISH_IN_SINK,
                 showEatLasagna = false,
-                microwaveTimer = if (cp.prologue.nightShiftStage == NightShiftStage.N3_MICROWAVE_WAIT) 18f else 0f,
+                microwaveTimer = if (st == NightShiftStage.N3_MICROWAVE_WAIT) 18f else 0f,
+                silasVisible = false,
+                silasX = 172f,
+                silasY = 160f,
+                silasShadowTimer = 0f,
+                silasLeaving = false,
+                silasFadeDarkness = 0f,
+                showN5MonologueCard = st == NightShiftStage.N5_MONOLOGUE_CARD,
+                showN5TwoNightsCard = st == NightShiftStage.N5_TWO_NIGHTS_CARD,
+                showN5Time918Card = st == NightShiftStage.N5_TIME_918_CARD,
+                showOuthouseMic = false,
+                showN5OneWeekLaterCard = st == NightShiftStage.N5_ONE_WEEK_LATER_ENDING,
                 equippedItemId = savedEquipped,
                 droppedItems = savedDropped,
                 nearbyDroppedItem = null,
                 sprayMistTimer = 0f,
                 routineCompleteBanner = cp.progress.completedRoutineCount == 4,
-                inventory = buildInventory(cp.flashlightOn, cp.progress, cp.prologue, savedDropped, savedEquipped)
+                inventory = buildInventory(cp.flashlightOn, cp.progress, upgradedPrologue, savedDropped, savedEquipped)
             )
         }
         audio.setEngineMode(isDriving)
@@ -971,6 +999,87 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun finishN5MonologueCard() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showN5MonologueCard = false,
+                showN5TwoNightsCard = true,
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N5_TWO_NIGHTS_CARD)
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun finishN5TwoNightsCard() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showN5TwoNightsCard = false,
+                showN5Time918Card = true,
+                clockLabel = "9:18 PM",
+                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N5_TIME_918_CARD)
+            )
+        }
+        saveCurrentCheckpoint()
+    }
+
+    fun finishN5Time918Card() {
+        audio.playSwitchClick()
+        _uiState.update {
+            it.copy(
+                showN5Time918Card = false,
+                scene = SceneId.TOWER_CABIN,
+                playerX = 191f,
+                playerY = 104f,
+                facing = Direction.UP,
+                sittingAtDesk = true,
+                lyingInBed = false,
+                flashlightOn = false,
+                clockLabel = "9:18 PM",
+                progress = it.progress.copy(lightsOn = true, nightMood = true),
+                prologue = it.prologue.copy(
+                    doorClosed = true,
+                    nightShiftStage = NightShiftStage.N5_CONNOR_UPDATE_CALL
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        audio.playRadioSquelch()
+        enqueueDialogue(Night5UpdateScript.connorUpdateStartLines()) {
+            showChoice(Night5UpdateScript.CONNOR_UPDATE_CHOICE_1)
+        }
+    }
+
+    fun onConsoleUpdateCompleted() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                prologue = it.prologue.copy(n5ConsoleUpdated = true)
+            )
+        }
+        saveCurrentCheckpoint()
+        showToast("Sistema actualizado — Sal de la computadora")
+    }
+
+    fun finishOuthouseMic() {
+        audio.playInteractConfirm()
+        _uiState.update {
+            it.copy(
+                showOuthouseMic = false,
+                clockLabel = "9:27 PM",
+                prologue = it.prologue.copy(
+                    n5OuthousePeed = true,
+                    nightShiftStage = NightShiftStage.N5_CLIMB_TO_WEEK_LATER
+                )
+            )
+        }
+        saveCurrentCheckpoint()
+        enqueueDialogue(Night5UpdateScript.afterOuthouseLines()) {
+            showToast("Sube las escaleras de regreso a la Torre 11")
+        }
+    }
+
     fun finishDirtyBinoculars() {
         audio.playInteractConfirm()
         _uiState.update {
@@ -1283,6 +1392,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showRainbowComputer = false, passwordError = null) }
         val pr = s.prologue
         when {
+            pr.n5ConsoleUpdated && !pr.n5PowerRestored && pr.nightShiftStage == NightShiftStage.N5_PC_CONSOLE_UPDATE -> {
+                audio.playSwitchClick()
+                audio.playScareStinger()
+                _uiState.update {
+                    it.copy(
+                        sittingAtDesk = false,
+                        flashlightOn = true,
+                        clockLabel = "9:24 PM",
+                        screenShake = 0.55f,
+                        progress = it.progress.copy(lightsOn = false),
+                        prologue = it.prologue.copy(
+                            n5PowerOutageActive = true,
+                            nightShiftStage = NightShiftStage.N5_GENERATOR_OUTAGE
+                        )
+                    )
+                }
+                saveCurrentCheckpoint()
+                enqueueDialogue(Night5UpdateScript.powerOutageLines()) {
+                    showToast("Baja y recarga el Generador P 2500")
+                }
+            }
             pr.rainbowUnlocked && !pr.connorCallDone -> {
                 _uiState.update {
                     it.copy(
@@ -1909,6 +2039,210 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     saveCurrentCheckpoint()
                     showToast("Cierra la puerta principal")
+                }
+            }
+            "n3s_1" -> {
+                val reply = Night3SilasScript.SILAS_CHOICE_1.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Acabas de provocarme un ataque cardiaco"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3SilasScript.silasAfterC1()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_CHOICE_2)
+                }
+            }
+            "n3s_2" -> {
+                val reply = Night3SilasScript.SILAS_CHOICE_2.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Gusto en conocerte"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night3SilasScript.silasAfterC2()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_CHOICE_3)
+                }
+            }
+            "n3s_3" -> {
+                val reply = Night3SilasScript.SILAS_CHOICE_3.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Correcto, confiamos en la información sobre avistamientos de incendios."
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3SilasScript.silasAfterC3()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_CHOICE_4)
+                }
+            }
+            "n3s_4" -> {
+                val reply = Night3SilasScript.SILAS_CHOICE_4.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Debo regresar a la torre ahora"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3SilasScript.silasAfterC4()
+                ) {
+                    audio.playFootstep(false)
+                    _uiState.update {
+                        it.copy(
+                            silasShadowTimer = 0f,
+                            silasLeaving = true,
+                            silasFadeDarkness = 0.08f,
+                            prologue = it.prologue.copy(
+                                n3SilasEncounterDone = true,
+                                nightShiftStage = NightShiftStage.N3_SILAS_PUT_WOOD_STOVE
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Sube a la torre y pon la leña en la chimenea")
+                }
+            }
+            "n3sr_1" -> {
+                val reply = Night3SilasScript.SILAS_RADIO_CHOICE_1.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Aquí mismo"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night3SilasScript.connorSilasAfterC1()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_2)
+                }
+            }
+            "n3sr_2" -> {
+                val reply = Night3SilasScript.SILAS_RADIO_CHOICE_2.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Me encontré con Silas bajando la escalera"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3SilasScript.connorSilasAfterC2()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_3)
+                }
+            }
+            "n3sr_3" -> {
+                val reply = Night3SilasScript.SILAS_RADIO_CHOICE_3.options.firstOrNull { it.id == optionId }?.label
+                    ?: "El sujeto que se ocupa del mantenimiento de aquella torre de radio"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night3SilasScript.connorSilasAfterC3()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_4)
+                }
+            }
+            "n3sr_4" -> {
+                val reply = Night3SilasScript.SILAS_RADIO_CHOICE_4.options.firstOrNull { it.id == optionId }?.label
+                    ?: "¿A qué te refieres?"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3SilasScript.connorSilasAfterC4()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_5)
+                }
+            }
+            "n3sr_5" -> {
+                val reply = Night3SilasScript.SILAS_RADIO_CHOICE_5.options.firstOrNull { it.id == optionId }?.label
+                    ?: "No estoy seguro"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CONCERNED)) +
+                        Night3SilasScript.connorSilasAfterC5()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_6)
+                }
+            }
+            "n3sr_6" -> {
+                val reply = Night3SilasScript.SILAS_RADIO_CHOICE_6.options.firstOrNull { it.id == optionId }?.label
+                    ?: "De acuerdo"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night3SilasScript.connorSilasAfterC6()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_7)
+                }
+            }
+            "n3sr_7" -> {
+                val reply = Night3SilasScript.SILAS_RADIO_CHOICE_7.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Buenas noches, Connor"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night3SilasScript.connorSilasAfterC7()
+                ) {
+                    showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_8)
+                }
+            }
+            "n3sr_8" -> {
+                val finishStandUp = {
+                    audio.playRadioSquelch()
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 128f,
+                            facing = Direction.DOWN,
+                            clockLabel = "10:56 PM",
+                            prologue = it.prologue.copy(
+                                n3SilasRadioDone = true,
+                                nightShiftStage = NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(Night5UpdateScript.needSleepAfterRadioLines()) {
+                        showToast("Apaga la luz y ve a dormir")
+                    }
+                }
+                if (optionId == "exit_gn") {
+                    enqueueDialogue(
+                        listOf(
+                            DialogueLine(
+                                speaker = Speaker.JACK,
+                                speakerName = "Jack Nelson",
+                                text = "Buenas noches. Cambio y fuera",
+                                mood = PortraitMood.CALM
+                            )
+                        )
+                    ) {
+                        finishStandUp()
+                    }
+                } else {
+                    finishStandUp()
+                }
+            }
+            "n5c_1" -> {
+                val reply = Night5UpdateScript.CONNOR_UPDATE_CHOICE_1.options.firstOrNull { it.id == optionId }?.label
+                    ?: "Seguro"
+                enqueueDialogue(
+                    listOf(DialogueLine(Speaker.JACK, "Jack Nelson", reply, mood = PortraitMood.CALM)) +
+                        Night5UpdateScript.connorUpdateAfterC1()
+                ) {
+                    showChoice(Night5UpdateScript.CONNOR_UPDATE_CHOICE_2)
+                }
+            }
+            "n5c_2" -> {
+                val finishUpdateCall = {
+                    audio.playRadioSquelch()
+                    _uiState.update {
+                        it.copy(
+                            sittingAtDesk = false,
+                            playerX = 191f,
+                            playerY = 128f,
+                            facing = Direction.DOWN,
+                            clockLabel = "9:20 PM",
+                            prologue = it.prologue.copy(
+                                n5ConnorUpdateDone = true,
+                                nightShiftStage = NightShiftStage.N5_PC_CONSOLE_UPDATE
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    showToast("Abre la computadora → programa «Console»")
+                }
+                when (optionId) {
+                    "how_update" -> enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "¿Cómo actualizo el ordenador?", mood = PortraitMood.CALM)) +
+                            Night5UpdateScript.connorHowToUpdateLines()
+                    ) { finishUpdateCall() }
+                    "what_about" -> enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "¿De que trata?", mood = PortraitMood.CALM)) +
+                            Night5UpdateScript.connorWhatAboutLines()
+                    ) { finishUpdateCall() }
+                    else -> enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Gracias por hacérmelo saber.", mood = PortraitMood.CALM))
+                    ) { finishUpdateCall() }
                 }
             }
             "connor_c1" -> {
@@ -3069,9 +3403,39 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun handleTowerBaseInteract(id: InteractableId) {
         val pr = _uiState.value.prologue
         when (id) {
+            InteractableId.BASE_GENERATOR_P2500 -> {
+                if (pr.nightShiftStage == NightShiftStage.N5_GENERATOR_OUTAGE) {
+                    audio.playCoffeeOrStove()
+                    audio.playInteractConfirm()
+                    _uiState.update {
+                        it.copy(
+                            clockLabel = "9:26 PM",
+                            progress = it.progress.copy(lightsOn = true),
+                            prologue = it.prologue.copy(
+                                n5PowerOutageActive = false,
+                                n5PowerRestored = true,
+                                nightShiftStage = NightShiftStage.N5_OUTHOUSE_PEE
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(Night5UpdateScript.generatorRefueledLines()) {
+                        showToast("Entra al baño portátil aquí cerca")
+                    }
+                } else {
+                    enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "El generador P 2500 está funcionando bien por ahora."))
+                    )
+                }
+            }
             InteractableId.TOWER_OUTHOUSE -> {
-                audio.playInteractConfirm()
-                enqueueDialogue(BillyOfficeScript.outhouseLines())
+                if (pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE) {
+                    audio.playSwitchClick()
+                    _uiState.update { it.copy(showOuthouseMic = true) }
+                } else {
+                    audio.playInteractConfirm()
+                    enqueueDialogue(BillyOfficeScript.outhouseLines())
+                }
             }
             InteractableId.TOWER_SIGN -> {
                 enqueueDialogue(
@@ -3080,8 +3444,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             InteractableId.BASE_SHED_DOOR -> {
                 audio.playSwitchClick()
-                transitionToScene(SceneId.PROLOGUE_SHED, 240f, 186f, Direction.UP, "23:54") {
-                    if (pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood) {
+                val shedClk = when (pr.nightShiftStage) {
+                    NightShiftStage.N3_SILAS_NEED_WOOD -> "10:42 PM"
+                    NightShiftStage.N2_NEED_FIREWOOD -> "9:30 PM"
+                    else -> "23:54"
+                }
+                transitionToScene(SceneId.PROLOGUE_SHED, 240f, 186f, Direction.UP, shedClk) {
+                    if ((pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood) ||
+                        (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD && !pr.n2HasFirewood) ||
+                        (pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD && !pr.n3SilasHasWood)
+                    ) {
                         showToast("Busca la madera apilada para llevar leña a la torre")
                     }
                 }
@@ -3089,6 +3461,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             InteractableId.TOWER_STAIRS -> {
                 audio.playFootstep(false)
                 val stairsClock = when {
+                    pr.nightShiftStage == NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "9:28 PM"
+                    pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE -> "9:26 PM"
+                    pr.nightShiftStage == NightShiftStage.N5_GENERATOR_OUTAGE -> "9:25 PM"
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "10:48 PM"
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD -> "10:41 PM"
+                    pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:34 PM"
+                    pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:29 PM"
                     pr.after907Return -> "9:17 PM"
                     pr.isDay2 -> "08:00"
                     else -> "23:56"
@@ -3310,7 +3689,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 enqueueDialogue(NightShiftScript.shedShelfLines())
             }
             InteractableId.SHED_WOOD_PILE -> {
-                if (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD && !pr.n2HasFirewood) {
+                if (pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD && !pr.n3SilasHasWood) {
+                    audio.playInteractConfirm()
+                    triggerHaptic(30L)
+                    _uiState.update { st ->
+                        val up = st.prologue.copy(
+                            n3SilasHasWood = true,
+                            nightShiftStage = NightShiftStage.N3_SILAS_EXIT_SHED
+                        )
+                        st.copy(
+                            prologue = up,
+                            inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    enqueueDialogue(Night3SilasScript.shedPickedUpWoodLines())
+                } else if (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD && !pr.n2HasFirewood) {
                     audio.playInteractConfirm()
                     triggerHaptic(30L)
                     _uiState.update { st ->
@@ -3353,11 +3747,37 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             InteractableId.SHED_EXIT_DOOR -> {
                 audio.playSwitchClick()
                 val clk = when {
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_EXIT_SHED -> "10:44 PM"
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD -> "10:43 PM"
                     pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:33 PM"
                     pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:30 PM"
                     else -> "23:55"
                 }
-                transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 172f, 134f, Direction.DOWN, clk)
+                if (pr.nightShiftStage == NightShiftStage.N3_SILAS_EXIT_SHED) {
+                    transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 172f, 134f, Direction.DOWN, clk) {
+                        audio.playScareStinger()
+                        triggerHaptic(160L)
+                        _uiState.update { st ->
+                            st.copy(
+                                silasVisible = true,
+                                silasX = 172f,
+                                silasY = 160f,
+                                silasShadowTimer = 1.35f,
+                                silasLeaving = false,
+                                silasFadeDarkness = 0f,
+                                screenShake = 1.0f,
+                                scareFlashAlpha = 0.72f,
+                                emotion = Emotion.EXCLAMATION,
+                                prologue = st.prologue.copy(nightShiftStage = NightShiftStage.N3_SILAS_TALKING)
+                            )
+                        }
+                        enqueueDialogue(Night3SilasScript.silasJumpscareLines()) {
+                            showChoice(Night3SilasScript.SILAS_CHOICE_1)
+                        }
+                    }
+                } else {
+                    transitionToScene(SceneId.PROLOGUE_TOWER_BASE, 172f, 134f, Direction.DOWN, clk)
+                }
             }
             else -> Unit
         }
@@ -3368,6 +3788,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         when (id) {
             InteractableId.STAIRS_TOP_DOOR -> {
                 audio.playSwitchClick()
+                if (pr.nightShiftStage == NightShiftStage.N5_CLIMB_TO_WEEK_LATER) {
+                    _uiState.update {
+                        it.copy(
+                            showN5OneWeekLaterCard = true,
+                            prologue = it.prologue.copy(
+                                n5OneWeekLaterReached = true,
+                                nightShiftStage = NightShiftStage.N5_ONE_WEEK_LATER_ENDING
+                            )
+                        )
+                    }
+                    saveCurrentCheckpoint()
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.N3_BINOCULARS_DIRTY || pr.nightShiftStage == NightShiftStage.N3_ENDING_834) {
                     enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo usar y limpiar mis binoculares en el borde izquierdo del balcón.")))
                     return
@@ -3404,6 +3837,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 } else {
                     val clk = when {
+                        pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "10:49 PM"
+                        pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD -> "10:41 PM"
                         pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:35 PM"
                         pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:29 PM"
                         pr.after907Return -> "9:18 PM"
@@ -3421,6 +3856,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 audio.playFootstep(false)
                 val clk = when {
+                    pr.nightShiftStage == NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "9:27 PM"
+                    pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE -> "9:26 PM"
+                    pr.nightShiftStage == NightShiftStage.N5_GENERATOR_OUTAGE -> "9:25 PM"
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "10:47 PM"
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD -> "10:40 PM"
                     pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:34 PM"
                     pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:28 PM"
                     pr.after907Return -> "9:17 PM"
@@ -3499,6 +3939,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             showDiscoveredGameOver = true
                         )
                     }
+                    return
+                }
+                if (pr.n5PowerOutageActive) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "No hay electricidad. Tengo que bajar y echarle gasolina al generador P 2500.")))
                     return
                 }
                 if (pr.towerArrivalStage == TowerArrivalStage.LIGHTS_OFF && !s.progress.lightsOn) {
@@ -3628,6 +4072,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         pr.nightShiftStage == NightShiftStage.GC_GO_GOLD_CREEK ||
                         pr.hasBinoculars -> {
                         val clk = when {
+                            pr.nightShiftStage == NightShiftStage.N5_GENERATOR_OUTAGE -> "9:24 PM"
+                            pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE -> "9:26 PM"
+                            pr.nightShiftStage == NightShiftStage.N5_CLIMB_TO_WEEK_LATER -> "9:27 PM"
+                            pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "10:49 PM"
+                            pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD -> "10:39 PM"
                             pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> "9:35 PM"
                             pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> "9:27 PM"
                             pr.isDay2 -> "08:00"
@@ -3646,6 +4095,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             InteractableId.STOVE -> {
                 audio.playCoffeeOrStove()
                 when {
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE && pr.n3SilasHasWood -> {
+                        _uiState.update { st ->
+                            val up = st.prologue.copy(
+                                n3SilasWoodPlaced = true,
+                                nightShiftStage = NightShiftStage.N3_SILAS_RADIO_CALL
+                            )
+                            st.copy(
+                                clockLabel = "10:51 PM",
+                                silasVisible = false,
+                                silasLeaving = false,
+                                progress = st.progress.copy(stoveLit = true),
+                                prologue = up,
+                                inventory = buildInventory(st.flashlightOn, st.progress.copy(stoveLit = true), up, st.droppedItems, st.equippedItemId)
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                        audio.playRadioSquelch()
+                        enqueueDialogue(Night3SilasScript.woodPlacedSmokeRadioLines()) {
+                            showToast("Siéntate en la silla de la radio para responder")
+                        }
+                    }
                     pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE && pr.n2HasFirewood -> {
                         audio.playPhoneChime()
                         _uiState.update {
@@ -3824,12 +4294,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             holdingDirtyDish = false,
                             prologue = it.prologue.copy(
                                 n3DishInSink = true,
-                                nightShiftStage = NightShiftStage.N3_FINAL_UPDATE_ENDING
+                                nightShiftStage = NightShiftStage.N3_SILAS_NEED_WOOD
                             )
                         )
                     }
                     saveCurrentCheckpoint()
-                    enqueueDialogue(Night3FinaleScript.dishPlacedInSinkLines())
+                    enqueueDialogue(Night3SilasScript.dishInSinkNeedFirewoodLines()) {
+                        showToast("Baja al cobertizo por más leña para la chimenea")
+                    }
                 } else {
                     audio.playSwitchClick()
                     showToast("Lavamanos de la cabaña")
@@ -3947,6 +4419,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 if (pr.nightShiftStage == NightShiftStage.N2_EAT_ON_BED && pr.n2CasseroleBaked && !pr.n2CasseroleEaten) {
                     audio.playInteractConfirm()
                     _uiState.update { it.copy(showEatCasserole = true) }
+                    return
+                }
+                if (pr.nightShiftStage == NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP) {
+                    if (s.progress.lightsOn) {
+                        enqueueDialogue(
+                            listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo apagar la luz antes de irme a dormir."))
+                        )
+                    } else {
+                        audio.playSwitchClick()
+                        _uiState.update {
+                            it.copy(
+                                showN5MonologueCard = true,
+                                prologue = it.prologue.copy(nightShiftStage = NightShiftStage.N5_MONOLOGUE_CARD)
+                            )
+                        }
+                        saveCurrentCheckpoint()
+                    }
                     return
                 }
                 if (pr.nightShiftStage == NightShiftStage.N3_GO_TO_SLEEP) {
@@ -4097,6 +4586,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     return
                 }
+                if (pr.nightShiftStage == NightShiftStage.N3_SILAS_RADIO_CALL) {
+                    audio.playRadioSquelch()
+                    _uiState.update { it.copy(sittingAtDesk = true, playerX = 191f, playerY = 104f, facing = Direction.UP) }
+                    enqueueDialogue(Night3SilasScript.connorSilasCallStartLines()) {
+                        showChoice(Night3SilasScript.SILAS_RADIO_CHOICE_1)
+                    }
+                    return
+                }
                 if (pr.nightShiftStage == NightShiftStage.N3_ENTER_FOR_RADIO) {
                     audio.playRadioSquelch()
                     _uiState.update {
@@ -4220,6 +4717,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             InteractableId.CABIN_COMPUTER -> {
+                if (pr.n5PowerOutageActive) {
+                    enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "La computadora no enciende sin energía. Primero debo revisar el generador P 2500.")))
+                    return
+                }
                 if (!pr.radioStaticHeard) {
                     enqueueDialogue(
                         listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Primero debo encender la luz, dejar mi maleta, cerrar la puerta y probar la radio."))
@@ -4385,7 +4886,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         // Decay jumpscare flash, screen shake, bear spray mist, shed window shadow & Night 3 shadows
         if (s.screenShake > 0.01f || s.scareFlashAlpha > 0.01f || s.sprayMistTimer > 0.01f ||
-            s.shedShadowTimer > 0.01f || s.windowShadowTimer > 0.01f || s.billyShadowTimer > 0.01f
+            s.shedShadowTimer > 0.01f || s.windowShadowTimer > 0.01f || s.billyShadowTimer > 0.01f ||
+            s.silasShadowTimer > 0.01f
         ) {
             _uiState.update {
                 it.copy(
@@ -4394,8 +4896,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     sprayMistTimer = (it.sprayMistTimer - clampedDt).coerceAtLeast(0f),
                     shedShadowTimer = (it.shedShadowTimer - clampedDt).coerceAtLeast(0f),
                     windowShadowTimer = (it.windowShadowTimer - clampedDt).coerceAtLeast(0f),
-                    billyShadowTimer = (it.billyShadowTimer - clampedDt).coerceAtLeast(0f)
+                    billyShadowTimer = (it.billyShadowTimer - clampedDt).coerceAtLeast(0f),
+                    silasShadowTimer = (it.silasShadowTimer - clampedDt).coerceAtLeast(0f)
                 )
+            }
+        }
+        // Night 3: Silas walks away toward the left forest edge, darkening back into a shadow silhouette
+        if (s.silasVisible && s.silasLeaving) {
+            val nextX = s.silasX - 36f * clampedDt
+            val nextDark = ((172f - nextX) / 110f).coerceIn(0f, 1f)
+            if (nextX <= 28f) {
+                _uiState.update {
+                    it.copy(
+                        silasVisible = false,
+                        silasLeaving = false,
+                        silasX = 28f,
+                        silasFadeDarkness = 1f
+                    )
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        silasX = nextX,
+                        silasFadeDarkness = nextDark
+                    )
+                }
             }
         }
         // Night 3: countdown while the horned shadow stares in through the north window
@@ -4768,10 +5293,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             SceneId.PROLOGUE_TRAIL_CROSSROADS -> PrologueMaps.crossroadsInteractables
             SceneId.PROLOGUE_TOWER_BASE -> PrologueMaps.baseInteractables
             SceneId.PROLOGUE_SHED -> ShedRenderer.shedInteractables.filter { item ->
-                val woodTaken = if (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD) {
-                    pr.n2HasFirewood
-                } else {
-                    pr.hasFirewood
+                val woodTaken = when (pr.nightShiftStage) {
+                    NightShiftStage.N3_SILAS_NEED_WOOD,
+                    NightShiftStage.N3_SILAS_EXIT_SHED,
+                    NightShiftStage.N3_SILAS_TALKING,
+                    NightShiftStage.N3_SILAS_PUT_WOOD_STOVE,
+                    NightShiftStage.N3_SILAS_RADIO_CALL,
+                    NightShiftStage.N3_SILAS_ENDING -> pr.n3SilasHasWood
+                    NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP,
+                    NightShiftStage.N5_MONOLOGUE_CARD,
+                    NightShiftStage.N5_TWO_NIGHTS_CARD,
+                    NightShiftStage.N5_TIME_918_CARD,
+                    NightShiftStage.N5_CONNOR_UPDATE_CALL,
+                    NightShiftStage.N5_PC_CONSOLE_UPDATE,
+                    NightShiftStage.N5_GENERATOR_OUTAGE,
+                    NightShiftStage.N5_OUTHOUSE_PEE,
+                    NightShiftStage.N5_CLIMB_TO_WEEK_LATER,
+                    NightShiftStage.N5_ONE_WEEK_LATER_ENDING -> pr.n3SilasHasWood
+                    NightShiftStage.N2_NEED_FIREWOOD -> pr.n2HasFirewood
+                    else -> pr.hasFirewood
                 }
                 !(item.id == InteractableId.SHED_WOOD_PILE && woodTaken)
             }
@@ -4829,6 +5369,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun handleBackPressed(): Boolean {
         val s = _uiState.value
         return when {
+            s.showOuthouseMic -> { true }
+            s.showN5Time918Card -> { finishN5Time918Card(); true }
+            s.showN5TwoNightsCard -> { finishN5TwoNightsCard(); true }
+            s.showN5MonologueCard -> { finishN5MonologueCard(); true }
             s.showFlareSky -> { enterTowerAfterFlare(); true }
             s.showDirtyBinoculars -> { true }
             s.showTime834Card -> { finishTime834Card(); true }
@@ -5051,7 +5595,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 active = progress.completedRoutineCount == 4
             )
         }
-        if (prologue.hasFirewood && !prologue.woodPlaced) {
+        if ((prologue.hasFirewood && !prologue.woodPlaced) ||
+            (prologue.n2HasFirewood && !prologue.n2WoodPlaced) ||
+            (prologue.n3SilasHasWood && !prologue.n3SilasWoodPlaced)
+        ) {
             addItem("firewood", "Leña cortada", "Troncos secos del cobertizo para la estufa.", true, droppable = true, usable = true)
         }
         if (prologue.hasGasCan && !prologue.gasPoured) {

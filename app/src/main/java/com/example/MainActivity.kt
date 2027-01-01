@@ -107,6 +107,8 @@ private fun IronbarkApp(
                     uiState.showDiscoveredGameOver || uiState.showSkullAtDoor || uiState.showNoche3Card ||
                     uiState.showNoche3Monologue || uiState.showTime834Card ||
                     uiState.showDirtyBinoculars || uiState.showFlareSky ||
+                    uiState.showN5MonologueCard || uiState.showN5TwoNightsCard || uiState.showN5Time918Card ||
+                    uiState.showOuthouseMic || uiState.showN5OneWeekLaterCard ||
                     uiState.showStoryGuide ||
                     uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
                 ) {
@@ -270,6 +272,7 @@ private fun IronbarkApp(
                 onOpenTrailMap = { viewModel.openTrailMap() },
                 onOpenPlagueGame = { viewModel.openPlagueGame() },
                 onClosePlagueGame = { viewModel.onPlagueGameClosed() },
+                onConsoleUpdateComplete = { viewModel.onConsoleUpdateCompleted() },
                 onSubmitReport = { t, w, c, h, r -> viewModel.submitServiceReport(t, w, c, h, r) },
                 onExitComputer = { viewModel.exitRainbowComputer() }
             )
@@ -443,6 +446,44 @@ private fun IronbarkApp(
         ) {
             com.example.ui.EndingSinkDishBanner(
                 onOpenMenu = { viewModel.pauseGame() }
+            )
+        }
+
+        if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.N3_SILAS_ENDING &&
+            uiState.screen == AppScreen.PLAYING
+        ) {
+            com.example.ui.EndingSilasRadioSilentBanner(
+                onOpenMenu = { viewModel.pauseGame() }
+            )
+        }
+
+        if (uiState.showN5MonologueCard) {
+            com.example.ui.N5MonologueYellowOverlay(
+                onContinue = { viewModel.finishN5MonologueCard() }
+            )
+        }
+
+        if (uiState.showN5TwoNightsCard) {
+            com.example.ui.N5TwoNightsLaterOverlay(
+                onContinue = { viewModel.finishN5TwoNightsCard() }
+            )
+        }
+
+        if (uiState.showN5Time918Card) {
+            com.example.ui.N5Time918Overlay(
+                onContinue = { viewModel.finishN5Time918Card() }
+            )
+        }
+
+        if (uiState.showOuthouseMic) {
+            com.example.ui.OuthouseMicOverlay(
+                onFinished = { viewModel.finishOuthouseMic() }
+            )
+        }
+
+        if (uiState.showN5OneWeekLaterCard) {
+            com.example.ui.N5OneWeekLaterOverlay(
+                onOpenMenu = { viewModel.returnToMainMenu() }
             )
         }
 

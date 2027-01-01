@@ -263,26 +263,139 @@ object TrailAndBillyRenderer {
         core.drawExteriorRainPublic(timeSec, onlyOutsideCabin = false)
     }
 
-    fun drawTowerOuthouse(buf: PixelBuffer) {
+    fun drawTowerOuthouse(buf: PixelBuffer, highlight: Boolean = false, timeSec: Float = 0f) {
         val o = PrologueMaps.BASE_OUTHOUSE
         val x = o.x.toInt()
         val y = o.y.toInt()
         val w = o.w.toInt()
         val h = o.h.toInt()
         buf.blendRect(x + 4, y + h - 4, w, 7, 0xFF04060A.toInt(), 140)
-        // Rustic wooden plank walls
-        buf.fillRect(x, y + 6, w, h - 6, 0xFF543924.toInt())
+        // Rustic blue-teal portable toilet / outhouse walls
+        buf.fillRect(x, y + 6, w, h - 6, 0xFF3E6C7A.toInt())
         for (px in x + 6 until x + w - 2 step 8) {
-            buf.fillRect(px, y + 6, 1, h - 6, 0xFF332114.toInt())
+            buf.fillRect(px, y + 6, 1, h - 6, 0xFF284752.toInt())
         }
-        // Slanted shingle roof
-        buf.fillRect(x - 4, y, w + 8, 12, 0xFF281C14.toInt())
-        buf.rectBorder(x, y + 6, w, h - 6, 0xFF1F140D.toInt())
-        // Wooden outhouse door with tiny crescent cutout
-        buf.fillRect(x + 12, y + 14, 22, 32, 0xFF6B482C.toInt())
-        buf.rectBorder(x + 12, y + 14, 22, 32, 0xFF24160C.toInt())
-        buf.fillRect(x + 21, y + 20, 4, 4, 0xFF1A120C.toInt()) // moon cutout
+        // Slanted roof
+        buf.fillRect(x - 4, y, w + 8, 12, 0xFF537D8A.toInt())
+        buf.rectBorder(x - 4, y, w + 8, 12, 0xFF1F363D.toInt())
+        buf.rectBorder(x, y + 6, w, h - 6, 0xFF1A2D33.toInt())
+        // Door with tiny vent cutout
+        buf.fillRect(x + 12, y + 14, 22, 32, 0xFF4A7E8E.toInt())
+        buf.rectBorder(x + 12, y + 14, 22, 32, 0xFF1A2D33.toInt())
+        buf.fillRect(x + 18, y + 19, 10, 4, 0xFF182429.toInt()) // vent
         buf.fillRect(x + 30, y + 30, 3, 2, 0xFFE6BA53.toInt()) // latch
+        if (highlight) {
+            val pulse = 0.5f + 0.5f * sin(timeSec * 4.6f)
+            buf.addGlowCircle(x + w / 2, y + h / 2, 34, 105, 200, 225, 0.25f + pulse * 0.16f)
+        }
+    }
+
+    /**
+     * Draws the industrial Generator P 2500 on the right side of the Tower 11 clearing.
+     */
+    fun drawGeneratorP2500(
+        buf: PixelBuffer,
+        needsFuel: Boolean,
+        isRunning: Boolean,
+        timeSec: Float
+    ) {
+        val g = PrologueMaps.BASE_GENERATOR
+        val x = g.x.toInt()
+        val y = g.y.toInt()
+        val w = g.w.toInt()
+        val h = g.h.toInt()
+        val vib = if (isRunning && sin(timeSec * 42f) > 0.3f) -1 else 0
+
+        // Shadow & concrete pad
+        buf.blendRect(x + 2, y + h - 3, w, 7, 0xFF04060A.toInt(), 155)
+        buf.fillRect(x - 2, y + h - 6, w + 4, 6, 0xFF3A3F45.toInt())
+        // Tubular black steel roll-cage frame
+        buf.fillRect(x, y + 2 + vib, w, h - 5, 0xFF1E2228.toInt())
+        buf.rectBorder(x, y + 2 + vib, w, h - 5, 0xFF424A54.toInt())
+        // Red fuel tank top & gas cap
+        buf.fillRect(x + 3, y + 3 + vib, w - 6, 7, 0xFFB83529.toInt())
+        buf.fillRect(x + 12, y + 1 + vib, 6, 3, 0xFF282C32.toInt())
+        buf.rectBorder(x + 3, y + 3 + vib, w - 6, 7, 0xFF5C1913.toInt())
+        // Engine vents & front control panel
+        buf.fillRect(x + 3, y + 11 + vib, 14, 12, 0xFF4D545E.toInt())
+        for (vy in y + 13 + vib..y + 20 + vib step 2) {
+            buf.fillRect(x + 5, vy, 10, 1, 0xFF23272C.toInt())
+        }
+        // Control panel ("P 2500" tiny pixel plate)
+        buf.fillRect(x + 19, y + 11 + vib, 12, 12, 0xFF252A30.toInt())
+        buf.fillRect(x + 21, y + 14 + vib, 8, 2, 0xFFEAE2CE.toInt()) // "P2500" bar
+        buf.fillRect(x + 21, y + 17 + vib, 6, 2, 0xFF9AA6B2.toInt())
+        // Status LED
+        val blink = sin(timeSec * 6f) > 0f
+        val ledColor = when {
+            needsFuel -> if (blink) 0xFFFF3A30.toInt() else 0xFF6B1512.toInt()
+            isRunning -> 0xFF49E857.toInt()
+            else -> 0xFF7D858E.toInt()
+        }
+        buf.fillRect(x + 28, y + 20 + vib, 2, 2, ledColor)
+
+        if (needsFuel) {
+            val pulse = 0.5f + 0.5f * sin(timeSec * 5f)
+            buf.addGlowCircle(x + w / 2, y + h / 2, 34, 245, 110, 62, 0.28f + pulse * 0.20f)
+        } else if (isRunning) {
+            buf.addGlowCircle(x + 28, y + 18, 20, 75, 225, 95, 0.28f)
+        }
+    }
+
+    /**
+     * Renders Silas outside the shed: bald head, pale skin, dark slate-blue mechanic coveralls.
+     * Blends with a dark shadow overlay during the jumpscare reveal and while walking into the forest.
+     */
+    fun drawSilasSprite(
+        buf: PixelBuffer,
+        x: Int,
+        y: Int,
+        timeSec: Float,
+        walkingLeft: Boolean,
+        darkness: Float
+    ) {
+        val d = darkness.coerceIn(0f, 1f)
+        val stride = if (walkingLeft && sin(timeSec * 10f) > 0f) 1 else 0
+        val bob = if (walkingLeft) (if (stride == 1) -1 else 0) else (if (sin(timeSec * 2.5f) > 0.65f) -1 else 0)
+        val topY = y - 27 + bob
+
+        // Ground shadow
+        buf.blendRect(x - 7, y - 2, 14, 5, 0xFF030508.toInt(), 155)
+        // Heavy mechanic boots & legs
+        buf.fillRect(x - 4 + stride, y - 9, 3, 9, 0xFF202D3C.toInt())
+        buf.fillRect(x + 1 - stride, y - 9, 3, 9, 0xFF202D3C.toInt())
+        buf.fillRect(x - 4 + stride, y - 2, 3, 2, 0xFF15181C.toInt())
+        buf.fillRect(x + 1 - stride, y - 2, 3, 2, 0xFF15181C.toInt())
+        // Dark blue-slate mechanic coveralls (overol de mecánico)
+        buf.fillRect(x - 6, topY + 11, 12, 11, 0xFF2B4157.toInt())
+        buf.fillRect(x - 5, topY + 12, 10, 9, 0xFF35506B.toInt())
+        // Straps & brass buttons + pale undershirt peek
+        buf.fillRect(x - 3, topY + 11, 6, 3, 0xFFD2CEC7.toInt())
+        buf.fillRect(x - 4, topY + 11, 2, 4, 0xFF233647.toInt())
+        buf.fillRect(x + 2, topY + 11, 2, 4, 0xFF233647.toInt())
+        buf.fillRect(x - 4, topY + 14, 1, 1, 0xFFD4BA6A.toInt())
+        buf.fillRect(x + 3, topY + 14, 1, 1, 0xFFD4BA6A.toInt())
+        // Arms in coveralls + pale hands
+        buf.fillRect(x - 8, topY + 12, 2, 8, 0xFF263A4E.toInt())
+        buf.fillRect(x + 6, topY + 12, 2, 8, 0xFF263A4E.toInt())
+        buf.fillRect(x - 8, topY + 19, 2, 2, 0xFFE6D9CC.toInt())
+        buf.fillRect(x + 6, topY + 19, 2, 2, 0xFFE6D9CC.toInt())
+        // Bald head & pale white skin (no hat, no hair!)
+        buf.fillRect(x - 4, topY + 2, 8, 3, 0xFFEDE3D9.toInt())
+        buf.fillRect(x - 5, topY + 4, 10, 7, 0xFFE6D9CC.toInt())
+        buf.fillRect(x - 3, topY + 1, 6, 1, 0xFFF7EFE8.toInt()) // subtle bald highlight
+        // Calm staring eyes (facing up toward Jack, or left while departing)
+        if (walkingLeft) {
+            buf.fillRect(x - 4, topY + 6, 2, 2, 0xFF14181E.toInt())
+        } else {
+            buf.fillRect(x - 3, topY + 6, 2, 2, 0xFF14181E.toInt())
+            buf.fillRect(x + 1, topY + 6, 2, 2, 0xFF14181E.toInt())
+        }
+        // Dark shadow veil overlay during initial jumpscare & forest fade-out
+        if (d > 0.02f) {
+            val alpha = (d * 242f).toInt().coerceIn(0, 245)
+            buf.blendRect(x - 8, topY + 1, 16, y - topY - 1, 0xFF04060A.toInt(), alpha)
+        }
     }
 
     private fun drawFlashlightCone(buf: PixelBuffer, state: GameUiState) {

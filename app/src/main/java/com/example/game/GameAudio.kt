@@ -149,6 +149,7 @@ class GameAudio {
             Speaker.CHIEF -> 185f + Random.nextFloat() * 25f
             Speaker.MITCH -> 255f + Random.nextFloat() * 35f
             Speaker.KAYLA -> 515f + Random.nextFloat() * 40f
+            Speaker.SILAS -> 200f + Random.nextFloat() * 18f
             Speaker.NARRATOR -> 500f
         }
         playBurst(durationMs = 24) { t, progress ->

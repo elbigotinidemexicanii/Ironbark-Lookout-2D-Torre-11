@@ -108,7 +108,23 @@ enum class NightShiftStage {
     N3_TAKE_LASAGNA,
     N3_EAT_LASAGNA_BED,
     N3_DISH_IN_SINK,
-    N3_FINAL_UPDATE_ENDING
+    N3_FINAL_UPDATE_ENDING,
+    N3_SILAS_NEED_WOOD,
+    N3_SILAS_EXIT_SHED,
+    N3_SILAS_TALKING,
+    N3_SILAS_PUT_WOOD_STOVE,
+    N3_SILAS_RADIO_CALL,
+    N3_SILAS_ENDING,
+    N5_TURN_OFF_LIGHT_SLEEP,
+    N5_MONOLOGUE_CARD,
+    N5_TWO_NIGHTS_CARD,
+    N5_TIME_918_CARD,
+    N5_CONNOR_UPDATE_CALL,
+    N5_PC_CONSOLE_UPDATE,
+    N5_GENERATOR_OUTAGE,
+    N5_OUTHOUSE_PEE,
+    N5_CLIMB_TO_WEEK_LATER,
+    N5_ONE_WEEK_LATER_ENDING
 }
 
 enum class TowerArrivalStage {
@@ -135,7 +151,8 @@ enum class RainbowScreenMode {
     FLASH_DRIVE_FOLDER,
     VIDEO_PLAYER,
     TRAIL_MAP,
-    PLAGUE_GAME
+    PLAGUE_GAME,
+    CONSOLE
 }
 
 enum class BillyStage {
@@ -197,7 +214,8 @@ enum class Speaker {
     WAITRESS,
     CHIEF,
     MITCH,
-    KAYLA
+    KAYLA,
+    SILAS
 }
 
 enum class PortraitMood {
@@ -291,6 +309,7 @@ enum class InteractableId {
 
     // Tower Base Exterior & Stairs
     TOWER_OUTHOUSE,
+    BASE_GENERATOR_P2500,
     TOWER_STAIRS,
     TOWER_SIGN,
     BASE_SHED_DOOR,
@@ -544,7 +563,19 @@ data class PrologueProgress(
     val n3PlayedPlague: Boolean = false,
     val n3LasagnaReady: Boolean = false,
     val n3LasagnaEaten: Boolean = false,
-    val n3DishInSink: Boolean = false
+    val n3DishInSink: Boolean = false,
+    // Night 3 Silas encounter after shed firewood + Connor silent radio ending
+    val n3SilasHasWood: Boolean = false,
+    val n3SilasEncounterDone: Boolean = false,
+    val n3SilasWoodPlaced: Boolean = false,
+    val n3SilasRadioDone: Boolean = false,
+    // 2 nights later (9:18 PM): Connor update call -> Console update -> Power outage (P 2500) -> Outhouse mic -> 1 week later
+    val n5ConnorUpdateDone: Boolean = false,
+    val n5ConsoleUpdated: Boolean = false,
+    val n5PowerOutageActive: Boolean = false,
+    val n5PowerRestored: Boolean = false,
+    val n5OuthousePeed: Boolean = false,
+    val n5OneWeekLaterReached: Boolean = false
 )
 
 data class DroppedItem(
@@ -681,5 +712,16 @@ data class GameUiState(
     val holdingLasagna: Boolean = false,
     val holdingDirtyDish: Boolean = false,
     val showEatLasagna: Boolean = false,
-    val microwaveTimer: Float = 0f
+    val microwaveTimer: Float = 0f,
+    val silasVisible: Boolean = false,
+    val silasX: Float = 172f,
+    val silasY: Float = 160f,
+    val silasShadowTimer: Float = 0f,
+    val silasLeaving: Boolean = false,
+    val silasFadeDarkness: Float = 0f,
+    val showN5MonologueCard: Boolean = false,
+    val showN5TwoNightsCard: Boolean = false,
+    val showN5Time918Card: Boolean = false,
+    val showOuthouseMic: Boolean = false,
+    val showN5OneWeekLaterCard: Boolean = false
 )

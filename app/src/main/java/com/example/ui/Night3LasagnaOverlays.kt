@@ -220,3 +220,63 @@ fun EndingSinkDishBanner(
         }
     }
 }
+
+/**
+ * Resting banner shown after Silas leaves, wood is placed in the stove, and Connor goes silent on the radio.
+ */
+@Composable
+fun EndingSilasRadioSilentBanner(
+    onOpenMenu: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("ending_silas_radio_banner")
+    ) {
+        Surface(
+            color = Color(0xCC0A1018),
+            border = BorderStroke(1.5.dp, Color(0xFF7FA6BD)),
+            shape = RoundedCornerShape(4.dp),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "CAMBIO Y FUERA  ·  FIN HASTA LA PRÓXIMA ACTUALIZACIÓN",
+                    fontFamily = FontFamily.Monospace,
+                    color = Color(0xFFD3E7F5),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    letterSpacing = 1.2.sp
+                )
+            }
+        }
+        Surface(
+            onClick = onOpenMenu,
+            color = Color(0xCC121622),
+            border = BorderStroke(1.dp, Color(0xFF7FA6BD)),
+            shape = RoundedCornerShape(4.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(18.dp)
+                .height(48.dp)
+                .testTag("ending_silas_menu_button")
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                Text(
+                    text = "MENÚ",
+                    fontFamily = FontFamily.Monospace,
+                    color = Color(0xFFE7DCEB),
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+

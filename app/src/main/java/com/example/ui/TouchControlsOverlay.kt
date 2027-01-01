@@ -113,6 +113,8 @@ fun TouchControlsOverlay(
         uiState.showDiscoveredGameOver || uiState.showSkullAtDoor || uiState.showNoche3Card ||
         uiState.showNoche3Monologue || uiState.showTime834Card ||
         uiState.showDirtyBinoculars || uiState.showFlareSky ||
+        uiState.showN5MonologueCard || uiState.showN5TwoNightsCard || uiState.showN5Time918Card ||
+        uiState.showOuthouseMic || uiState.showN5OneWeekLaterCard ||
         uiState.showStoryGuide || uiState.showTimeCardText != null
     val hideMovePad = overlayBlocking || (uiState.activeDialogue != null && !isHighway) || uiState.activeChoice != null ||
         (uiState.sittingAtBooth && !uiState.drivingInLot) || uiState.sittingAtDesk || uiState.lyingInBed

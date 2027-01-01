@@ -22,6 +22,7 @@ object PixelPortraits {
                 Speaker.CHIEF -> buildChiefPortrait(mood)
                 Speaker.MITCH -> buildMitchPortrait()
                 Speaker.KAYLA -> buildKaylaPortrait()
+                Speaker.SILAS -> buildSilasPortrait(mood)
                 Speaker.NARRATOR -> buildJackPortrait(mood)
             }
         }
@@ -249,6 +250,50 @@ object PixelPortraits {
         rect(12, 17, 1, 1, 0xFFB55D54.toInt())
         rect(19, 17, 1, 1, 0xFFB55D54.toInt())
         border(bmp, 0xFFCC98D6.toInt())
+        return bmp
+    }
+
+    private fun buildSilasPortrait(mood: PortraitMood): Bitmap {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
+
+        // Cold dim night background
+        rect(0, 0, SIZE, SIZE, 0xFF0E1319.toInt())
+        rect(3, 3, 26, 26, 0xFF161E26.toInt())
+        // Dark mechanic coveralls / overol with chest flap, straps & brass buttons
+        rect(5, 21, 22, 11, 0xFF283A4E.toInt())
+        rect(8, 22, 16, 10, 0xFF334A63.toInt())
+        // Shoulder straps & brass snaps
+        rect(8, 21, 3, 5, 0xFF213040.toInt())
+        rect(21, 21, 3, 5, 0xFF213040.toInt())
+        rect(9, 25, 2, 2, 0xFFC8B070.toInt())
+        rect(21, 25, 2, 2, 0xFFC8B070.toInt())
+        // Pale undershirt collar
+        rect(12, 20, 8, 4, 0xFFD0CCC4.toInt())
+        // Smooth bald head + pale white skin
+        rect(10, 5, 12, 4, 0xFFEDE2D8.toInt())
+        rect(9, 8, 14, 13, 0xFFE5D8CC.toInt())
+        rect(11, 4, 10, 2, 0xFFF5ECE4.toInt()) // subtle bald forehead shine
+        rect(11, 19, 10, 2, 0xFFCBBCB0.toInt()) // jaw shadow
+        // Ears
+        rect(8, 12, 1, 4, 0xFFD4C5B8.toInt())
+        rect(23, 12, 1, 4, 0xFFD4C5B8.toInt())
+        // Calm unsettling pale-grey eyes
+        rect(12, 12, 2, 2, 0xFF182026.toInt())
+        rect(18, 12, 2, 2, 0xFF182026.toInt())
+        rect(12, 12, 1, 1, 0xFF8CA6B8.toInt())
+        rect(18, 12, 1, 1, 0xFF8CA6B8.toInt())
+        // Subtle nose & thin mouth
+        rect(15, 14, 2, 2, 0xFFD4C5B8.toInt())
+        if (mood == PortraitMood.CONCERNED) {
+            rect(13, 18, 6, 1, 0xFF857168.toInt())
+            rect(11, 10, 3, 1, 0xFFB09F94.toInt())
+            rect(18, 10, 3, 1, 0xFFB09F94.toInt())
+        } else {
+            rect(14, 18, 4, 1, 0xFF968075.toInt())
+            rect(17, 17, 1, 1, 0xFF968075.toInt())
+        }
+        border(bmp, 0xFF4A6278.toInt())
         return bmp
     }
 

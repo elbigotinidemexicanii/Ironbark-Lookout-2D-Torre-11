@@ -65,6 +65,8 @@ import kotlinx.coroutines.delay
 
 private val RainbowSkyBlue = Color(0xFF2B8BF2)
 private val RainbowSkyDot = Color(0xFF1A6AC4)
+private val RainbowGreenBg = Color(0xFF42E022)
+private val RainbowGreenDot = Color(0xFF219E0B)
 private val RainbowDockBlue = Color(0xFF0E38A3)
 private val RainbowBarGray = Color(0xFFE3E4E6)
 private val RainbowWinGray = Color(0xFFD6D8DC)
@@ -92,11 +94,13 @@ fun RainbowOsOverlay(
     onOpenTrailMap: () -> Unit,
     onOpenPlagueGame: () -> Unit = {},
     onClosePlagueGame: () -> Unit = {},
+    onConsoleUpdateComplete: () -> Unit = {},
     onSubmitReport: (temp: String, wind: String, weather: String, hikers: String, reportedBy: String) -> Unit,
     onExitComputer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var desktopToast by remember { mutableStateOf<String?>(null) }
+    val greenTheme = prologue.n5ConsoleUpdated
 
     LaunchedEffect(desktopToast) {
         if (desktopToast != null) {
@@ -127,7 +131,9 @@ fun RainbowOsOverlay(
             )
             RainbowScreenMode.DESKTOP -> RainbowDesktopScreen(
                 toastMessage = desktopToast,
+                greenTheme = greenTheme,
                 onDesktopToast = { desktopToast = it },
+                onOpenConsole = { onOpenMode(RainbowScreenMode.CONSOLE) },
                 onOpenServiceReporting = { onOpenMode(RainbowScreenMode.REPORT_FORM) },
                 onOpenTrainingVideo = { onOpenVideo(com.example.game.Night2FinaleScript.VIDEO_EMPLOYEE_TRAINING.id) },
                 onOpenFlashDrive = onOpenFlashDrive,
@@ -270,6 +276,25 @@ fun RainbowOsOverlay(
                         onClosePlagueGame()
                         onOpenMode(RainbowScreenMode.DESKTOP)
                     }
+                )
+            }
+            RainbowScreenMode.CONSOLE -> {
+                RainbowDesktopScreen(
+                    toastMessage = null,
+                    greenTheme = greenTheme,
+                    onDesktopToast = { },
+                    onOpenConsole = { },
+                    onOpenServiceReporting = { },
+                    onOpenTrainingVideo = { },
+                    onOpenFlashDrive = { },
+                    onOpenTrailMap = { },
+                    onOpenPlagueGame = { },
+                    onExitComputer = onExitComputer
+                )
+                RainbowConsoleWindow(
+                    alreadyUpdated = prologue.n5ConsoleUpdated,
+                    onUpdateCompleted = onConsoleUpdateComplete,
+                    onClose = { onOpenMode(RainbowScreenMode.DESKTOP) }
                 )
             }
         }
@@ -620,7 +645,9 @@ private fun RainbowLoginScreen(
 @Composable
 private fun RainbowDesktopScreen(
     toastMessage: String?,
+    greenTheme: Boolean = false,
     onDesktopToast: (String) -> Unit,
+    onOpenConsole: () -> Unit = {},
     onOpenServiceReporting: () -> Unit,
     onOpenTrainingVideo: () -> Unit,
     onOpenFlashDrive: () -> Unit,
@@ -706,14 +733,14 @@ private fun RainbowDesktopScreen(
 
         // ---- MAIN DESKTOP + RIGHT DARK BLUE DOCK (matches screenshots 1–3!) ----
         Row(modifier = Modifier.fillMaxSize()) {
-            // Left Sky-Blue Speckled Desktop
+            // Left Sky-Blue (or Lime Green after Console update!) Speckled Desktop
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .background(RainbowSkyBlue)
+                    .background(if (greenTheme) RainbowGreenBg else RainbowSkyBlue)
             ) {
-                RainbowSpeckleBackground()
+                RainbowSpeckleBackground(greenTheme = greenTheme)
 
                 // Left Vertical Icon Column: Console, Plague.exe, Service Reporting, Ironbark Trail Map
                 Column(
@@ -723,8 +750,8 @@ private fun RainbowDesktopScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    DesktopIconItem("Console", IconKind.CONSOLE) {
-                        onDesktopToast("Console: Servicio forestal listo.")
+                    DesktopIconItem("Console", IconKind.CONSOLE, tag = "desktop_console_icon") {
+                        onOpenConsole()
                     }
                     DesktopIconItem("Plague.exe", IconKind.PLAGUE, tag = "desktop_plague_exe_icon") {
                         onOpenPlagueGame()
@@ -835,16 +862,17 @@ private fun RainbowDesktopScreen(
 }
 
 @Composable
-private fun RainbowSpeckleBackground() {
+private fun RainbowSpeckleBackground(greenTheme: Boolean = false) {
+    val dotColor = if (greenTheme) RainbowGreenDot else RainbowSkyDot
     Canvas(modifier = Modifier.fillMaxSize()) {
         val step = 22f
         var y = 6f
         while (y < size.height) {
             var x = 8f
             while (x < size.width) {
-                drawRect(RainbowSkyDot, topLeft = Offset(x, y), size = Size(2.5f, 2.5f))
-                drawRect(RainbowSkyDot, topLeft = Offset(x + 4f, y + 3f), size = Size(2.5f, 2.5f))
-                drawRect(RainbowSkyDot, topLeft = Offset(x + 2f, y + 6f), size = Size(2.5f, 2.5f))
+                drawRect(dotColor, topLeft = Offset(x, y), size = Size(2.5f, 2.5f))
+                drawRect(dotColor, topLeft = Offset(x + 4f, y + 3f), size = Size(2.5f, 2.5f))
+                drawRect(dotColor, topLeft = Offset(x + 2f, y + 6f), size = Size(2.5f, 2.5f))
                 x += step
             }
             y += step

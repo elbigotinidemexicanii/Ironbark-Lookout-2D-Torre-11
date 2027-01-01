@@ -193,6 +193,16 @@ class GameStorage(context: Context) {
             .putBoolean("pr_n3_las_ready", pr.n3LasagnaReady)
             .putBoolean("pr_n3_las_eaten", pr.n3LasagnaEaten)
             .putBoolean("pr_n3_dish_sink", pr.n3DishInSink)
+            .putBoolean("pr_n3_silas_wood", pr.n3SilasHasWood)
+            .putBoolean("pr_n3_silas_done", pr.n3SilasEncounterDone)
+            .putBoolean("pr_n3_silas_placed", pr.n3SilasWoodPlaced)
+            .putBoolean("pr_n3_silas_radio_done", pr.n3SilasRadioDone)
+            .putBoolean("pr_n5_connor_upd", pr.n5ConnorUpdateDone)
+            .putBoolean("pr_n5_console_upd", pr.n5ConsoleUpdated)
+            .putBoolean("pr_n5_outage", pr.n5PowerOutageActive)
+            .putBoolean("pr_n5_power_ok", pr.n5PowerRestored)
+            .putBoolean("pr_n5_outhouse", pr.n5OuthousePeed)
+            .putBoolean("pr_n5_week_later", pr.n5OneWeekLaterReached)
             .putString("cp_time", cp.savedAtText)
             .apply()
     }
@@ -389,7 +399,17 @@ class GameStorage(context: Context) {
             n3PlayedPlague = prefs.getBoolean("pr_n3_plague", false),
             n3LasagnaReady = prefs.getBoolean("pr_n3_las_ready", false),
             n3LasagnaEaten = prefs.getBoolean("pr_n3_las_eaten", false),
-            n3DishInSink = prefs.getBoolean("pr_n3_dish_sink", false)
+            n3DishInSink = prefs.getBoolean("pr_n3_dish_sink", false),
+            n3SilasHasWood = prefs.getBoolean("pr_n3_silas_wood", false),
+            n3SilasEncounterDone = prefs.getBoolean("pr_n3_silas_done", false),
+            n3SilasWoodPlaced = prefs.getBoolean("pr_n3_silas_placed", false),
+            n3SilasRadioDone = prefs.getBoolean("pr_n3_silas_radio_done", false),
+            n5ConnorUpdateDone = prefs.getBoolean("pr_n5_connor_upd", false),
+            n5ConsoleUpdated = prefs.getBoolean("pr_n5_console_upd", false),
+            n5PowerOutageActive = prefs.getBoolean("pr_n5_outage", false),
+            n5PowerRestored = prefs.getBoolean("pr_n5_power_ok", false),
+            n5OuthousePeed = prefs.getBoolean("pr_n5_outhouse", false),
+            n5OneWeekLaterReached = prefs.getBoolean("pr_n5_week_later", false)
         )
         return SavedCheckpoint(
             scene = scene,
