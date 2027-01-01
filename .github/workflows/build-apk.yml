@@ -21,14 +21,16 @@ jobs:
 
       - name: Keystore debug
         run: |
-          for KS in "debug.keystore" "app/debug.keystore"; do
-            if [ ! -f "$KS" ]; then
-              keytool -genkeypair -v -keystore "$KS" \
-                -storepass android -alias androiddebugkey -keypass android \
-                -keyalg RSA -keysize 2048 -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
+          if [ ! -f "debug.keystore" ]; then
+            if [ -s "debug.keystore.base64" ]; then
+              tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
+              echo "Restaurado debug.keystore desde debug.keystore.base64"
+            else
+              echo "ERROR: No se encontró debug.keystore.base64 para firmar de forma consistente."
+              exit 1
             fi
-          done
+          fi
+          cp -f debug.keystore app/debug.keystore
 
       - name: Limpiar Google Services en Gradle
         run: |
@@ -54,7 +56,10 @@ jobs:
             exit 1
           fi
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          VERSION_CODE=$((2 + ${GITHUB_RUN_NUMBER:-0}))
+          VERSION_NAME="1.${GITHUB_RUN_NUMBER:-1}"
+          echo "Compilando versionCode=$VERSION_CODE versionName=$VERSION_NAME"
+          ./gradlew assembleDebug --no-daemon -PappVersionCode="$VERSION_CODE" -PappVersionName="$VERSION_NAME"
 
       - name: Subir APK
         uses: actions/upload-artifact@v4

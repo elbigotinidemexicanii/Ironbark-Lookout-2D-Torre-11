@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.ironbarklookout.vktwqz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = providers.gradleProperty("appVersionCode").map { it.toInt() }.getOrElse(2)
+    versionName = providers.gradleProperty("appVersionName").getOrElse("1.1")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
