@@ -51,8 +51,71 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var ambientIdx = 0
 
     init {
+        val ctx = getApplication<Application>()
+        val isTv = DeviceSupport.isTelevision(ctx)
+        val hasPad = DeviceSupport.hasGamepadConnected()
+        val hasKb = DeviceSupport.hasPhysicalKeyboardConnected()
         val s = _uiState.value.settings
+        audio.setSpeakerProfile(DeviceSupport.resolveAudioProfile(s.audioProfile, ctx))
         audio.updateVolumes(s.masterVolume, s.sfxVolume, s.ambientVolume)
+        audio.setMenuMusicMode(true)
+        audio.startAmbientLoop()
+        _uiState.update {
+            it.copy(
+                isTvMode = isTv,
+                externalInputActive = isTv || hasPad || hasKb,
+                activeInputHintType = when {
+                    hasPad -> "GAMEPAD"
+                    isTv -> "GAMEPAD"
+                    hasKb -> "KEYBOARD"
+                    else -> "TOUCH"
+                }
+            )
+        }
+    }
+
+    fun refreshInputDevices() {
+        val ctx = getApplication<Application>()
+        val isTv = DeviceSupport.isTelevision(ctx)
+        val hasPad = DeviceSupport.hasGamepadConnected()
+        val hasKb = DeviceSupport.hasPhysicalKeyboardConnected()
+        _uiState.update {
+            it.copy(
+                isTvMode = isTv,
+                externalInputActive = isTv || hasPad || hasKb || it.externalInputActive,
+                activeInputHintType = when {
+                    hasPad -> "GAMEPAD"
+                    isTv -> "GAMEPAD"
+                    hasKb -> "KEYBOARD"
+                    else -> it.activeInputHintType
+                }
+            )
+        }
+    }
+
+    fun onExternalInputUsed(inputType: String) {
+        val s = _uiState.value
+        if (s.activeInputHintType == inputType && (s.externalInputActive == (inputType != "TOUCH"))) return
+        _uiState.update {
+            it.copy(
+                externalInputActive = (inputType != "TOUCH") || it.isTvMode,
+                activeInputHintType = inputType
+            )
+        }
+    }
+
+    fun cycleEquippedItem(delta: Int) {
+        val s = _uiState.value
+        if (s.screen != AppScreen.PLAYING) return
+        val usable = s.inventory.filter { it.id != "flashlight" && it.usable }
+        if (usable.isEmpty()) return
+        val currentIdx = usable.indexOfFirst { it.id == s.equippedItemId }
+        val nextIdx = if (currentIdx < 0) {
+            if (delta >= 0) 0 else usable.lastIndex
+        } else {
+            (currentIdx + delta).mod(usable.size)
+        }
+        selectItem(usable[nextIdx].id)
     }
 
     fun setMoveInput(x: Float, y: Float) {
@@ -177,6 +240,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         storage.clearItemState()
         audio.setCalmMusicMode(false)
+        audio.setMenuMusicMode(false)
         audio.setEngineMode(false)
         audio.setAmbientPaused(true)
     }
@@ -367,6 +431,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 inventory = buildInventory(cp.flashlightOn, cp.progress, upgradedPrologue, savedDropped, savedEquipped)
             )
         }
+        audio.setMenuMusicMode(false)
         audio.setEngineMode(isDriving)
         audio.startAmbientLoop()
         audio.setAmbientPaused(false)
@@ -424,7 +489,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         inputX = 0f
         inputY = 0f
         audio.setAmbientPaused(true)
-        _uiState.update { it.copy(screen = AppScreen.PAUSED, isMoving = false, showInventoryPanel = false, showStoryGuide = false) }
+        _uiState.update {
+            it.copy(
+                screen = AppScreen.PAUSED,
+                isMoving = false,
+                isSprinting = false,
+                showInventoryPanel = false,
+                showStoryGuide = false
+            )
+        }
     }
 
     fun resumeGame() {
@@ -442,6 +515,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         onDialogueComplete = null
         saveCurrentCheckpoint()
         audio.setCalmMusicMode(false)
+        audio.setMenuMusicMode(true)
         audio.setEngineMode(false)
         audio.setAmbientPaused(false)
         _uiState.update {
@@ -1967,6 +2041,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (GameSettings) -> GameSettings) {
         val next = transform(_uiState.value.settings)
         storage.saveSettings(next)
+        audio.setSpeakerProfile(DeviceSupport.resolveAudioProfile(next.audioProfile, getApplication()))
         audio.updateVolumes(next.masterVolume, next.sfxVolume, next.ambientVolume)
         _uiState.update {
             it.copy(

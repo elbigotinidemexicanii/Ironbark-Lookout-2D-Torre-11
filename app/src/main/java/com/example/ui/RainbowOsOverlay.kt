@@ -151,6 +151,7 @@ fun RainbowOsOverlay(
                     )
                 RainbowDesktopScreen(
                     toastMessage = desktopToast,
+                    greenTheme = greenTheme,
                     onDesktopToast = { desktopToast = it },
                     onOpenServiceReporting = { },
                     onOpenTrainingVideo = { },
@@ -186,6 +187,7 @@ fun RainbowOsOverlay(
             RainbowScreenMode.REPORT_OK -> {
                 RainbowDesktopScreen(
                     toastMessage = null,
+                    greenTheme = greenTheme,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
                     onOpenTrainingVideo = { },
@@ -199,6 +201,7 @@ fun RainbowOsOverlay(
             RainbowScreenMode.REPORT_DATA -> {
                 RainbowDesktopScreen(
                     toastMessage = null,
+                    greenTheme = greenTheme,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
                     onOpenTrainingVideo = { },
@@ -213,6 +216,7 @@ fun RainbowOsOverlay(
             RainbowScreenMode.FLASH_DRIVE_FOLDER -> {
                 RainbowDesktopScreen(
                     toastMessage = null,
+                    greenTheme = greenTheme,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
                     onOpenTrainingVideo = { },
@@ -228,6 +232,7 @@ fun RainbowOsOverlay(
                 val vidId = activeVideoId ?: com.example.game.Night2FinaleScript.VIDEO_EMPLOYEE_TRAINING.id
                 RainbowDesktopScreen(
                     toastMessage = null,
+                    greenTheme = greenTheme,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
                     onOpenTrainingVideo = { },
@@ -248,6 +253,7 @@ fun RainbowOsOverlay(
             RainbowScreenMode.TRAIL_MAP -> {
                 RainbowDesktopScreen(
                     toastMessage = null,
+                    greenTheme = greenTheme,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
                     onOpenTrainingVideo = { },
@@ -263,6 +269,7 @@ fun RainbowOsOverlay(
             RainbowScreenMode.PLAGUE_GAME -> {
                 RainbowDesktopScreen(
                     toastMessage = null,
+                    greenTheme = greenTheme,
                     onDesktopToast = { },
                     onOpenServiceReporting = { },
                     onOpenTrainingVideo = { },

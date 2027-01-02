@@ -1,6 +1,11 @@
 package com.example
 
+import android.content.Context
+import android.hardware.input.InputManager
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -13,11 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.abs
 import com.example.game.AppScreen
 import com.example.game.GameViewModel
 import com.example.game.SceneId
@@ -42,12 +43,25 @@ import com.example.ui.theme.IronbarkTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: GameViewModel by viewModels()
+    private val pressedMoveKeys = mutableSetOf<Int>()
+    private var analogX = 0f
+    private var analogY = 0f
+    private var inputManager: InputManager? = null
+
+    private val inputDeviceListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = viewModel.refreshInputDevices()
+        override fun onInputDeviceRemoved(deviceId: Int) = viewModel.refreshInputDevices()
+        override fun onInputDeviceChanged(deviceId: Int) = viewModel.refreshInputDevices()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
+
+        inputManager = getSystemService(Context.INPUT_SERVICE) as? InputManager
+        inputManager?.registerInputDeviceListener(inputDeviceListener, null)
 
         setContent {
             IronbarkTheme {
@@ -57,6 +71,11 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onDestroy() {
+        inputManager?.unregisterInputDeviceListener(inputDeviceListener)
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -69,6 +88,236 @@ class MainActivity : ComponentActivity() {
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    private fun isGameplayMoveAllowed(): Boolean {
+        val s = viewModel.uiState.value
+        if (s.screen != AppScreen.PLAYING || s.scene == SceneId.PROLOGUE_INTRO) return false
+        if (s.showRainbowComputer || s.showCameraViewfinder || s.showBinocularsSmoke ||
+            s.showKaylaPhone || s.show837Card || s.showEnding907 ||
+            s.showCasserolePrep || s.showEatCasserole || s.showEatLasagna || s.showEnding227 ||
+            s.showDiscoveredGameOver || s.showSkullAtDoor || s.showNoche3Card ||
+            s.showNoche3Monologue || s.showTime834Card ||
+            s.showDirtyBinoculars || s.showFlareSky ||
+            s.showN5MonologueCard || s.showN5TwoNightsCard || s.showN5Time918Card ||
+            s.showOuthouseMic || s.showN5OneWeekLaterCard ||
+            s.showFinMonologueCard || s.showFinTime234Card ||
+            s.showCultBinoculars || s.showCultCamera ||
+            s.showUnderBedMic || s.showOuthouseHideMic || s.showFinCaughtGameOver ||
+            s.showFinEpilogue1 || s.showFinEpilogue2 || s.showFinEpilogue3 ||
+            s.showFinCreditsDrive || s.showFinByCard || s.showFinEndBlackMenu ||
+            s.showStoryGuide || s.showInventoryPanel || s.showOptions ||
+            s.showCredits || s.showExitConfirm || s.showMissingBoard || s.showRulesBoard ||
+            s.activeChoice != null
+        ) {
+            return false
+        }
+        return true
+    }
+
+    private fun updateCombinedMoveVector() {
+        var kx = 0f
+        var ky = 0f
+        if (KeyEvent.KEYCODE_A in pressedMoveKeys || KeyEvent.KEYCODE_DPAD_LEFT in pressedMoveKeys) kx -= 1f
+        if (KeyEvent.KEYCODE_D in pressedMoveKeys || KeyEvent.KEYCODE_DPAD_RIGHT in pressedMoveKeys) kx += 1f
+        if (KeyEvent.KEYCODE_W in pressedMoveKeys || KeyEvent.KEYCODE_DPAD_UP in pressedMoveKeys) ky -= 1f
+        if (KeyEvent.KEYCODE_S in pressedMoveKeys || KeyEvent.KEYCODE_DPAD_DOWN in pressedMoveKeys) ky += 1f
+        val mx = if (abs(kx) > 0.1f) kx else analogX
+        val my = if (abs(ky) > 0.1f) ky else analogY
+        viewModel.setMoveInput(mx, my)
+    }
+
+    private fun isGamepadEvent(src: Int): Boolean {
+        return (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+            (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        val src = event.source
+        if (event.action == MotionEvent.ACTION_SCROLL &&
+            (src and InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE
+        ) {
+            val scrollY = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+            if (isGameplayMoveAllowed() && abs(scrollY) > 0.1f) {
+                viewModel.cycleEquippedItem(if (scrollY > 0f) -1 else 1)
+                return true
+            }
+        }
+        if (isGamepadEvent(src) && event.action == MotionEvent.ACTION_MOVE) {
+            viewModel.onExternalInputUsed("GAMEPAD")
+            if (!isGameplayMoveAllowed()) {
+                analogX = 0f
+                analogY = 0f
+                return super.dispatchGenericMotionEvent(event)
+            }
+            val deadzone = 0.22f
+            var lx = event.getAxisValue(MotionEvent.AXIS_X)
+            var ly = event.getAxisValue(MotionEvent.AXIS_Y)
+            if (abs(lx) < deadzone) lx = 0f
+            if (abs(ly) < deadzone) ly = 0f
+            val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+            val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            analogX = if (abs(hatX) > 0.35f) hatX else lx
+            analogY = if (abs(hatY) > 0.35f) hatY else ly
+            updateCombinedMoveVector()
+
+            // Analog triggers: R2/GAS = Sprint, L2/BRAKE = use equipped item edge
+            val rTrig = maxOf(
+                event.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+                event.getAxisValue(MotionEvent.AXIS_GAS)
+            )
+            viewModel.setSprinting(rTrig > 0.45f)
+            return true
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val s = viewModel.uiState.value
+        val keyCode = event.keyCode
+        val isDown = event.action == KeyEvent.ACTION_DOWN
+        val isUp = event.action == KeyEvent.ACTION_UP
+        val isRepeat = event.repeatCount > 0
+
+        val isPad = isGamepadEvent(event.source)
+        val inputLabel = if (isPad || s.isTvMode) "GAMEPAD" else "KEYBOARD"
+
+        // Let physical keyboards type normally inside Rainbow OS console / login / report form
+        if (s.showRainbowComputer && !isPad && keyCode != KeyEvent.KEYCODE_ESCAPE) {
+            return super.dispatchKeyEvent(event)
+        }
+
+        // Track external device usage for TV / gamepad / keyboard HUD hints
+        if (isDown && (isPad || keyCode in listOf(
+                KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D,
+                KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_F, KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_G,
+                KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_I, KeyEvent.KEYCODE_ESCAPE,
+                KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT
+            ))
+        ) {
+            viewModel.onExternalInputUsed(inputLabel)
+        }
+
+        // Global pause / menu shortcut for gamepad Start or keyboard P / Esc
+        if (isDown && !isRepeat && (keyCode == KeyEvent.KEYCODE_BUTTON_START || keyCode == KeyEvent.KEYCODE_MENU)) {
+            if (s.screen == AppScreen.PLAYING) {
+                viewModel.pauseGame()
+                return true
+            } else if (s.screen == AppScreen.PAUSED) {
+                viewModel.resumeGame()
+                return true
+            }
+        }
+        if (isDown && !isRepeat && keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+            if (viewModel.handleBackPressed()) return true
+        }
+        if (isDown && !isRepeat && keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
+            if (s.screen == AppScreen.PLAYING) {
+                viewModel.onGuideButtonClicked()
+                return true
+            }
+        }
+
+        // Number key shortcuts (1..5) for dialogue/choice menus
+        val choice = s.activeChoice
+        if (isDown && !isRepeat && choice != null && keyCode in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_5) {
+            val idx = keyCode - KeyEvent.KEYCODE_1
+            choice.options.getOrNull(idx)?.let { opt ->
+                viewModel.onChoiceSelected(opt.id)
+                return true
+            }
+        }
+
+        // Dialogue advance shortcut with A / E / Space / Enter / DPAD_CENTER
+        if (s.screen == AppScreen.PLAYING && s.activeDialogue != null && s.activeChoice == null &&
+            !s.showRainbowComputer && !s.showInventoryPanel && !s.showStoryGuide
+        ) {
+            if (isDown && !isRepeat && keyCode in listOf(
+                    KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_E,
+                    KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER
+                )
+            ) {
+                viewModel.advanceDialogue()
+                return true
+            }
+        }
+
+        if (!isGameplayMoveAllowed()) {
+            if (isUp && keyCode in listOf(
+                    KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D,
+                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                    KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT
+                )
+            ) {
+                pressedMoveKeys.remove(keyCode)
+                updateCombinedMoveVector()
+            }
+            if (isUp && keyCode in listOf(
+                    KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT, KeyEvent.KEYCODE_BUTTON_R1
+                )
+            ) {
+                viewModel.setSprinting(false)
+            }
+            return super.dispatchKeyEvent(event)
+        }
+
+        when (keyCode) {
+            KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_D,
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (isDown) pressedMoveKeys.add(keyCode)
+                else if (isUp) pressedMoveKeys.remove(keyCode)
+                updateCombinedMoveVector()
+                return true
+            }
+            KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BUTTON_A -> {
+                if (isDown && !isRepeat) viewModel.onActionPressed()
+                return true
+            }
+            KeyEvent.KEYCODE_F, KeyEvent.KEYCODE_BUTTON_X -> {
+                if (isDown && !isRepeat) viewModel.toggleFlashlight()
+                return true
+            }
+            KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> {
+                if (isDown) viewModel.setSprinting(true)
+                else if (isUp) viewModel.setSprinting(false)
+                return true
+            }
+            KeyEvent.KEYCODE_C, KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_BUTTON_THUMBL -> {
+                if (isDown && !isRepeat) viewModel.toggleStealth()
+                return true
+            }
+            KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_I, KeyEvent.KEYCODE_BUTTON_Y -> {
+                if (isDown && !isRepeat) viewModel.toggleInventoryPanel()
+                return true
+            }
+            KeyEvent.KEYCODE_G -> {
+                if (isDown && !isRepeat) viewModel.onGuideButtonClicked()
+                return true
+            }
+            KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_BUTTON_L1 -> {
+                if (isDown && !isRepeat) viewModel.cycleEquippedItem(1)
+                return true
+            }
+            KeyEvent.KEYCODE_R -> {
+                if (isDown && !isRepeat) viewModel.cycleEquippedItem(-1)
+                return true
+            }
+            KeyEvent.KEYCODE_U, KeyEvent.KEYCODE_BUTTON_R2 -> {
+                if (isDown && !isRepeat) viewModel.useEquippedItem()
+                return true
+            }
+            KeyEvent.KEYCODE_B, KeyEvent.KEYCODE_BUTTON_THUMBR -> {
+                if (isDown && !isRepeat) viewModel.setDownHeldObject()
+                return true
+            }
+            KeyEvent.KEYCODE_P, KeyEvent.KEYCODE_ESCAPE -> {
+                if (isDown && !isRepeat) viewModel.handleBackPressed()
+                return true
+            }
+            else -> return super.dispatchKeyEvent(event)
+        }
     }
 }
 
@@ -97,70 +346,7 @@ private fun IronbarkApp(
         viewModel.handleBackPressed()
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onPreviewKeyEvent { event ->
-                if (uiState.showRainbowComputer || uiState.showCameraViewfinder || uiState.showBinocularsSmoke ||
-                    uiState.showKaylaPhone || uiState.show837Card || uiState.showEnding907 ||
-                    uiState.showCasserolePrep || uiState.showEatCasserole || uiState.showEatLasagna || uiState.showEnding227 ||
-                    uiState.showDiscoveredGameOver || uiState.showSkullAtDoor || uiState.showNoche3Card ||
-                    uiState.showNoche3Monologue || uiState.showTime834Card ||
-                    uiState.showDirtyBinoculars || uiState.showFlareSky ||
-                    uiState.showN5MonologueCard || uiState.showN5TwoNightsCard || uiState.showN5Time918Card ||
-                    uiState.showOuthouseMic || uiState.showN5OneWeekLaterCard ||
-                    uiState.showFinMonologueCard || uiState.showFinTime234Card ||
-                    uiState.showCultBinoculars || uiState.showCultCamera ||
-                    uiState.showUnderBedMic || uiState.showOuthouseHideMic || uiState.showFinCaughtGameOver ||
-                    uiState.showFinEpilogue1 || uiState.showFinEpilogue2 || uiState.showFinEpilogue3 ||
-                    uiState.showFinCreditsDrive || uiState.showFinByCard || uiState.showFinEndBlackMenu ||
-                    uiState.showStoryGuide ||
-                    uiState.screen != AppScreen.PLAYING || uiState.scene == SceneId.PROLOGUE_INTRO
-                ) {
-                    return@onPreviewKeyEvent false
-                }
-                val isDown = event.type == KeyEventType.KeyDown
-                val isUp = event.type == KeyEventType.KeyUp
-                when (event.key) {
-                    Key.W, Key.DirectionUp -> {
-                        if (isDown) viewModel.setMoveInput(0f, -1f)
-                        else if (isUp) viewModel.setMoveInput(0f, 0f)
-                        true
-                    }
-                    Key.S, Key.DirectionDown -> {
-                        if (isDown) viewModel.setMoveInput(0f, 1f)
-                        else if (isUp) viewModel.setMoveInput(0f, 0f)
-                        true
-                    }
-                    Key.A, Key.DirectionLeft -> {
-                        if (isDown) viewModel.setMoveInput(-1f, 0f)
-                        else if (isUp) viewModel.setMoveInput(0f, 0f)
-                        true
-                    }
-                    Key.D, Key.DirectionRight -> {
-                        if (isDown) viewModel.setMoveInput(1f, 0f)
-                        else if (isUp) viewModel.setMoveInput(0f, 0f)
-                        true
-                    }
-                    Key.E, Key.Spacebar, Key.Enter -> {
-                        if (isDown && uiState.screen == AppScreen.PLAYING && uiState.scene != SceneId.PROLOGUE_INTRO) {
-                            viewModel.onActionPressed()
-                            true
-                        } else false
-                    }
-                    Key.F -> {
-                        if (isDown) { viewModel.toggleFlashlight(); true } else false
-                    }
-                    Key.ShiftLeft, Key.ShiftRight -> {
-                        if (isDown) { viewModel.toggleStealth(); true } else false
-                    }
-                    Key.P -> {
-                        if (isDown) { viewModel.handleBackPressed(); true } else false
-                    }
-                    else -> false
-                }
-            }
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         GameCanvasView(
             uiState = uiState,
             viewModel = viewModel
@@ -176,7 +362,9 @@ private fun IronbarkApp(
                     onContinue = { viewModel.continueGame() },
                     onOptions = { viewModel.openOptions(true) },
                     onCredits = { viewModel.openCredits(true) },
-                    onExit = { viewModel.openExitConfirm(true) }
+                    onExit = { viewModel.openExitConfirm(true) },
+                    isTvMode = uiState.isTvMode,
+                    inputHintType = uiState.activeInputHintType
                 )
             }
             AppScreen.PLAYING, AppScreen.PAUSED -> {

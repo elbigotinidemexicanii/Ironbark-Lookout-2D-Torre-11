@@ -244,6 +244,25 @@ enum class ControlMode {
     JOYSTICK
 }
 
+enum class AspectRatioMode(val label: String) {
+    RATIO_16_9("16:9"),
+    RATIO_4_3("4:3"),
+    AUTO("AUTO")
+}
+
+enum class AudioProfile(val label: String) {
+    AUTO("AUTO"),
+    PHONE("BOCINA"),
+    HEADPHONES("AUDÍFONOS"),
+    TV("TV")
+}
+
+enum class ShaderQuality(val label: String) {
+    OFF("OFF"),
+    SUBTLE("SUTIL"),
+    ATMOSPHERIC("INTENSO")
+}
+
 enum class Speaker {
     NARRATOR,
     JACK,
@@ -454,7 +473,11 @@ data class GameSettings(
     val hapticsEnabled: Boolean = true,
     val ambientSubtitlesEnabled: Boolean = true,
     val storyHelpEnabled: Boolean = false,
-    val language: AppLanguage = AppLanguage.ES
+    val language: AppLanguage = AppLanguage.ES,
+    val aspectRatioMode: AspectRatioMode = AspectRatioMode.RATIO_16_9,
+    val audioProfile: AudioProfile = AudioProfile.AUTO,
+    val shaderQuality: ShaderQuality = ShaderQuality.SUBTLE,
+    val showTouchControls: Boolean = true
 )
 
 data class CabinProgress(
@@ -795,5 +818,8 @@ data class GameUiState(
     val cultistX: Float = 240f,
     val cultistY: Float = 120f,
     val cultistAlertTimer: Float = 0f,
-    val baseHideTimer: Float = 0f
+    val baseHideTimer: Float = 0f,
+    val isTvMode: Boolean = false,
+    val externalInputActive: Boolean = false,
+    val activeInputHintType: String = "TOUCH" // TOUCH, GAMEPAD, KEYBOARD
 )

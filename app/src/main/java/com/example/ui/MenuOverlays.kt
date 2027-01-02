@@ -35,10 +35,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.game.AppLanguage
+import com.example.game.AspectRatioMode
+import com.example.game.AudioProfile
 import com.example.game.ControlMode
 import com.example.game.GameSettings
 import com.example.game.GameStrings
 import com.example.game.InventoryItem
+import com.example.game.ShaderQuality
 import com.example.ui.theme.AmberBright
 import com.example.ui.theme.AmberGlow
 import com.example.ui.theme.ForestTeal
@@ -146,6 +149,22 @@ fun OptionsPanelOverlay(
                 )
 
                 HorizontalDivider(color = SlateBorder.copy(alpha = 0.5f))
+                SectionLabel(s.audioProfileLabel)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    AudioProfile.entries.forEach { profile ->
+                        ModeChip(
+                            label = profile.label,
+                            selected = settings.audioProfile == profile,
+                            onClick = { onUpdate { it.copy(audioProfile = profile) } },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = SlateBorder.copy(alpha = 0.5f))
                 SectionLabel(s.controlsSection)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -164,12 +183,54 @@ fun OptionsPanelOverlay(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                SettingSwitchRow(
+                    label = s.showTouchControlsLabel,
+                    checked = settings.showTouchControls,
+                    onCheckedChange = { c -> onUpdate { it.copy(showTouchControls = c) } }
+                )
                 SettingSliderRow(
                     label = s.controlsOpacity,
                     value = settings.controlsOpacity,
                     valueRange = 0.35f..1f,
                     onValueChange = { v -> onUpdate { it.copy(controlsOpacity = v) } }
                 )
+
+                HorizontalDivider(color = SlateBorder.copy(alpha = 0.5f))
+                SectionLabel(s.displaySection)
+                Text(
+                    text = s.aspectRatioLabel,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    AspectRatioMode.entries.forEach { ratio ->
+                        ModeChip(
+                            label = ratio.label,
+                            selected = settings.aspectRatioMode == ratio,
+                            onClick = { onUpdate { it.copy(aspectRatioMode = ratio) } },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Text(
+                    text = s.shaderQualityLabel,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ShaderQuality.entries.forEach { q ->
+                        ModeChip(
+                            label = q.label,
+                            selected = settings.shaderQuality == q,
+                            onClick = { onUpdate { it.copy(shaderQuality = q) } },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
 
                 HorizontalDivider(color = SlateBorder.copy(alpha = 0.5f))
                 SectionLabel(s.visualSection)
@@ -581,7 +642,9 @@ private fun ModeChip(
         shape = RoundedCornerShape(3.dp),
         color = if (selected) AmberGlow else Color(0xFF0E141C),
         border = BorderStroke(1.5.dp, if (selected) AmberBright else SlateBorder),
-        modifier = modifier.height(48.dp)
+        modifier = modifier
+            .height(48.dp)
+            .tvFocusHighlight(cornerRadius = 3.dp)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
             Text(

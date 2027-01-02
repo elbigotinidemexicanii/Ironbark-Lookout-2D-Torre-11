@@ -14,6 +14,15 @@ class GameStorage(context: Context) {
         val langName = prefs.getString("app_language", AppLanguage.ES.name)
         val language = runCatching { AppLanguage.valueOf(langName ?: AppLanguage.ES.name) }
             .getOrDefault(AppLanguage.ES)
+        val aspectName = prefs.getString("aspect_ratio_mode", AspectRatioMode.RATIO_16_9.name)
+        val aspectMode = runCatching { AspectRatioMode.valueOf(aspectName ?: AspectRatioMode.RATIO_16_9.name) }
+            .getOrDefault(AspectRatioMode.RATIO_16_9)
+        val audioName = prefs.getString("audio_profile", AudioProfile.AUTO.name)
+        val audioProfile = runCatching { AudioProfile.valueOf(audioName ?: AudioProfile.AUTO.name) }
+            .getOrDefault(AudioProfile.AUTO)
+        val shaderName = prefs.getString("shader_quality", ShaderQuality.SUBTLE.name)
+        val shaderQuality = runCatching { ShaderQuality.valueOf(shaderName ?: ShaderQuality.SUBTLE.name) }
+            .getOrDefault(ShaderQuality.SUBTLE)
         return GameSettings(
             masterVolume = prefs.getFloat("master_vol", 0.8f).coerceIn(0f, 1f),
             sfxVolume = prefs.getFloat("sfx_vol", 0.85f).coerceIn(0f, 1f),
@@ -24,7 +33,11 @@ class GameStorage(context: Context) {
             hapticsEnabled = prefs.getBoolean("haptics", true),
             ambientSubtitlesEnabled = prefs.getBoolean("ambient_subtitles", true),
             storyHelpEnabled = prefs.getBoolean("story_help_enabled", false),
-            language = language
+            language = language,
+            aspectRatioMode = aspectMode,
+            audioProfile = audioProfile,
+            shaderQuality = shaderQuality,
+            showTouchControls = prefs.getBoolean("show_touch_controls", true)
         )
     }
 
@@ -40,6 +53,10 @@ class GameStorage(context: Context) {
             .putBoolean("ambient_subtitles", settings.ambientSubtitlesEnabled)
             .putBoolean("story_help_enabled", settings.storyHelpEnabled)
             .putString("app_language", settings.language.name)
+            .putString("aspect_ratio_mode", settings.aspectRatioMode.name)
+            .putString("audio_profile", settings.audioProfile.name)
+            .putString("shader_quality", settings.shaderQuality.name)
+            .putBoolean("show_touch_controls", settings.showTouchControls)
             .apply()
     }
 

@@ -58,7 +58,12 @@ data class LocalizedStrings(
     val turnOff: String,
     val tapToContinue: String,
     val skipIntro: String,
-    val versionBadge: String
+    val versionBadge: String,
+    val displaySection: String,
+    val aspectRatioLabel: String,
+    val audioProfileLabel: String,
+    val shaderQualityLabel: String,
+    val showTouchControlsLabel: String
 )
 
 object GameStrings {
@@ -106,7 +111,12 @@ object GameStrings {
             turnOff = "APAGAR",
             tapToContinue = "Toca para continuar",
             skipIntro = "OMITIR",
-            versionBadge = "v0.3 · INTRO + PRÓLOGO + TORRE 11"
+            versionBadge = "v0.4 · MÓVIL · TV · GAMEPAD",
+            displaySection = "PANTALLA Y SHADERS",
+            aspectRatioLabel = "Relación de aspecto",
+            audioProfileLabel = "Calidad de bocinas",
+            shaderQualityLabel = "Shaders de ambiente",
+            showTouchControlsLabel = "Controles táctiles en pantalla"
         )
 
         AppLanguage.EN -> LocalizedStrings(
@@ -152,7 +162,12 @@ object GameStrings {
             turnOff = "TURN OFF",
             tapToContinue = "Tap to continue",
             skipIntro = "SKIP",
-            versionBadge = "v0.3 · INTRO + PROLOGUE + TOWER 11"
+            versionBadge = "v0.4 · MOBILE · TV · GAMEPAD",
+            displaySection = "DISPLAY & SHADERS",
+            aspectRatioLabel = "Aspect ratio",
+            audioProfileLabel = "Speaker profile",
+            shaderQualityLabel = "Atmosphere shaders",
+            showTouchControlsLabel = "On-screen touch controls"
         )
 
         AppLanguage.PT -> LocalizedStrings(
@@ -198,7 +213,12 @@ object GameStrings {
             turnOff = "DESLIGAR",
             tapToContinue = "Toque para continuar",
             skipIntro = "PULAR",
-            versionBadge = "v0.3 · INTRO + PRÓLOGO + TORRE 11"
+            versionBadge = "v0.4 · MÓVEL · TV · GAMEPAD",
+            displaySection = "TELA E SHADERS",
+            aspectRatioLabel = "Proporção de tela",
+            audioProfileLabel = "Perfil de som",
+            shaderQualityLabel = "Shaders de ambiente",
+            showTouchControlsLabel = "Controles táteis na tela"
         )
     }
 

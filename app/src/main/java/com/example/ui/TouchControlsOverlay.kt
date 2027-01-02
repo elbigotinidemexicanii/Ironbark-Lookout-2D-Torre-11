@@ -150,12 +150,69 @@ fun TouchControlsOverlay(
         else -> uiState.nearbyInteractable?.label?.uppercase()
     }
 
+    val hideTouchButtons = uiState.isTvMode || !uiState.settings.showTouchControls
+    val padH = if (uiState.isTvMode) 36.dp else 20.dp
+    val padV = if (uiState.isTvMode) 22.dp else 14.dp
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars))
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = padH, vertical = padV)
     ) {
+        if (hideTouchButtons) {
+            if (showActionCluster) {
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (uiState.prologue.nightShiftStage == com.example.game.NightShiftStage.FIN_BASE_HIDE_OUTHOUSE &&
+                        uiState.baseHideTimer > 0f
+                    ) {
+                        val secs = kotlin.math.ceil(uiState.baseHideTimer).toInt().coerceAtLeast(0)
+                        Box(
+                            modifier = Modifier
+                                .background(Color(0xE67A1919), RoundedCornerShape(4.dp))
+                                .border(1.5.dp, Color(0xFFFFB2A8), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                                .testTag("base_hide_countdown_badge")
+                        ) {
+                            Text(
+                                text = "ESCÓNDETE: ${secs}s",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color(0xFFFFECEA),
+                                    fontSize = 12.sp
+                                )
+                            )
+                        }
+                    }
+                    contextLabel?.let { lbl ->
+                        Box(
+                            modifier = Modifier
+                                .background(Color(0xE6121A24), RoundedCornerShape(4.dp))
+                                .border(1.5.dp, AmberGlow, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = "[A / E]  $lbl",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = AmberBright,
+                                    fontSize = if (uiState.isTvMode) 13.sp else 11.sp
+                                )
+                            )
+                        }
+                    }
+                    ControllerHintBar(
+                        inputType = if (uiState.activeInputHintType == "TOUCH") "GAMEPAD" else uiState.activeInputHintType,
+                        language = uiState.settings.language,
+                        isTvMode = uiState.isTvMode
+                    )
+                }
+            }
+            return@Box
+        }
+
         if (!hideMovePad) {
             Box(
                 modifier = Modifier

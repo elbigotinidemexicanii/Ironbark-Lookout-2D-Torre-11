@@ -90,11 +90,13 @@ fun InGameHudAndDialogue(
     modifier: Modifier = Modifier
 ) {
     if (uiState.showFinCreditsDrive || uiState.showFinByCard || uiState.showFinEndBlackMenu) return
+    val hudHPad = if (uiState.isTvMode) 36.dp else 14.dp
+    val hudVPad = if (uiState.isTvMode) 22.dp else 10.dp
     Box(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.statusBars))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = hudHPad, vertical = hudVPad)
     ) {
         // Interactive Choice Overlay rendered underneath top HUD bars so GUÍA & PAUSA stay clickable
         val choice = uiState.activeChoice
@@ -133,6 +135,7 @@ fun InGameHudAndDialogue(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
+                                .tvFocusHighlight(cornerRadius = 3.dp)
                                 .testTag("choice_${opt.id}")
                         ) {
                             Row(
@@ -183,6 +186,7 @@ fun InGameHudAndDialogue(
                 border = BorderStroke(1.5.dp, SlateBorder),
                 modifier = Modifier
                     .height(48.dp)
+                    .tvFocusHighlight(cornerRadius = 4.dp)
                     .testTag("inventory_button")
                     .semantics { contentDescription = invDesc }
             ) {
@@ -232,6 +236,7 @@ fun InGameHudAndDialogue(
                 ),
                 modifier = Modifier
                     .height(48.dp)
+                    .tvFocusHighlight(cornerRadius = 4.dp)
                     .testTag("story_guide_button")
                     .semantics { contentDescription = guideDesc }
             ) {
@@ -372,6 +377,7 @@ fun InGameHudAndDialogue(
                 border = BorderStroke(1.5.dp, SlateBorder),
                 modifier = Modifier
                     .size(48.dp)
+                    .tvFocusHighlight(cornerRadius = 4.dp)
                     .testTag("pause_button")
                     .semantics { contentDescription = pauseDesc }
             ) {

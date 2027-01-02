@@ -52,9 +52,13 @@ fun MainMenuOverlay(
     onOptions: () -> Unit,
     onCredits: () -> Unit,
     onExit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTvMode: Boolean = false,
+    inputHintType: String = "TOUCH"
 ) {
     val strings = remember(language) { GameStrings.of(language) }
+    val hPad = if (isTvMode) 48.dp else 28.dp
+    val vPad = if (isTvMode) 30.dp else 20.dp
 
     Box(
         modifier = modifier
@@ -67,7 +71,7 @@ fun MainMenuOverlay(
                 )
             )
             .windowInsetsPadding(WindowInsets.displayCutout)
-            .padding(horizontal = 28.dp, vertical = 20.dp)
+            .padding(horizontal = hPad, vertical = vPad)
     ) {
         // TOP RIGHT: 3-language selector (ES / EN / PT)
         Row(
@@ -89,6 +93,7 @@ fun MainMenuOverlay(
                     ),
                     modifier = Modifier
                         .height(48.dp)
+                        .tvFocusHighlight(cornerRadius = 3.dp)
                         .testTag("lang_button_${lang.code.lowercase()}")
                 ) {
                     Box(
@@ -190,12 +195,21 @@ fun MainMenuOverlay(
             }
         }
 
+        if (isTvMode || inputHintType != "TOUCH") {
+            ControllerHintBar(
+                inputType = if (inputHintType == "TOUCH") "GAMEPAD" else inputHintType,
+                language = language,
+                isTvMode = isTvMode,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
+
         // Subtle prototype version badge bottom-right
         Text(
             text = strings.versionBadge,
             style = MaterialTheme.typography.labelSmall.copy(
                 color = MutedSlateText.copy(alpha = 0.72f),
-                fontSize = 10.sp
+                fontSize = if (isTvMode) 12.sp else 10.sp
             ),
             modifier = Modifier.align(Alignment.BottomEnd)
         )
@@ -231,7 +245,9 @@ internal fun MenuActionButton(
         shape = RoundedCornerShape(3.dp),
         color = bg,
         border = BorderStroke(if (primary) 2.dp else 1.5.dp, borderColor),
-        modifier = modifier.height(48.dp)
+        modifier = modifier
+            .height(48.dp)
+            .tvFocusHighlight(cornerRadius = 3.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
