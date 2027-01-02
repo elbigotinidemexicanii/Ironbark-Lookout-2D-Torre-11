@@ -193,7 +193,7 @@ class PixelRenderer {
         }
         val flashlightInLeftHand = (state.prologue.hasFlashlight || state.scene == SceneId.TOWER_CABIN) &&
             state.droppedItems.none { it.itemId == "flashlight" }
-        val rightHandItem = state.equippedItemId?.takeIf { it != "flashlight" }
+        val rightHandItem = if (state.holdingFirewood) "firewood" else state.equippedItemId?.takeIf { it != "flashlight" && it != "firewood" }
         if (!state.lyingInBed) {
             val jx = if (state.sittingAtDesk) 191 else state.playerX.roundToInt()
             val jy = if (state.sittingAtDesk) 104 else state.playerY.roundToInt()

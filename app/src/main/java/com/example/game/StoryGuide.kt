@@ -202,7 +202,7 @@ object StoryGuide {
             SceneId.PROLOGUE_TOWER_BASE -> when {
                 pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD -> StoryGuideInfo(
                     chapter = "Base de la Torre 11 — Noche 3",
-                    nextAction = if (!pr.n3SilasHasWood) {
+                    nextAction = if (!s.holdingFirewood) {
                         "Entra al cobertizo de madera (puerta arriba a la izquierda) para recoger leña para la chimenea."
                     } else {
                         "Sube por las escaleras de la derecha de vuelta a la Torre 11."
@@ -218,13 +218,17 @@ object StoryGuide {
                 )
                 pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> StoryGuideInfo(
                     chapter = "Base de la Torre 11 — Noche 3",
-                    nextAction = "Sube las escaleras de la derecha para llevar la leña a la chimenea de la Torre 11.",
+                    nextAction = if (s.holdingFirewood) {
+                        "Sube las escaleras de la derecha para llevar la leña a la chimenea de la Torre 11."
+                    } else {
+                        "No llevas leña. Entra al cobertizo (arriba a la izquierda) para recoger más."
+                    },
                     summary = "Silas se alejó hacia el bosque.",
-                    tip = "Acércate al pie de la escalera y presiona ACCIÓN."
+                    tip = if (s.holdingFirewood) "Acércate al pie de la escalera y presiona ACCIÓN." else "La leña no se guarda en la mochila."
                 )
                 pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD -> StoryGuideInfo(
                     chapter = "Base de la Torre 11 — Noche 2",
-                    nextAction = if (!pr.n2HasFirewood) {
+                    nextAction = if (!s.holdingFirewood) {
                         "Entra al cobertizo de madera (puerta arriba a la izquierda) para recoger más leña."
                     } else {
                         "Sube por las escaleras de la derecha de vuelta a la Torre 11."
@@ -234,13 +238,17 @@ object StoryGuide {
                 )
                 pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> StoryGuideInfo(
                     chapter = "Base de la Torre 11 — Noche 2",
-                    nextAction = "Sube las escaleras de la derecha para llevar la leña a la estufa de tu cabaña.",
-                    summary = "Ya tienes la leña cortada en tus manos.",
+                    nextAction = if (s.holdingFirewood) {
+                        "Sube las escaleras de la derecha para llevar la leña a la estufa de tu cabaña."
+                    } else {
+                        "No llevas leña. Entra al cobertizo (arriba a la izquierda) para recoger más."
+                    },
+                    summary = if (s.holdingFirewood) "Ya llevas la leña cortada en tus manos." else "La leña es de un solo uso y no se guarda en la mochila.",
                     tip = "Acércate al pie de la escalera y presiona ACCIÓN."
                 )
                 pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD -> StoryGuideInfo(
                     chapter = "Base de la Torre 11",
-                    nextAction = if (!pr.hasFirewood) {
+                    nextAction = if (!s.holdingFirewood) {
                         "Entra al cobertizo (arriba a la izquierda) para recoger leña cortada."
                     } else {
                         "Sube por las escaleras de la derecha hacia la cabina."
@@ -286,25 +294,19 @@ object StoryGuide {
             }
 
             SceneId.PROLOGUE_SHED -> {
-                val hasWood = when (pr.nightShiftStage) {
-                    NightShiftStage.N3_SILAS_NEED_WOOD,
-                    NightShiftStage.N3_SILAS_EXIT_SHED -> pr.n3SilasHasWood
-                    NightShiftStage.N2_NEED_FIREWOOD -> pr.n2HasFirewood
-                    else -> pr.hasFirewood
-                }
                 StoryGuideInfo(
                     chapter = "Cobertizo de almacenamiento",
-                    nextAction = if (!hasWood) {
+                    nextAction = if (!s.holdingFirewood) {
                         "Acércate a la madera apilada y presiona ACCIÓN para tomar leña cortada."
                     } else {
                         "Sal por la puerta de abajo para regresar a la base de la Torre 11."
                     },
                     summary = "Aquí se guardan la madera cortada y suministros de la torre.",
-                    tip = "Mantén la calma al salir."
+                    tip = "La leña se lleva en la mano (un solo uso) y no se guarda en la mochila."
                 )
             }
 
-            SceneId.PROLOGUE_TOWER_STAIRS -> buildStairsGuide(pr)
+            SceneId.PROLOGUE_TOWER_STAIRS -> buildStairsGuide(s, pr)
 
             SceneId.TOWER_CABIN -> buildCabinGuide(s, pr)
         }
@@ -345,20 +347,24 @@ object StoryGuide {
         )
     }
 
-    private fun buildStairsGuide(pr: PrologueProgress): StoryGuideInfo {
+    private fun buildStairsGuide(s: GameUiState, pr: PrologueProgress): StoryGuideInfo {
         val next = when (pr.nightShiftStage) {
-            NightShiftStage.NEED_FIREWOOD -> if (!pr.hasFirewood) {
+            NightShiftStage.NEED_FIREWOOD -> if (!s.holdingFirewood) {
                 "Camina hacia ABAJO para bajar las escaleras e ir al cobertizo por leña."
             } else {
                 "Camina hasta la puerta de ARRIBA y presiona ACCIÓN para entrar a tu torre."
             }
-            NightShiftStage.N3_SILAS_NEED_WOOD -> if (!pr.n3SilasHasWood) {
+            NightShiftStage.N3_SILAS_NEED_WOOD -> if (!s.holdingFirewood) {
                 "Camina hacia ABAJO para bajar al cobertizo por leña para la chimenea."
             } else {
                 "Camina hacia ARRIBA y entra a la Torre 11 con la leña."
             }
-            NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> "Camina hasta la puerta de ARRIBA para entrar a la torre y poner la leña en la chimenea."
-            NightShiftStage.N2_NEED_FIREWOOD -> if (!pr.n2HasFirewood) {
+            NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> if (s.holdingFirewood) {
+                "Camina hasta la puerta de ARRIBA para entrar a la torre y poner la leña en la chimenea."
+            } else {
+                "Camina hacia ABAJO para volver al cobertizo por más leña."
+            }
+            NightShiftStage.N2_NEED_FIREWOOD -> if (!s.holdingFirewood) {
                 "Camina hacia ABAJO para bajar al cobertizo y traer más leña."
             } else {
                 "Camina hacia ARRIBA y entra a la Torre 11 con la leña."
@@ -396,7 +402,7 @@ object StoryGuide {
             // Night 2 Finale sequence
             stage == NightShiftStage.GC_FINAL_DONE || stage == NightShiftStage.N2_NEED_FIREWOOD -> StoryGuideInfo(
                 chapter = "Noche 2 — Más leña",
-                nextAction = if (!pr.n2HasFirewood) {
+                nextAction = if (!s.holdingFirewood) {
                     "Sal por la puerta de abajo, baja las escaleras y entra al cobertizo para agarrar más leña."
                 } else {
                     "Ve a la estufa de leña cerca de la entrada y presiona ACCIÓN."
@@ -407,8 +413,12 @@ object StoryGuide {
 
             stage == NightShiftStage.N2_LIGHT_STOVE -> StoryGuideInfo(
                 chapter = "Noche 2 — Estufa de leña",
-                nextAction = "Acércate a la estufa de leña cerca de la puerta y presiona ACCIÓN para avivar el fuego.",
-                summary = "Ya trajiste la leña nueva desde el cobertizo.",
+                nextAction = if (s.holdingFirewood) {
+                    "Acércate a la estufa de leña cerca de la puerta y presiona ACCIÓN para avivar el fuego."
+                } else {
+                    "No llevas leña. Baja al cobertizo para buscar más madera."
+                },
+                summary = if (s.holdingFirewood) "Ya trajiste la leña nueva desde el cobertizo." else "La leña no se guarda en la mochila; si la soltaste, vuelve por ella.",
                 tip = "Cuando termines, recibirás mensajes de Kayla (no es necesario leerlos)."
             )
 
@@ -968,7 +978,7 @@ object StoryGuide {
 
             stage == NightShiftStage.NEED_FIREWOOD -> StoryGuideInfo(
                 chapter = "Noche 1 — Buscar leña",
-                nextAction = if (!pr.hasFirewood) {
+                nextAction = if (!s.holdingFirewood) {
                     "Sal por la puerta de abajo, baja las escaleras y entra al cobertizo para tomar madera cortada."
                 } else {
                     "Pon la leña en la estufa de tu cabaña con ACCIÓN."
@@ -980,6 +990,7 @@ object StoryGuide {
             stage == NightShiftStage.LIGHT_STOVE -> StoryGuideInfo(
                 chapter = "Noche 1 — Encender la estufa",
                 nextAction = when {
+                    !pr.woodPlaced && !s.holdingFirewood -> "Baja al cobertizo para tomar leña cortada."
                     !pr.woodPlaced -> "Acércate a la estufa y presiona ACCIÓN para colocar la leña."
                     !pr.hasGasCan -> "Recoge el bidón de gasolina dentro de la cabaña."
                     !pr.gasPoured -> "Acércate a la estufa y echa un poco de gasolina."

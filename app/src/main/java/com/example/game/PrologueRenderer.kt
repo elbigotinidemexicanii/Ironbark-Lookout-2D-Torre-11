@@ -826,7 +826,9 @@ class PrologueRenderer(private val core: PixelRenderer) {
             flashlightOn = state.flashlightOn,
             timeSec = timeSec,
             holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
-            sprayMistTimer = state.sprayMistTimer
+            sprayMistTimer = state.sprayMistTimer,
+            hasFlashlightInLeftHand = state.prologue.hasFlashlight && state.droppedItems.none { it.itemId == "flashlight" },
+            equippedRightItemId = if (state.holdingFirewood) "firewood" else state.equippedItemId?.takeIf { it != "flashlight" && it != "firewood" }
         )
         if (state.carryingSuitcase) {
             TrailAndBillyRenderer.drawSuitcaseInHand(buf, state.playerX.roundToInt(), state.playerY.roundToInt(), state.facing)

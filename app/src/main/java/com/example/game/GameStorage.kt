@@ -256,8 +256,20 @@ class GameStorage(context: Context) {
         }
     }
 
+    fun saveHoldingFirewood(holding: Boolean) {
+        prefs.edit().putBoolean("pr_holding_wood", holding).apply()
+    }
+
+    fun loadHoldingFirewood(legacyDefault: Boolean): Boolean {
+        return if (prefs.contains("pr_holding_wood")) {
+            prefs.getBoolean("pr_holding_wood", false)
+        } else {
+            legacyDefault
+        }
+    }
+
     fun clearItemState() {
-        prefs.edit().remove("inv_equipped").remove("inv_dropped").apply()
+        prefs.edit().remove("inv_equipped").remove("inv_dropped").remove("pr_holding_wood").apply()
     }
 
     fun loadCheckpoint(): SavedCheckpoint? {

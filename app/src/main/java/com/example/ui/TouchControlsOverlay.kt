@@ -135,7 +135,7 @@ fun TouchControlsOverlay(
     val showActionCluster = !overlayBlocking && uiState.activeDialogue == null && uiState.activeChoice == null && !isHighway
     val isFlashlightDropped = uiState.droppedItems.any { it.itemId == "flashlight" }
     val hasFlashlight = (uiState.prologue.hasFlashlight || uiState.scene == com.example.game.SceneId.TOWER_CABIN) && !isFlashlightDropped
-    val canSetDownHeld = uiState.holdingSupplyBox || (uiState.equippedItemId != null && uiState.equippedItemId != "flashlight")
+    val canSetDownHeld = uiState.holdingSupplyBox || uiState.holdingFirewood || (uiState.equippedItemId != null && uiState.equippedItemId != "flashlight" && uiState.equippedItemId != "firewood")
     val canHideUnderBed = uiState.nearbyInteractable?.id == com.example.game.InteractableId.BED &&
         !uiState.lyingInBed &&
         uiState.prologue.nightShiftStage != com.example.game.NightShiftStage.FIN_HIDE_UNDER_BED

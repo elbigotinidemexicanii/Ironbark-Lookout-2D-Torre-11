@@ -783,6 +783,7 @@ data class GameUiState(
     val holdingSupplyBox: Boolean = false,
     val holdingLasagna: Boolean = false,
     val holdingDirtyDish: Boolean = false,
+    val holdingFirewood: Boolean = false,
     val showEatLasagna: Boolean = false,
     val microwaveTimer: Float = 0f,
     val silasVisible: Boolean = false,

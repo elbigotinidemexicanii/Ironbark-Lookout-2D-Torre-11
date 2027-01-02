@@ -189,6 +189,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 sleepyEffect = false,
                 lyingInBed = false,
                 holdingCoffeeMug = false,
+                holdingSupplyBox = false,
+                holdingLasagna = false,
+                holdingDirtyDish = false,
+                holdingFirewood = false,
                 showNoche2Card = false,
                 showBinocularsShadows = false,
                 showCameraViewfinder = false,
@@ -313,13 +317,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         typewriterJob?.cancel()
         onDialogueComplete = null
         val isDriving = cp.scene == SceneId.PROLOGUE_DRIVE_DAY || cp.scene == SceneId.PROLOGUE_DRIVE_NIGHT
-        val savedEquipped = storage.loadEquippedItemId()
-        val savedDropped = storage.loadDroppedItems()
+        val rawEquipped = storage.loadEquippedItemId()
+        val savedEquipped = rawEquipped?.takeIf { it != "firewood" }
+        val rawDropped = storage.loadDroppedItems()
+        val savedDropped = rawDropped.filterNot { it.itemId == "firewood" }
+        if (rawEquipped != savedEquipped || rawDropped.size != savedDropped.size) {
+            storage.saveItemState(savedEquipped, savedDropped)
+        }
         val upgradedPrologue = if (cp.prologue.nightShiftStage == NightShiftStage.N3_SILAS_ENDING) {
             cp.prologue.copy(nightShiftStage = NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP)
         } else {
             cp.prologue
         }
+        val legacyHoldingWood = (upgradedPrologue.hasFirewood && !upgradedPrologue.woodPlaced) ||
+            (upgradedPrologue.n2HasFirewood && !upgradedPrologue.n2WoodPlaced) ||
+            (upgradedPrologue.n3SilasHasWood && !upgradedPrologue.n3SilasWoodPlaced)
+        val savedHoldingFirewood = storage.loadHoldingFirewood(legacyHoldingWood)
         val st = upgradedPrologue.nightShiftStage
         _uiState.update {
             it.copy(
@@ -394,6 +407,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 holdingLasagna = st == NightShiftStage.N3_LASAGNA_MICROWAVE ||
                     st == NightShiftStage.N3_EAT_LASAGNA_BED,
                 holdingDirtyDish = st == NightShiftStage.N3_DISH_IN_SINK,
+                holdingFirewood = savedHoldingFirewood,
                 showEatLasagna = false,
                 microwaveTimer = if (st == NightShiftStage.N3_MICROWAVE_WAIT) 18f else 0f,
                 silasVisible = false,
@@ -700,7 +714,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val isN2 = !isN3 && (
             cur.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER ||
                 cur.nightShiftStage == NightShiftStage.N2_SUBMIT_REPORT ||
-                cur.n2StoveLit
+                (cur.n2StoveLit && !cur.n2ReportSubmitted)
             )
         _uiState.update {
             when {
@@ -948,6 +962,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 playerX = 158f,
                 playerY = 112f,
                 facing = Direction.RIGHT,
+                holdingFirewood = false,
                 progress = it.progress.copy(stoveLit = false),
                 prologue = it.prologue.copy(
                     woodPlaced = false,
@@ -1003,6 +1018,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 playerX = 158f,
                 playerY = 112f,
                 facing = Direction.RIGHT,
+                holdingFirewood = false,
                 progress = it.progress.copy(lightsOn = false, nightMood = true, stoveLit = false),
                 prologue = it.prologue.copy(
                     after907Return = true,
@@ -1122,6 +1138,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 hornedShadowVisible = false,
                 hornedShadowTimer = 0f,
                 flashlightOn = false,
+                holdingFirewood = false,
                 progress = it.progress.copy(lightsOn = false, nightMood = true, stoveLit = false),
                 prologue = it.prologue.copy(
                     after907Return = true,
@@ -1176,6 +1193,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 sittingAtDesk = true,
                 lyingInBed = false,
                 flashlightOn = false,
+                holdingFirewood = false,
                 clockLabel = "9:18 PM",
                 progress = it.progress.copy(lightsOn = true, nightMood = true, stoveLit = false),
                 prologue = it.prologue.copy(
@@ -1268,6 +1286,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 lyingInBed = true,
                 sleepyEffect = true,
                 sittingAtDesk = false,
+                holdingFirewood = false,
                 clockLabel = "2:34 AM",
                 progress = it.progress.copy(lightsOn = false, nightMood = true, stoveLit = false),
                 prologue = it.prologue.copy(
@@ -1611,6 +1630,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 holdingCoffeeMug = true,
                 lyingInBed = false,
                 sleepyEffect = false,
+                holdingFirewood = false,
                 clockLabel = "07:45",
                 progress = it.progress.copy(lightsOn = false, nightMood = false, stoveLit = false),
                 prologue = it.prologue.copy(
@@ -1690,17 +1710,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeKaylaPhone() {
         audio.playSwitchClick()
+        val s = _uiState.value
+        val shouldAdvanceGoldCreek = s.prologue.nightShiftStage == NightShiftStage.GC_KAYLA_CHAT ||
+            (!s.prologue.kaylaChatDone && s.scene == SceneId.CAMPSITE_NIGHT)
         _uiState.update {
             it.copy(
                 showKaylaPhone = false,
-                prologue = it.prologue.copy(
-                    kaylaChatDone = true,
-                    nightShiftStage = NightShiftStage.GC_CLOSED_PATH
-                )
+                prologue = if (shouldAdvanceGoldCreek) {
+                    it.prologue.copy(
+                        kaylaChatDone = true,
+                        nightShiftStage = NightShiftStage.GC_CLOSED_PATH
+                    )
+                } else {
+                    it.prologue
+                }
             )
         }
-        saveCurrentCheckpoint()
-        showToast("Revisa el camino cerrado cerca de la fogata")
+        if (shouldAdvanceGoldCreek) {
+            saveCurrentCheckpoint()
+            showToast("Revisa el camino cerrado cerca de la fogata")
+        }
     }
 
     fun finishEnding907ToReturn() {
@@ -1726,6 +1755,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectItem(itemId: String) {
+        if (itemId == "firewood") return
         val s = _uiState.value
         if (s.droppedItems.any { it.itemId == itemId }) return
         val nextEquipped = if (s.equippedItemId == itemId) null else itemId
@@ -1781,6 +1811,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             return
         }
+        if (s.holdingFirewood) {
+            audio.playInteractConfirm()
+            _uiState.update { st ->
+                val pr = st.prologue
+                val resetPr = when {
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_EXIT_SHED && !pr.n3SilasWoodPlaced ->
+                        pr.copy(n3SilasHasWood = false, nightShiftStage = NightShiftStage.N3_SILAS_NEED_WOOD)
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE && !pr.n3SilasWoodPlaced ->
+                        pr.copy(n3SilasHasWood = false)
+                    pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE && !pr.n2WoodPlaced ->
+                        pr.copy(n2HasFirewood = false, nightShiftStage = NightShiftStage.N2_NEED_FIREWOOD)
+                    pr.nightShiftStage == NightShiftStage.LIGHT_STOVE && !pr.woodPlaced ->
+                        pr.copy(hasFirewood = false, nightShiftStage = NightShiftStage.NEED_FIREWOOD)
+                    else -> pr
+                }
+                st.copy(
+                    holdingFirewood = false,
+                    prologue = resetPr
+                )
+            }
+            storage.saveHoldingFirewood(false)
+            saveCurrentCheckpoint()
+            showToast("Soltaste la leña. Si necesitas más, ve al cobertizo")
+            return
+        }
         val eq = s.equippedItemId
         if (eq != null) {
             dropItem(eq)
@@ -1811,6 +1866,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dropItem(itemId: String) {
+        if (itemId == "firewood") return
         val s = _uiState.value
         val item = s.inventory.firstOrNull { it.id == itemId } ?: return
         if (!item.droppable) {
@@ -4083,9 +4139,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     else -> "23:54"
                 }
                 transitionToScene(SceneId.PROLOGUE_SHED, 240f, 186f, Direction.UP, shedClk) {
-                    if ((pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood) ||
-                        (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD && !pr.n2HasFirewood) ||
-                        (pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD && !pr.n3SilasHasWood)
+                    if (!_uiState.value.holdingFirewood && (
+                        pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD ||
+                            pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD ||
+                            pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD ||
+                            (pr.nightShiftStage == NightShiftStage.LIGHT_STOVE && !pr.woodPlaced) ||
+                            (pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE && !pr.n2WoodPlaced) ||
+                            (pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE && !pr.n3SilasWoodPlaced)
+                        )
                     ) {
                         showToast("Busca la madera apilada para llevar leña a la torre")
                     }
@@ -4322,19 +4383,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 enqueueDialogue(NightShiftScript.shedShelfLines())
             }
             InteractableId.SHED_WOOD_PILE -> {
-                if (pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD && !pr.n3SilasHasWood) {
+                if (_uiState.value.holdingFirewood) {
+                    enqueueDialogue(
+                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya llevo leña en las manos. No puedo cargar más ni guardarla en la mochila."))
+                    )
+                } else if (pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD && !pr.n3SilasHasWood) {
                     audio.playInteractConfirm()
                     triggerHaptic(30L)
                     _uiState.update { st ->
                         val up = st.prologue.copy(
                             n3SilasHasWood = true,
-                            nightShiftStage = NightShiftStage.N3_SILAS_EXIT_SHED
+                            nightShiftStage = if (st.prologue.n3SilasEncounterDone) {
+                                NightShiftStage.N3_SILAS_PUT_WOOD_STOVE
+                            } else {
+                                NightShiftStage.N3_SILAS_EXIT_SHED
+                            }
                         )
                         st.copy(
+                            holdingFirewood = true,
                             prologue = up,
                             inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                         )
                     }
+                    storage.saveHoldingFirewood(true)
                     saveCurrentCheckpoint()
                     enqueueDialogue(Night3SilasScript.shedPickedUpWoodLines())
                 } else if (pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD && !pr.n2HasFirewood) {
@@ -4347,34 +4418,50 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             nightShiftStage = NightShiftStage.N2_LIGHT_STOVE
                         )
                         st.copy(
+                            holdingFirewood = true,
                             prologue = up,
-                            shedShadowTimer = 2.6f,
+                            shedShadowTimer = if (st.prologue.n2SawShedShadow) 0f else 2.6f,
                             inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                         )
                     }
+                    storage.saveHoldingFirewood(true)
                     saveCurrentCheckpoint()
                     enqueueDialogue(Night2FinaleScript.shedPickupWoodShadowLines())
-                } else if (!pr.hasFirewood) {
+                } else if (pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood) {
                     audio.playInteractConfirm()
                     triggerHaptic(22L)
                     _uiState.update { st ->
                         val up = st.prologue.copy(
                             hasFirewood = true,
-                            nightShiftStage = if (st.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD) {
-                                NightShiftStage.LIGHT_STOVE
-                            } else st.prologue.nightShiftStage
+                            nightShiftStage = NightShiftStage.LIGHT_STOVE
                         )
                         st.copy(
+                            holdingFirewood = true,
                             prologue = up,
                             inventory = buildInventory(st.flashlightOn, st.progress, up, st.droppedItems, st.equippedItemId)
                         )
                     }
+                    storage.saveHoldingFirewood(true)
                     saveCurrentCheckpoint()
                     enqueueDialogue(NightShiftScript.shedPickupWoodLines())
                 } else {
-                    enqueueDialogue(
-                        listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Ya llevo suficiente leña cortada. Regreso a la Torre 11."))
-                    )
+                    audio.playInteractConfirm()
+                    triggerHaptic(22L)
+                    _uiState.update { st ->
+                        val up = when (st.prologue.nightShiftStage) {
+                            NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> st.prologue.copy(n3SilasHasWood = true)
+                            NightShiftStage.N2_LIGHT_STOVE -> st.prologue.copy(n2HasFirewood = true)
+                            NightShiftStage.LIGHT_STOVE -> st.prologue.copy(hasFirewood = true)
+                            else -> st.prologue
+                        }
+                        st.copy(
+                            holdingFirewood = true,
+                            prologue = up
+                        )
+                    }
+                    storage.saveHoldingFirewood(true)
+                    saveCurrentCheckpoint()
+                    showToast("Tomaste leña (en mano — un solo uso, no se guarda en mochila)")
                 }
             }
             InteractableId.SHED_EXIT_DOOR -> {
@@ -4760,6 +4847,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         enqueueDialogue(listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "No debo bajar sin el aerosol contra osos.")))
                     }
                     pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD ||
+                        (pr.nightShiftStage == NightShiftStage.LIGHT_STOVE && !pr.woodPlaced) ||
+                        pr.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD ||
+                        pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE ||
+                        pr.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD ||
+                        pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE ||
+                        pr.nightShiftStage == NightShiftStage.N5_GENERATOR_OUTAGE ||
+                        pr.nightShiftStage == NightShiftStage.N5_OUTHOUSE_PEE ||
+                        pr.nightShiftStage == NightShiftStage.N5_CLIMB_TO_WEEK_LATER ||
                         pr.nightShiftStage == NightShiftStage.WAKE_PEE_BALCONY ||
                         pr.nightShiftStage == NightShiftStage.WAKE_BINOCULARS_SHADOWS ||
                         pr.nightShiftStage == NightShiftStage.DAY2_LOOK_SMOKE ||
@@ -4789,43 +4884,59 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             InteractableId.STOVE -> {
                 audio.playCoffeeOrStove()
                 when {
-                    pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE && pr.n3SilasHasWood -> {
-                        _uiState.update { st ->
-                            val up = st.prologue.copy(
-                                n3SilasWoodPlaced = true,
-                                nightShiftStage = NightShiftStage.N3_SILAS_RADIO_CALL
+                    pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE -> {
+                        if (s.holdingFirewood) {
+                            _uiState.update { st ->
+                                val up = st.prologue.copy(
+                                    n3SilasWoodPlaced = true,
+                                    nightShiftStage = NightShiftStage.N3_SILAS_RADIO_CALL
+                                )
+                                st.copy(
+                                    holdingFirewood = false,
+                                    clockLabel = "10:51 PM",
+                                    silasVisible = false,
+                                    silasLeaving = false,
+                                    progress = st.progress.copy(stoveLit = true),
+                                    prologue = up,
+                                    inventory = buildInventory(st.flashlightOn, st.progress.copy(stoveLit = true), up, st.droppedItems, st.equippedItemId)
+                                )
+                            }
+                            storage.saveHoldingFirewood(false)
+                            saveCurrentCheckpoint()
+                            audio.playRadioSquelch()
+                            enqueueDialogue(Night3SilasScript.woodPlacedSmokeRadioLines()) {
+                                showToast("Siéntate en la silla de la radio para responder")
+                            }
+                        } else {
+                            enqueueDialogue(
+                                listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "No llevo leña. Debo bajar al cobertizo por más madera."))
                             )
-                            st.copy(
-                                clockLabel = "10:51 PM",
-                                silasVisible = false,
-                                silasLeaving = false,
-                                progress = st.progress.copy(stoveLit = true),
-                                prologue = up,
-                                inventory = buildInventory(st.flashlightOn, st.progress.copy(stoveLit = true), up, st.droppedItems, st.equippedItemId)
-                            )
-                        }
-                        saveCurrentCheckpoint()
-                        audio.playRadioSquelch()
-                        enqueueDialogue(Night3SilasScript.woodPlacedSmokeRadioLines()) {
-                            showToast("Siéntate en la silla de la radio para responder")
                         }
                     }
-                    pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE && pr.n2HasFirewood -> {
-                        audio.playPhoneChime()
-                        _uiState.update {
-                            it.copy(
-                                clockLabel = "9:38 PM",
-                                progress = it.progress.copy(stoveLit = true),
-                                prologue = it.prologue.copy(
-                                    n2WoodPlaced = true,
-                                    n2StoveLit = true,
-                                    n2KaylaUnread = true,
-                                    nightShiftStage = NightShiftStage.N2_CHECK_WEATHER
+                    pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE -> {
+                        if (s.holdingFirewood) {
+                            audio.playPhoneChime()
+                            _uiState.update {
+                                it.copy(
+                                    holdingFirewood = false,
+                                    clockLabel = "9:38 PM",
+                                    progress = it.progress.copy(stoveLit = true),
+                                    prologue = it.prologue.copy(
+                                        n2WoodPlaced = true,
+                                        n2StoveLit = true,
+                                        n2KaylaUnread = true,
+                                        nightShiftStage = NightShiftStage.N2_CHECK_WEATHER
+                                    )
                                 )
+                            }
+                            storage.saveHoldingFirewood(false)
+                            saveCurrentCheckpoint()
+                            enqueueDialogue(Night2FinaleScript.n2StoveLitAndKaylaUnreadLines())
+                        } else {
+                            enqueueDialogue(
+                                listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "No llevo leña. Debo bajar al cobertizo por más madera."))
                             )
                         }
-                        saveCurrentCheckpoint()
-                        enqueueDialogue(Night2FinaleScript.n2StoveLitAndKaylaUnreadLines())
                     }
                     pr.nightShiftStage == NightShiftStage.N2_PUT_IN_OVEN && pr.n2CasserolePrepped -> {
                         showToast("Esta es la chimenea de leña. El horno está en la estufa de cocina (derecha).")
@@ -4838,15 +4949,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             showChoice(NightShiftScript.MARLEY_CHOICE)
                         }
                     }
-                    pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD && !pr.hasFirewood -> {
+                    (pr.nightShiftStage == NightShiftStage.NEED_FIREWOOD || pr.nightShiftStage == NightShiftStage.LIGHT_STOVE) &&
+                        !pr.woodPlaced && !s.holdingFirewood -> {
                         enqueueDialogue(
                             listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "No hay leña. Debo bajar las escaleras e ir al cobertizo de almacenamiento."))
                         )
                     }
-                    pr.hasFirewood && !pr.woodPlaced -> {
+                    s.holdingFirewood && !pr.woodPlaced -> {
                         _uiState.update {
-                            it.copy(prologue = it.prologue.copy(woodPlaced = true, nightShiftStage = NightShiftStage.LIGHT_STOVE))
+                            it.copy(
+                                holdingFirewood = false,
+                                prologue = it.prologue.copy(woodPlaced = true, nightShiftStage = NightShiftStage.LIGHT_STOVE)
+                            )
                         }
+                        storage.saveHoldingFirewood(false)
                         saveCurrentCheckpoint()
                         enqueueDialogue(NightShiftScript.stovePlaceWoodLines())
                     }
@@ -4886,6 +5002,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         saveCurrentCheckpoint()
                         enqueueDialogue(NightShiftScript.stoveCloseDoorLines() + NightShiftScript.connorSmokeConfirmLines())
+                    }
+                    s.holdingFirewood -> {
+                        _uiState.update { it.copy(holdingFirewood = false) }
+                        storage.saveHoldingFirewood(false)
+                        saveCurrentCheckpoint()
+                        enqueueDialogue(
+                            listOf(DialogueLine(Speaker.JACK, "Jack Nelson", "Agregaste la leña a la estufa. Si necesitas más, vuelve al cobertizo por ella."))
+                        )
                     }
                     else -> {
                         enqueueDialogue(
@@ -6141,27 +6265,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             SceneId.PROLOGUE_SHED -> ShedRenderer.shedInteractables.filter { item ->
-                val woodTaken = when (pr.nightShiftStage) {
-                    NightShiftStage.N3_SILAS_NEED_WOOD,
-                    NightShiftStage.N3_SILAS_EXIT_SHED,
-                    NightShiftStage.N3_SILAS_TALKING,
-                    NightShiftStage.N3_SILAS_PUT_WOOD_STOVE,
-                    NightShiftStage.N3_SILAS_RADIO_CALL,
-                    NightShiftStage.N3_SILAS_ENDING -> pr.n3SilasHasWood
-                    NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP,
-                    NightShiftStage.N5_MONOLOGUE_CARD,
-                    NightShiftStage.N5_TWO_NIGHTS_CARD,
-                    NightShiftStage.N5_TIME_918_CARD,
-                    NightShiftStage.N5_CONNOR_UPDATE_CALL,
-                    NightShiftStage.N5_PC_CONSOLE_UPDATE,
-                    NightShiftStage.N5_GENERATOR_OUTAGE,
-                    NightShiftStage.N5_OUTHOUSE_PEE,
-                    NightShiftStage.N5_CLIMB_TO_WEEK_LATER,
-                    NightShiftStage.N5_ONE_WEEK_LATER_ENDING -> pr.n3SilasHasWood
-                    NightShiftStage.N2_NEED_FIREWOOD -> pr.n2HasFirewood
-                    else -> pr.hasFirewood
-                }
-                !(item.id == InteractableId.SHED_WOOD_PILE && woodTaken)
+                !(item.id == InteractableId.SHED_WOOD_PILE && _uiState.value.holdingFirewood)
             }
             SceneId.PROLOGUE_TOWER_STAIRS -> TowerStairsRenderer.stairsInteractables
             SceneId.GOLD_CREEK_TRAIL -> GoldCreekRenderer.TRAIL_INTERACTABLES.filter { item ->
@@ -6203,7 +6307,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         audio.setAmbientPaused(true)
         if (_uiState.value.screen == AppScreen.PLAYING) {
             saveCurrentCheckpoint()
-            _uiState.update { it.copy(screen = AppScreen.PAUSED, isMoving = false) }
+            _uiState.update { it.copy(screen = AppScreen.PAUSED, isMoving = false, isSprinting = false) }
         }
     }
 
@@ -6381,6 +6485,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 savedAtText = s.clockLabel
             )
         )
+        storage.saveHoldingFirewood(s.holdingFirewood)
         _uiState.update { it.copy(hasSavedGame = true) }
     }
 
@@ -6454,12 +6559,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 active = progress.completedRoutineCount == 4
             )
         }
-        if ((prologue.hasFirewood && !prologue.woodPlaced) ||
-            (prologue.n2HasFirewood && !prologue.n2WoodPlaced) ||
-            (prologue.n3SilasHasWood && !prologue.n3SilasWoodPlaced)
-        ) {
-            addItem("firewood", "Leña cortada", "Troncos secos del cobertizo para la estufa.", true, droppable = true, usable = true)
-        }
+        // Firewood is intentionally NOT storable in the backpack inventory (carried single-use in hand only).
         if (prologue.hasGasCan && !prologue.gasPoured) {
             addItem("gas_can", "Bidón de gasolina", "Para prender la madera dentro de la estufa.", true, droppable = true, usable = true)
         }

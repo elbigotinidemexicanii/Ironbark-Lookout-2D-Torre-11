@@ -208,8 +208,14 @@ object ShedRenderer {
 
         // 9. Madera bien apilada (neatly stacked firewood — highlights if needed!)
         val wp = WOOD_PILE_RECT
-        val highlightWood = (!state.prologue.hasFirewood && state.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD) ||
-            (!state.prologue.n2HasFirewood && state.prologue.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD)
+        val highlightWood = !state.holdingFirewood && (
+            state.prologue.nightShiftStage == NightShiftStage.NEED_FIREWOOD ||
+                state.prologue.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD ||
+                state.prologue.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD ||
+                (state.prologue.nightShiftStage == NightShiftStage.LIGHT_STOVE && !state.prologue.woodPlaced) ||
+                (state.prologue.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE && !state.prologue.n2WoodPlaced) ||
+                (state.prologue.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE && !state.prologue.n3SilasWoodPlaced)
+            )
         if (highlightWood) {
             val pulse = 0.55f + 0.45f * sin(timeSec * 5f)
             buf.blendRect(wp.x.toInt() - 3, wp.y.toInt() - 3, wp.w.toInt() + 6, wp.h.toInt() + 6, 0xFFF2B644.toInt(), (40 + pulse * 45).toInt())
@@ -242,7 +248,7 @@ object ShedRenderer {
             holdingBearSpray = false,
             sprayMistTimer = state.sprayMistTimer,
             hasFlashlightInLeftHand = state.prologue.hasFlashlight && state.droppedItems.none { it.itemId == "flashlight" },
-            equippedRightItemId = state.equippedItemId?.takeIf { it != "flashlight" }
+            equippedRightItemId = if (state.holdingFirewood) "firewood" else state.equippedItemId?.takeIf { it != "flashlight" && it != "firewood" }
         )
 
         // Nearby interaction marker

@@ -224,7 +224,7 @@ object TowerStairsRenderer {
             holdingBearSpray = false,
             sprayMistTimer = state.sprayMistTimer,
             hasFlashlightInLeftHand = state.prologue.hasFlashlight && state.droppedItems.none { it.itemId == "flashlight" },
-            equippedRightItemId = state.equippedItemId?.takeIf { it != "flashlight" }
+            equippedRightItemId = if (state.holdingFirewood) "firewood" else state.equippedItemId?.takeIf { it != "flashlight" && it != "firewood" }
         )
         if (state.carryingSuitcase) {
             TrailAndBillyRenderer.drawSuitcaseInHand(
