@@ -83,9 +83,16 @@ object DinerScript {
         "Cuídate allá arriba, chico. Nadie oye gritar desde lo profundo del parque."
     )
 
+    private val customerMidLines = listOf(
+        "¿Primera vez en la torre? Lleva una buena linterna y nunca dejes la puerta sin seguro.",
+        "La semana pasada desapareció un chico cerca de los senderos del norte. No confíes en la calma del bosque.",
+        "Aquí todos nos conocemos, pero últimamente llegan tipos raros de noche en camionetas oscuras."
+    )
+
     fun customerDialogue(customerId: InteractableId, seed: Int): List<DialogueLine> {
         val (name, line) = when (customerId) {
             InteractableId.DINER_CUSTOMER_1 -> "Viajero" to customer1Lines[seed.mod(customer1Lines.size)]
+            InteractableId.DINER_CUSTOMER_MID -> "Cliente" to customerMidLines[seed.mod(customerMidLines.size)]
             InteractableId.DINER_CUSTOMER_2 -> "Camionera" to customer2Lines[seed.mod(customer2Lines.size)]
             else -> "Cliente" to customer3Lines[seed.mod(customer3Lines.size)]
         }

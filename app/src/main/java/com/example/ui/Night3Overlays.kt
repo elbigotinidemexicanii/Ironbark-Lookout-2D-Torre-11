@@ -659,25 +659,5 @@ fun Ending834Banner(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
             )
         }
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xCC121622),
-            border = BorderStroke(1.dp, Color(0xFF6B5C82)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(18.dp)
-                .height(48.dp)
-                .testTag("ending_834_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "MENÚ",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFE7DCEB),
-                    fontSize = 12.sp
-                )
-            }
-        }
     }
 }

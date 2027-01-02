@@ -1009,7 +1009,6 @@ object StoryGuide {
             stage == NightShiftStage.CHECK_GEAR_AND_WEATHER -> StoryGuideInfo(
                 chapter = "Noche 1 — Equipo y reporte",
                 nextAction = when {
-                    !pr.hasCompass -> "Recoge la brújula dentro de la cabaña."
                     !pr.hasBinoculars -> "Recoge los binoculares dentro de la cabaña."
                     !pr.windChecked -> "Usa el medidor de viento para anotar la velocidad (20 knots)."
                     !pr.tempChecked -> "Revisa el termómetro para ver la temperatura (46.5 °F)."
@@ -1019,8 +1018,7 @@ object StoryGuide {
                 },
                 summary = "Revisa tu equipo y completa el primer reporte en Rainbow 98.",
                 steps = listOf(
-                    step("Tomar brújula", pr.hasCompass, !pr.hasCompass),
-                    step("Tomar binoculares", pr.hasBinoculars, pr.hasCompass && !pr.hasBinoculars),
+                    step("Tomar binoculares", pr.hasBinoculars, !pr.hasBinoculars),
                     step("Medir viento", pr.windChecked, pr.hasBinoculars && !pr.windChecked),
                     step("Ver termómetro", pr.tempChecked, pr.windChecked && !pr.tempChecked),
                     step("Revisar cielo con binoculares", pr.skyChecked, pr.tempChecked && !pr.skyChecked),

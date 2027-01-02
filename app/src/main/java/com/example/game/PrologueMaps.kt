@@ -58,7 +58,7 @@ object PrologueMaps {
             id = InteractableId.DINER_COUNTER,
             label = "Bárbara",
             kind = ActionKind.PERSON,
-            zone = PixelRect(126f, 94f, 120f, 26f),
+            zone = PixelRect(132f, 92f, 30f, 24f),
             promptOffsetY = -18f
         ),
         Interactable(
@@ -86,14 +86,21 @@ object PrologueMaps {
             id = InteractableId.DINER_CUSTOMER_1,
             label = "Viajero",
             kind = ActionKind.PERSON,
-            zone = PixelRect(102f, 98f, 28f, 24f),
+            zone = PixelRect(102f, 96f, 26f, 24f),
+            promptOffsetY = -18f
+        ),
+        Interactable(
+            id = InteractableId.DINER_CUSTOMER_MID,
+            label = "Cliente",
+            kind = ActionKind.PERSON,
+            zone = PixelRect(165f, 96f, 28f, 24f),
             promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.DINER_CUSTOMER_2,
             label = "Camionera",
             kind = ActionKind.PERSON,
-            zone = PixelRect(228f, 98f, 30f, 24f),
+            zone = PixelRect(228f, 96f, 30f, 24f),
             promptOffsetY = -18f
         ),
         Interactable(

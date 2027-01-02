@@ -343,12 +343,20 @@ fun StoryGuideOverlay(
 fun FloatingOverlayGuideButton(
     helpEnabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    alignBottomStart: Boolean = false
 ) {
     val desc = stringResource(
         if (helpEnabled) R.string.cd_story_guide else R.string.cd_story_guide_off
     )
-    Box(modifier = modifier.padding(top = 10.dp, end = 12.dp)) {
+    Box(
+        modifier = modifier.padding(
+            top = if (alignBottomStart) 0.dp else 10.dp,
+            bottom = if (alignBottomStart) 10.dp else 0.dp,
+            start = if (alignBottomStart) 12.dp else 0.dp,
+            end = if (alignBottomStart) 0.dp else 12.dp
+        )
+    ) {
         Surface(
             onClick = onClick,
             shape = RoundedCornerShape(4.dp),
@@ -358,7 +366,7 @@ fun FloatingOverlayGuideButton(
                 if (helpEnabled) AmberGlow else SlateBorder
             ),
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(if (alignBottomStart) Alignment.BottomStart else Alignment.TopEnd)
                 .height(48.dp)
                 .testTag("floating_story_guide_button")
                 .semantics { contentDescription = desc }

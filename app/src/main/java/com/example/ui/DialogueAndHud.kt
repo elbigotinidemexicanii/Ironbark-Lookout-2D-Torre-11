@@ -835,15 +835,15 @@ private fun currentObjectiveHint(s: GameUiState): String {
                 else -> "SAL DE LA COMPUTADORA"
             }
             pr.nightShiftStage == com.example.game.NightShiftStage.N2_SUBMIT_REPORT -> "PC: CLOUD · 1 · TU NOMBRE"
-            pr.nightShiftStage == com.example.game.NightShiftStage.N2_COOK_FRIDGE -> "REFRIGERADOR: PIZZA PASTA BAKE"
-            pr.nightShiftStage == com.example.game.NightShiftStage.N2_PUT_IN_OVEN -> "METE LA CACEROLA AL HORNO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_COOK_FRIDGE -> "REFRIGERADOR: PREPARA LA LASAÑA"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_PUT_IN_OVEN -> "METE LA LASAÑA AL HORNO DE LA COCINA"
             pr.nightShiftStage == com.example.game.NightShiftStage.N2_WATCH_PC_VIDEOS -> when {
                 !pr.n2WatchedTraining -> "PC: EMPLOYEE TRAINING.MP4"
                 !pr.n2OpenedFlashDrive -> "PC: FLASH DRIVE MEDIA"
                 else -> "SAL DE LA COMPUTADORA"
             }
             pr.nightShiftStage == com.example.game.NightShiftStage.N2_CONNOR_FINAL_CALL -> "HABLA CON CONNOR EN LA RADIO"
-            pr.nightShiftStage == com.example.game.NightShiftStage.N2_TAKE_FROM_OVEN -> "SACA LA CACEROLA DEL HORNO"
+            pr.nightShiftStage == com.example.game.NightShiftStage.N2_TAKE_FROM_OVEN -> "SACA LA LASAÑA DEL HORNO DE LA COCINA"
             pr.nightShiftStage == com.example.game.NightShiftStage.N2_EAT_ON_BED -> "SIÉNTATE EN LA CAMA A COMER"
             pr.nightShiftStage == com.example.game.NightShiftStage.N2_LIGHTS_OFF_SLEEP -> if (s.progress.lightsOn) "APAGA LA LUZ" else "VE A DORMIR A LA CAMA"
             pr.nightShiftStage == com.example.game.NightShiftStage.N2_ENDING_227 -> "2:27 AM"

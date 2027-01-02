@@ -309,50 +309,64 @@ object PixelPortraits {
     }
 
     private fun buildMissingElenaPortrait(): Bitmap {
+        // Niño: Mateo Rivas (9 años) — gorra roja, chamarra azul, ojos grandes
         val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
         rect(0, 0, SIZE, SIZE, 0xFFCFC8B8.toInt())
-        rect(5, 22, 22, 10, 0xFF335B85.toInt()) // blue jacket
-        rect(12, 20, 8, 4, 0xFFD9AE8B.toInt())
-        rect(6, 5, 20, 18, 0xFF2B1C16.toInt()) // dark hair
-        rect(10, 9, 12, 12, 0xFFE3B894.toInt())
-        rect(9, 6, 14, 4, 0xFF3D281F.toInt())
-        rect(12, 13, 2, 2, 0xFF14161A.toInt())
-        rect(18, 13, 2, 2, 0xFF14161A.toInt())
-        rect(14, 18, 4, 1, 0xFF8C5A44.toInt())
+        rect(7, 23, 18, 9, 0xFF2B6099.toInt()) // blue kid jacket
+        rect(13, 21, 6, 3, 0xFFE6BD9A.toInt())
+        rect(10, 11, 12, 10, 0xFFEBC3A2.toInt()) // smaller round child face
+        rect(9, 10, 2, 5, 0xFF3A2418.toInt()) // side hair tufts
+        rect(21, 10, 2, 5, 0xFF3A2418.toInt())
+        rect(8, 6, 16, 5, 0xFFC43A32.toInt()) // red baseball cap
+        rect(7, 10, 18, 2, 0xFF8C221D.toInt()) // cap brim
+        rect(12, 14, 2, 3, 0xFF14161A.toInt()) // big child eyes
+        rect(18, 14, 2, 3, 0xFF14161A.toInt())
+        rect(11, 17, 2, 1, 0xFFD99582.toInt()) // cheeks
+        rect(19, 17, 2, 1, 0xFFD99582.toInt())
+        rect(14, 18, 4, 1, 0xFF9C5E48.toInt())
         border(bmp, 0xFF4F463B.toInt())
         return bmp
     }
 
     private fun buildMissingDanielPortrait(): Bitmap {
+        // Niña: Lucía Morales (7 años) — trenzas castañas, suéter mostaza
         val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
         rect(0, 0, SIZE, SIZE, 0xFFCFC8B8.toInt())
-        rect(5, 22, 22, 10, 0xFF5A4E3C.toInt()) // flannel/earth coat
-        rect(12, 20, 8, 4, 0xFFC89B75.toInt())
-        rect(9, 9, 14, 12, 0xFFD4A481.toInt())
-        rect(9, 16, 14, 5, 0xFF4A3828.toInt()) // beard
-        rect(7, 5, 18, 5, 0xFF34543A.toInt()) // green cap
-        rect(6, 9, 20, 2, 0xFF233B27.toInt())
-        rect(12, 13, 2, 2, 0xFF14161A.toInt())
-        rect(18, 13, 2, 2, 0xFF14161A.toInt())
-        rect(14, 18, 4, 1, 0xFFE6C8B0.toInt())
+        rect(7, 23, 18, 9, 0xFFD49E3B.toInt()) // mustard kid sweater
+        rect(13, 21, 6, 3, 0xFFE8BF9C.toInt())
+        rect(6, 10, 4, 11, 0xFF5A3720.toInt()) // left braid
+        rect(22, 10, 4, 11, 0xFF5A3720.toInt()) // right braid
+        rect(6, 14, 4, 2, 0xFFD95B6E.toInt()) // pink hair tie
+        rect(22, 14, 4, 2, 0xFFD95B6E.toInt())
+        rect(9, 7, 14, 4, 0xFF5A3720.toInt()) // hair top
+        rect(10, 10, 12, 11, 0xFFE8BF9C.toInt()) // round child face
+        rect(10, 9, 12, 3, 0xFF6B4328.toInt()) // bangs
+        rect(12, 14, 2, 3, 0xFF14161A.toInt())
+        rect(18, 14, 2, 3, 0xFF14161A.toInt())
+        rect(11, 17, 2, 1, 0xFFE09686.toInt())
+        rect(19, 17, 2, 1, 0xFFE09686.toInt())
+        rect(14, 18, 4, 1, 0xFFB0584A.toInt())
         border(bmp, 0xFF4F463B.toInt())
         return bmp
     }
 
     private fun buildMissingSofiaPortrait(): Bitmap {
+        // Niño: Tomás Herrera (11 años) — sudadera verde, gorra gris
         val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         fun rect(x: Int, y: Int, w: Int, h: Int, color: Int) = fill(bmp, x, y, w, h, color)
         rect(0, 0, SIZE, SIZE, 0xFFCFC8B8.toInt())
-        rect(5, 22, 22, 10, 0xFFC4923A.toInt()) // mustard coat
-        rect(12, 20, 8, 4, 0xFFE8BF9C.toInt())
-        rect(7, 5, 18, 16, 0xFF7D5331.toInt()) // auburn wavy hair
-        rect(10, 9, 12, 11, 0xFFE8BF9C.toInt())
-        rect(8, 5, 16, 4, 0xFF99683D.toInt())
-        rect(12, 13, 2, 2, 0xFF1A1416.toInt())
-        rect(18, 13, 2, 2, 0xFF1A1416.toInt())
-        rect(13, 17, 6, 1, 0xFFB0584A.toInt())
+        rect(6, 23, 20, 9, 0xFF3E7047.toInt()) // green hoodie
+        rect(13, 21, 6, 3, 0xFFD6A884.toInt())
+        rect(10, 10, 12, 11, 0xFFDDB08C.toInt())
+        rect(8, 6, 16, 5, 0xFF5A6573.toInt()) // gray cap
+        rect(7, 10, 18, 2, 0xFF3B434D.toInt())
+        rect(9, 11, 2, 4, 0xFF2B1C14.toInt())
+        rect(21, 11, 2, 4, 0xFF2B1C14.toInt())
+        rect(12, 14, 2, 3, 0xFF14161A.toInt())
+        rect(18, 14, 2, 3, 0xFF14161A.toInt())
+        rect(13, 18, 6, 1, 0xFF8C5A44.toInt())
         border(bmp, 0xFF4F463B.toInt())
         return bmp
     }

@@ -198,26 +198,6 @@ fun EndingSinkDishBanner(
                 )
             }
         }
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xCC121622),
-            border = BorderStroke(1.dp, Color(0xFF8DBAD9)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(18.dp)
-                .height(48.dp)
-                .testTag("ending_sink_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "MENÚ",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFE7DCEB),
-                    fontSize = 12.sp
-                )
-            }
-        }
     }
 }
 
@@ -254,26 +234,6 @@ fun EndingSilasRadioSilentBanner(
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
                     letterSpacing = 1.2.sp
-                )
-            }
-        }
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xCC121622),
-            border = BorderStroke(1.dp, Color(0xFF7FA6BD)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(18.dp)
-                .height(48.dp)
-                .testTag("ending_silas_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "MENÚ",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFE7DCEB),
-                    fontSize = 12.sp
                 )
             }
         }

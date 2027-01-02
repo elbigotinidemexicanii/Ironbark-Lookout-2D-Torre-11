@@ -764,7 +764,12 @@ class PrologueRenderer(private val core: PixelRenderer) {
                 state.prologue.nightShiftStage == NightShiftStage.N2_NEED_FIREWOOD) ||
             (!state.prologue.n3SilasHasWood &&
                 state.prologue.nightShiftStage == NightShiftStage.N3_SILAS_NEED_WOOD)
-        ShedRenderer.drawExteriorShed(buf, highlightShed, timeSec)
+        ShedRenderer.drawExteriorShed(
+            buf = buf,
+            highlightDoor = highlightShed,
+            timeSec = timeSec,
+            powerOn = !state.prologue.n5PowerOutageActive
+        )
 
         // Wooden signpost "TORRE 11"
         buf.fillRect(222, 118, 4, 24, 0xFF47301E.toInt())
@@ -878,6 +883,7 @@ class PrologueRenderer(private val core: PixelRenderer) {
     }
 
     private fun drawJackFlashlight(state: GameUiState, strength: Float) {
+        if (state.droppedItems.any { it.itemId == "flashlight" }) return
         val dirAngle = when (state.facing) {
             Direction.RIGHT -> 0f
             Direction.DOWN -> (PI / 2.0).toFloat()

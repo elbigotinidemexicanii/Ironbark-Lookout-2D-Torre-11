@@ -731,16 +731,21 @@ private fun RainbowDesktopScreen(
             }
         }
 
-        // ---- MAIN DESKTOP + RIGHT DARK BLUE DOCK (matches screenshots 1–3!) ----
-        Row(modifier = Modifier.fillMaxSize()) {
-            // Left Sky-Blue (or Lime Green after Console update!) Speckled Desktop
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .background(if (greenTheme) RainbowGreenBg else RainbowSkyBlue)
-            ) {
-                RainbowSpeckleBackground(greenTheme = greenTheme)
+        // ---- MAIN DESKTOP + RIGHT DOCK (green speckled wallpaper spans full width when greenTheme is active!) ----
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (greenTheme) RainbowGreenBg else RainbowSkyBlue)
+        ) {
+            RainbowSpeckleBackground(greenTheme = greenTheme)
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                // Left Desktop area
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
 
                 // Left Vertical Icon Column: Console, Plague.exe, Service Reporting, Ironbark Trail Map
                 Column(
@@ -831,13 +836,15 @@ private fun RainbowDesktopScreen(
                 }
             }
 
-            // ---- RIGHT VERTICAL DARK BLUE DOCK BAR (matches screenshot 3!) ----
+            // ---- RIGHT VERTICAL DOCK BAR (matches green wallpaper when updated, blue before update) ----
             Column(
                 modifier = Modifier
                     .width(96.dp)
                     .fillMaxHeight()
-                    .background(RainbowDockBlue)
-                    .border(1.dp, Color(0xFF061B52))
+                    .background(if (greenTheme) Color.Transparent else RainbowDockBlue)
+                    .then(
+                        if (greenTheme) Modifier else Modifier.border(1.dp, Color(0xFF061B52))
+                    )
                     .padding(vertical = 12.dp, horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
@@ -846,16 +853,17 @@ private fun RainbowDesktopScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    DockIconItem("Employee Training.mp4", IconKind.CONE, tag = "dock_training_video") {
+                    DockIconItem("Employee Training.mp4", IconKind.CONE, tag = "dock_training_video", darkText = greenTheme) {
                         onOpenTrainingVideo()
                     }
-                    DockIconItem("Flash Drive Media", IconKind.FLASH_FOLDER, tag = "dock_flash_drive") {
+                    DockIconItem("Flash Drive Media", IconKind.FLASH_FOLDER, tag = "dock_flash_drive", darkText = greenTheme) {
                         onOpenFlashDrive()
                     }
                 }
-                DockIconItem("BIN", IconKind.BIN) {
+                DockIconItem("BIN", IconKind.BIN, darkText = greenTheme) {
                     onDesktopToast("Papelera vacía.")
                 }
+            }
             }
         }
     }
@@ -937,7 +945,13 @@ private fun DesktopIconItem(
 }
 
 @Composable
-private fun DockIconItem(label: String, kind: IconKind, tag: String? = null, onClick: () -> Unit) {
+private fun DockIconItem(
+    label: String,
+    kind: IconKind,
+    tag: String? = null,
+    darkText: Boolean = false,
+    onClick: () -> Unit
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -950,7 +964,8 @@ private fun DockIconItem(label: String, kind: IconKind, tag: String? = null, onC
         Text(
             text = label,
             fontFamily = FontFamily.Monospace,
-            color = Color(0xFFEAF2FF),
+            color = if (darkText) Color.Black else Color(0xFFEAF2FF),
+            fontWeight = if (darkText) FontWeight.Bold else FontWeight.Normal,
             fontSize = 8.sp,
             lineHeight = 9.sp,
             textAlign = TextAlign.Center

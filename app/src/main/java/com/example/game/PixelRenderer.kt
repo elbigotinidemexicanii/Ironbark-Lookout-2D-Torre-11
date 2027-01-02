@@ -67,8 +67,22 @@ class PixelRenderer {
         flashlightOn: Boolean,
         timeSec: Float,
         holdingBearSpray: Boolean = false,
-        sprayMistTimer: Float = 0f
-    ) = drawJackSprite(x, y, facing, isMoving, isStealth, flashlightOn, timeSec, holdingBearSpray, sprayMistTimer)
+        sprayMistTimer: Float = 0f,
+        hasFlashlightInLeftHand: Boolean = flashlightOn,
+        equippedRightItemId: String? = null
+    ) = drawJackSprite(
+        x = x,
+        y = y,
+        facing = facing,
+        isMoving = isMoving,
+        isStealth = isStealth,
+        flashlightOn = flashlightOn,
+        timeSec = timeSec,
+        holdingBearSpray = holdingBearSpray,
+        sprayMistTimer = sprayMistTimer,
+        hasFlashlightInLeftHand = hasFlashlightInLeftHand,
+        equippedRightItemId = equippedRightItemId
+    )
 
     fun drawDroppedItemsPublic(state: GameUiState) {
         val items = state.droppedItems.filter { it.scene == state.scene }
@@ -120,6 +134,12 @@ class PixelRenderer {
                 buffer.fillRect(ix - 5, iy - 3, 10, 6, 0xFF7D502E.toInt())
                 buffer.rectBorder(ix - 5, iy - 3, 10, 6, 0xFF2B1C12.toInt())
             }
+            "flashlight" -> {
+                buffer.fillRect(ix - 5, iy - 2, 7, 4, 0xFF282E36.toInt())
+                buffer.rectBorder(ix - 5, iy - 2, 7, 4, 0xFF101318.toInt())
+                buffer.fillRect(ix + 2, iy - 3, 3, 6, 0xFF6A7480.toInt())
+                buffer.fillRect(ix + 4, iy - 2, 1, 4, 0xFFF5E699.toInt())
+            }
             else -> {
                 buffer.fillRect(ix - 4, iy - 4, 8, 8, 0xFFE6BA53.toInt())
                 buffer.rectBorder(ix - 4, iy - 4, 8, 8, 0xFF3A2517.toInt())
@@ -140,9 +160,10 @@ class PixelRenderer {
         frameTick: Int,
         state: GameUiState
     ) {
-        val isDay2 = state.prologue.isDay2 && !state.prologue.after907Return
-        val night = (state.progress.nightMood || state.prologue.after907Return) && !isDay2
-        drawExteriorForest(timeSec, night, isDay2)
+        val skyWeather = resolveSkyWeather(state)
+        val isDay2 = skyWeather == SkyWeather.DAY_CLEAR
+        val night = skyWeather == SkyWeather.NIGHT_CLEAR || skyWeather == SkyWeather.NIGHT_CLOUDY
+        drawExteriorForest(timeSec, night, isDay2, skyWeather)
         drawBalconyRim()
         drawCabinWallsAndWindows(night, isDay2)
         drawNight3OutsideShadows(timeSec, state)
@@ -156,6 +177,7 @@ class PixelRenderer {
         drawList.add(CabinMap.BED_RECT.bottom to { drawBed(state.lyingInBed) })
         drawList.add(CabinMap.CLOSET_RECT.bottom to { drawCloset() })
         drawList.add(CabinMap.STOVE_RECT.bottom to { drawStove(timeSec, state.progress.stoveLit, state.prologue) })
+        drawList.add(CabinMap.KITCHEN_STOVE_RECT.bottom to { drawKitchenStoveWithOven(timeSec, state.prologue) })
         drawList.add(CabinMap.COUNTER_RECT.bottom to { drawCoffeeCounter(timeSec, state.progress.coffeeBrewed, state.prologue.day2MugPlaced, state.prologue, state.microwaveTimer) })
         drawList.add(CabinMap.FRIDGE_RECT.bottom to { drawFridge(timeSec, state.prologue) })
         drawList.add(CabinMap.SINK_RECT.bottom to { drawCabinSink(timeSec, state.prologue) })
@@ -169,7 +191,9 @@ class PixelRenderer {
                 drawList.add(dropped.y to { drawSingleDroppedItem(dropped) })
             }
         }
-        val holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" }
+        val flashlightInLeftHand = (state.prologue.hasFlashlight || state.scene == SceneId.TOWER_CABIN) &&
+            state.droppedItems.none { it.itemId == "flashlight" }
+        val rightHandItem = state.equippedItemId?.takeIf { it != "flashlight" }
         if (!state.lyingInBed) {
             val jx = if (state.sittingAtDesk) 191 else state.playerX.roundToInt()
             val jy = if (state.sittingAtDesk) 104 else state.playerY.roundToInt()
@@ -183,8 +207,10 @@ class PixelRenderer {
                     isStealth = if (state.sittingAtDesk) false else state.isStealth,
                     flashlightOn = if (state.sittingAtDesk) false else state.flashlightOn,
                     timeSec = timeSec,
-                    holdingBearSpray = if (state.sittingAtDesk) false else holdingBearSpray,
-                    sprayMistTimer = state.sprayMistTimer
+                    holdingBearSpray = false,
+                    sprayMistTimer = state.sprayMistTimer,
+                    hasFlashlightInLeftHand = if (state.sittingAtDesk) false else flashlightInLeftHand,
+                    equippedRightItemId = if (state.sittingAtDesk) null else rightHandItem
                 )
                 if (state.carryingSuitcase && !state.prologue.suitcaseDropped) {
                     TrailAndBillyRenderer.drawSuitcaseInHand(buffer, jx, jy, jFacing)
@@ -286,7 +312,7 @@ class PixelRenderer {
 
         // Atmospheric particles
         drawDustMotes(timeSec, state.progress.lightsOn)
-        if (!isDay2) {
+        if (skyWeather == SkyWeather.NIGHT_CLOUDY) {
             drawExteriorRain(timeSec, onlyOutsideCabin = true)
         }
 
@@ -422,40 +448,23 @@ class PixelRenderer {
         buffer.flush()
     }
 
-    private fun drawExteriorForest(timeSec: Float, night: Boolean, isDay2: Boolean = false) {
+    private fun drawExteriorForest(
+        timeSec: Float,
+        night: Boolean,
+        isDay2: Boolean = false,
+        skyWeather: SkyWeather = if (isDay2) SkyWeather.DAY_CLEAR else if (night) SkyWeather.NIGHT_CLEAR else SkyWeather.DUSK_CLOUDY
+    ) {
         val w = buffer.width
         val h = buffer.height
 
-        val topR = when {
-            isDay2 -> 92
-            night -> 7
-            else -> 18
+        val (topRgb, botRgb) = when (skyWeather) {
+            SkyWeather.DAY_CLEAR -> Triple(92, 134, 188) to Triple(212, 186, 168)
+            SkyWeather.DUSK_CLOUDY -> Triple(18, 20, 56) to Triple(134, 72, 92)
+            SkyWeather.NIGHT_CLOUDY -> Triple(9, 14, 26) to Triple(21, 29, 44)
+            SkyWeather.NIGHT_CLEAR -> Triple(5, 10, 22) to Triple(17, 26, 46)
         }
-        val topG = when {
-            isDay2 -> 134
-            night -> 12
-            else -> 24
-        }
-        val topB = when {
-            isDay2 -> 188
-            night -> 22
-            else -> 42
-        }
-        val botR = when {
-            isDay2 -> 212
-            night -> 14
-            else -> 48
-        }
-        val botG = when {
-            isDay2 -> 186
-            night -> 22
-            else -> 36
-        }
-        val botB = when {
-            isDay2 -> 168
-            night -> 34
-            else -> 44
-        }
+        val (topR, topG, topB) = topRgb
+        val (botR, botG, botB) = botRgb
 
         for (y in 0 until h) {
             val t = (y.toFloat() / h).coerceIn(0f, 1f)
@@ -467,13 +476,24 @@ class PixelRenderer {
             for (x in 0 until w) buffer.pixels[row + x] = col
         }
 
-        // Faint stars above cabin (only at night/dusk)
-        if (!isDay2) {
+        // Stars visible when sky is clear or dusk twilight
+        if (skyWeather == SkyWeather.NIGHT_CLEAR || skyWeather == SkyWeather.DUSK_CLOUDY) {
             for ((sx, sy, phase) in stars) {
                 if (sy < 110 && (sx < 112 || sx > 368 || sy < 40)) {
                     val tw = 0.5f + 0.5f * sin(timeSec * 2.2f + phase)
                     if (tw > 0.4f) buffer.setPixel(sx, sy, 0xFFC7D5EC.toInt())
                 }
+            }
+        }
+        // Drifting clouds visible when sky is dusk or cloudy night
+        if (skyWeather == SkyWeather.DUSK_CLOUDY || skyWeather == SkyWeather.NIGHT_CLOUDY) {
+            val cDark = if (skyWeather == SkyWeather.DUSK_CLOUDY) 0xFF3E355C.toInt() else 0xFF242E3D.toInt()
+            val cLight = if (skyWeather == SkyWeather.DUSK_CLOUDY) 0xFF5D466E.toInt() else 0xFF2F3C4F.toInt()
+            for (c in 0..3) {
+                val cx = (((timeSec * 5f + c * 145f) % (w + 110)) - 55f).toInt()
+                val cy = 24 + c * 18
+                buffer.blendRect(cx, cy, 74, 8, cDark, 100)
+                buffer.blendRect(cx + 14, cy - 5, 42, 6, cLight, 85)
             }
         }
 
@@ -902,9 +922,9 @@ class PixelRenderer {
     ) {
         val pulse = sin(timeSec * 5f) > 0f
         if (!pr.hasGasCan && droppedItems.none { it.itemId == "gas_can" }) {
-            drawList.add(198f to {
-                val x = 166
-                val y = 184
+            drawList.add(200f to {
+                val x = 168
+                val y = 186
                 if (pr.woodPlaced && pulse) {
                     buffer.blendRect(x - 2, y - 2, 16, 18, 0xFFF2B644.toInt(), 90)
                 }
@@ -916,9 +936,9 @@ class PixelRenderer {
             })
         }
         if (!pr.hasMatches && droppedItems.none { it.itemId == "matches" }) {
-            drawList.add(196f to {
-                val x = 299
-                val y = 186
+            drawList.add(198f to {
+                val x = 191
+                val y = 188
                 if (pr.gasPoured && pulse) {
                     buffer.blendRect(x - 2, y - 2, 14, 12, 0xFFF2B644.toInt(), 95)
                 }
@@ -943,8 +963,8 @@ class PixelRenderer {
             })
         }
         if (!pr.hasBinoculars && droppedItems.none { it.itemId == "binoculars" }) {
-            drawList.add(184f to {
-                val x = 200
+            drawList.add(186f to {
+                val x = 202
                 val y = 175
                 if (showGearHint && pulse) {
                     buffer.blendRect(x - 2, y - 2, 16, 12, 0xFF68E8C8.toInt(), 85)
@@ -957,7 +977,7 @@ class PixelRenderer {
             })
         }
         val showN2Wind = pr.nightShiftStage == NightShiftStage.N2_CHECK_WEATHER && !pr.n2WindChecked
-        if ((!pr.hasWindMeter || showN2Wind) && droppedItems.none { it.itemId == "wind_meter" }) {
+        if (!pr.hasWindMeter && droppedItems.none { it.itemId == "wind_meter" }) {
             drawList.add(158f to {
                 val x = 281
                 val y = 148
@@ -1029,22 +1049,65 @@ class PixelRenderer {
             val sparkY = y + 10 - ((timeSec * 12f) % 10f).toInt()
             buffer.blendRect(x + 11 + (sin(timeSec * 6f) * 3).toInt(), sparkY, 2, 2, 0xFFFFC460.toInt(), 140)
         }
-        // Kettle on top (or steaming red/white Pizza Pasta Bake dish when baking!)
-        if (pr.n2CasseroleInOven && !pr.n2CasseroleBaked) {
-            buffer.fillRect(x + 10, y + 4, 12, 6, 0xFFB84333.toInt())
-            buffer.fillRect(x + 11, y + 5, 10, 4, 0xFFF0DC86.toInt())
-            buffer.rectBorder(x + 10, y + 4, 12, 6, 0xFFF2ECE0.toInt())
-            val steamP = (timeSec * 0.9f) % 1f
-            buffer.blendRect(x + 14 + (sin(timeSec * 4f) * 2).toInt(), (y + 2 - steamP * 10f).toInt(), 2, 2, 0xFFEAF2FA.toInt(), ((1f - steamP) * 140f).toInt())
-        } else {
-            buffer.fillRect(x + 6, y + 3, 7, 6, 0xFF6B737D.toInt())
-            buffer.fillRect(x + 8, y + 1, 3, 2, 0xFF2B2F36.toInt())
-        }
+        // Kettle resting on top of the wood-burning fireplace
+        buffer.fillRect(x + 6, y + 3, 7, 6, 0xFF6B737D.toInt())
+        buffer.fillRect(x + 8, y + 1, 3, 2, 0xFF2B2F36.toInt())
         val highlightStove = pr.nightShiftStage == NightShiftStage.N2_LIGHT_STOVE ||
-            pr.nightShiftStage == NightShiftStage.N2_PUT_IN_OVEN ||
-            pr.nightShiftStage == NightShiftStage.N2_TAKE_FROM_OVEN
+            pr.nightShiftStage == NightShiftStage.N3_SILAS_PUT_WOOD_STOVE
         if (highlightStove && sin(timeSec * 5f) > 0f) {
             buffer.blendRect(x - 2, y - 2, w + 4, h + 4, 0xFFF2B644.toInt(), 55)
+        }
+    }
+
+    private fun drawKitchenStoveWithOven(timeSec: Float, pr: PrologueProgress) {
+        val k = CabinMap.KITCHEN_STOVE_RECT
+        val x = k.x.toInt()
+        val y = k.y.toInt()
+        val w = k.w.toInt()
+        val h = k.h.toInt()
+        val isBaking = pr.n2CasseroleInOven && !pr.n2CasseroleBaked
+        val highlightOven = pr.nightShiftStage == NightShiftStage.N2_PUT_IN_OVEN ||
+            pr.nightShiftStage == NightShiftStage.N2_TAKE_FROM_OVEN
+        if (highlightOven && sin(timeSec * 5f) > 0f) {
+            buffer.blendRect(x - 3, y - 3, w + 6, h + 6, 0xFFF2B644.toInt(), 70)
+        }
+        buffer.blendRect(x - 1, y + h, w + 1, 3, 0xFF1A100A.toInt(), 95)
+        // Enameled white/cream retro range body
+        buffer.fillRect(x, y, w, h, 0xFFDAD5CA.toInt())
+        buffer.rectBorder(x, y, w, h, 0xFF33302B.toInt())
+        // Stovetop dark plate & 4 burners
+        buffer.fillRect(x + 2, y + 2, w - 4, 12, 0xFF2E3238.toInt())
+        val burnerGlow = if (isBaking) 0xFFEB6B2F.toInt() else 0xFF1B1D21.toInt()
+        buffer.fillRect(x + 5, y + 4, 6, 4, burnerGlow)
+        buffer.fillRect(x + 17, y + 4, 6, 4, 0xFF1B1D21.toInt())
+        buffer.fillRect(x + 5, y + 9, 6, 4, 0xFF1B1D21.toInt())
+        buffer.fillRect(x + 17, y + 9, 6, 4, burnerGlow)
+        // Control knobs bar
+        buffer.fillRect(x + 2, y + 15, w - 4, 3, 0xFFB8B2A6.toInt())
+        for (i in 0..3) {
+            buffer.fillRect(x + 4 + i * 6, y + 15, 2, 2, if (i == 0 && isBaking) 0xFFD94A38.toInt() else 0xFF2B2F36.toInt())
+        }
+        // Integrated oven door, handle & window glow
+        buffer.fillRect(x + 3, y + 19, w - 6, 7, 0xFF474A4E.toInt())
+        buffer.fillRect(x + 5, y + 19, w - 10, 1, 0xFFEAEEF2.toInt()) // chrome handle
+        val ovenGlass = when {
+            isBaking -> if (sin(timeSec * 8f) > 0f) 0xFFF5B84B.toInt() else 0xFFCC7824.toInt()
+            pr.nightShiftStage == NightShiftStage.N2_TAKE_FROM_OVEN -> 0xFFFFD878.toInt()
+            else -> 0xFF1D2229.toInt()
+        }
+        buffer.fillRect(x + 6, y + 21, w - 12, 4, ovenGlass)
+        if (isBaking) {
+            // Lasagna tray glowing inside & steam wisps rising
+            buffer.fillRect(x + 9, y + 22, 10, 2, 0xFFB84333.toInt())
+            val steamP = (timeSec * 0.9f) % 1f
+            buffer.blendRect(
+                x + 13 + (sin(timeSec * 4f) * 2).toInt(),
+                (y + 1 - steamP * 9f).toInt(),
+                2,
+                2,
+                0xFFEAF2FA.toInt(),
+                ((1f - steamP) * 145f).toInt()
+            )
         }
     }
 
@@ -1175,7 +1238,9 @@ class PixelRenderer {
         flashlightOn: Boolean,
         timeSec: Float,
         holdingBearSpray: Boolean = false,
-        sprayMistTimer: Float = 0f
+        sprayMistTimer: Float = 0f,
+        hasFlashlightInLeftHand: Boolean = flashlightOn,
+        equippedRightItemId: String? = null
     ) {
         // Ground contact shadow
         buffer.blendRect(x - 7, y - 2, 14, 5, 0xFF0E0906.toInt(), 115)
@@ -1221,29 +1286,79 @@ class PixelRenderer {
         buffer.fillRect(x - 7, topY + 11 - armShift, 2, 7, jacketDark)
         buffer.fillRect(x + 5, topY + 11 + armShift, 2, 7, jacketDark)
 
-        // Flashlight in one hand (right hand when facing DOWN/UP/RIGHT, left when facing LEFT)
-        if (flashlightOn) {
-            val fx = when (facing) {
-                Direction.LEFT -> x - 9
-                Direction.RIGHT -> x + 6
-                else -> x + 5
-            }
-            buffer.fillRect(fx, topY + 14, 4, 3, 0xFF282E36.toInt())
-            buffer.fillRect(if (facing == Direction.LEFT) fx else fx + 2, topY + 14, 2, 3, 0xFFFFF099.toInt())
+        // LEFT HAND: Always holds the flashlight (when owned and not dropped on the floor)
+        val leftHandX = when (facing) {
+            Direction.DOWN -> x + 6
+            Direction.UP -> x - 10
+            Direction.LEFT -> x - 9
+            Direction.RIGHT -> x - 9
+        }
+        if (hasFlashlightInLeftHand) {
+            buffer.fillRect(leftHandX, topY + 14, 4, 3, 0xFF282E36.toInt())
+            val tipCol = if (flashlightOn) 0xFFFFF099.toInt() else 0xFF6A7480.toInt()
+            buffer.fillRect(if (facing == Direction.LEFT) leftHandX else leftHandX + 2, topY + 14, 2, 3, tipCol)
         }
 
-        // Bear spray canister in the opposite hand!
-        if (holdingBearSpray) {
-            val sx = when (facing) {
-                Direction.LEFT -> x + 6
-                Direction.RIGHT -> x - 10
-                else -> x - 10
+        // RIGHT HAND: Holds ANY equipped item (never overlaps with left-hand flashlight)
+        val rightItem = equippedRightItemId ?: if (holdingBearSpray) "bear_spray" else null
+        if (rightItem != null && rightItem != "flashlight") {
+            val rx = when (facing) {
+                Direction.DOWN -> x - 10
+                Direction.UP -> x + 6
+                Direction.LEFT -> x + 5
+                Direction.RIGHT -> x + 6
             }
-            val sy = topY + 12
-            buffer.fillRect(sx, sy, 4, 6, 0xFFD95B26.toInt())
-            buffer.rectBorder(sx, sy, 4, 6, 0xFF2B140A.toInt())
-            buffer.fillRect(sx + 1, sy - 2, 2, 2, 0xFF1F2228.toInt())
-            buffer.fillRect(sx + 1, sy + 2, 2, 2, 0xFFF2ECE0.toInt())
+            val ry = topY + 12
+            when (rightItem) {
+                "bear_spray" -> {
+                    buffer.fillRect(rx, ry, 4, 6, 0xFFD95B26.toInt())
+                    buffer.rectBorder(rx, ry, 4, 6, 0xFF2B140A.toInt())
+                    buffer.fillRect(rx + 1, ry - 2, 2, 2, 0xFF1F2228.toInt())
+                    buffer.fillRect(rx + 1, ry + 2, 2, 2, 0xFFF2ECE0.toInt())
+                }
+                "gas_can" -> {
+                    buffer.fillRect(rx - 1, ry, 6, 6, 0xFFC93B2E.toInt())
+                    buffer.rectBorder(rx - 1, ry, 6, 6, 0xFF47140F.toInt())
+                    buffer.fillRect(rx, ry - 1, 3, 2, 0xFF20242A.toInt())
+                }
+                "matches" -> {
+                    buffer.fillRect(rx, ry + 1, 5, 4, 0xFFD99F38.toInt())
+                    buffer.fillRect(rx, ry + 2, 5, 2, 0xFFB83A2E.toInt())
+                }
+                "compass" -> {
+                    buffer.fillRect(rx, ry + 1, 4, 4, 0xFFD9AE55.toInt())
+                    buffer.fillRect(rx + 1, ry + 2, 2, 2, 0xFFF2ECE0.toInt())
+                }
+                "binoculars" -> {
+                    buffer.fillRect(rx - 1, ry + 1, 6, 4, 0xFF2B3038.toInt())
+                    buffer.fillRect(rx, ry + 2, 2, 2, 0xFF70A6CC.toInt())
+                    buffer.fillRect(rx + 3, ry + 2, 2, 2, 0xFF70A6CC.toInt())
+                }
+                "wind_meter" -> {
+                    buffer.fillRect(rx, ry, 4, 6, 0xFF98A0AB.toInt())
+                    buffer.fillRect(rx + 1, ry + 1, 2, 2, 0xFF68E86A.toInt())
+                }
+                "camp_pot" -> {
+                    buffer.fillRect(rx - 1, ry + 1, 6, 5, 0xFF8C96A2.toInt())
+                    buffer.rectBorder(rx - 1, ry + 1, 6, 5, 0xFF24282E.toInt())
+                }
+                "firewood" -> {
+                    buffer.fillRect(rx - 1, ry + 1, 6, 4, 0xFF7D502E.toInt())
+                    buffer.rectBorder(rx - 1, ry + 1, 6, 4, 0xFF2B1C12.toInt())
+                }
+                "phone" -> {
+                    buffer.fillRect(rx + 1, ry, 3, 5, 0xFF1F2833.toInt())
+                    buffer.fillRect(rx + 1, ry + 1, 3, 3, 0xFF6DB8F2.toInt())
+                }
+                "radio" -> {
+                    buffer.fillRect(rx, ry, 4, 6, 0xFF222830.toInt())
+                    buffer.fillRect(rx + 1, ry - 3, 1, 3, 0xFF6E7782.toInt())
+                    buffer.fillRect(rx + 1, ry + 1, 2, 2, 0xFF5CE66B.toInt())
+                }
+                else -> {
+                    buffer.fillRect(rx, ry + 1, 4, 4, 0xFFE6BA53.toInt())
+                }
+            }
         }
 
         // Active bear spray mist puff
@@ -1383,10 +1498,15 @@ class PixelRenderer {
             buffer.addGlowCircle(240, 128, 128, 120, 78, 34, 0.44f * flicker)
         }
 
-        // Stove crackling fire glow
+        // Fireplace crackling fire glow (SW corner wood stove)
         if (state.progress.stoveLit) {
             val stoveFlicker = 0.86f + 0.14f * sin(timeSec * 13.0f)
-            buffer.addGlowCircle(338, 114, 72, 210, 96, 30, 0.58f * stoveFlicker)
+            buffer.addGlowCircle(141, 193, 72, 210, 96, 30, 0.58f * stoveFlicker)
+        }
+        // Kitchen oven warm glow when baking lasagna
+        if (state.prologue.n2CasseroleInOven && !state.prologue.n2CasseroleBaked) {
+            val ovenFlicker = 0.90f + 0.10f * sin(timeSec * 8.0f)
+            buffer.addGlowCircle(339, 92, 38, 225, 130, 48, 0.36f * ovenFlicker)
         }
 
         // CB Radio subtle teal glow
@@ -1398,8 +1518,8 @@ class PixelRenderer {
             buffer.addGlowCircle(202, 70, 24, 55, 155, 115, 0.25f)
         }
 
-        // Jack's directional flashlight cone (always clearly visible when toggled ON!)
-        if (state.flashlightOn) {
+        // Jack's directional flashlight cone (always clearly visible when toggled ON and held!)
+        if (state.flashlightOn && state.droppedItems.none { it.itemId == "flashlight" }) {
             val dirAngle = when (state.facing) {
                 Direction.RIGHT -> 0f
                 Direction.DOWN -> (PI / 2.0).toFloat()

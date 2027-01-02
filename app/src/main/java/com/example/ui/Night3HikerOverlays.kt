@@ -93,12 +93,24 @@ fun DirtyBinocularsOverlay(
                 addOval(androidx.compose.ui.geometry.Rect(rightC.x - r, rightC.y - r, rightC.x + r, rightC.y + r))
             }
 
-            // Fill dusk view behind binoculars
+            // Fill dusk view behind binoculars (matching 8:34 PM twilight sky)
             drawRect(
                 brush = Brush.verticalGradient(
-                    listOf(Color(0xFF15182B), Color(0xFF282B47), Color(0xFF5D465E), Color(0xFF1A2029))
+                    listOf(Color(0xFF121438), Color(0xFF2B2854), Color(0xFF7A4864), Color(0xFF1A2029))
                 )
             )
+            val duskStars = listOf(
+                0.24f to 0.24f, 0.34f to 0.19f, 0.42f to 0.28f, 0.54f to 0.21f,
+                0.66f to 0.26f, 0.74f to 0.18f, 0.29f to 0.36f, 0.61f to 0.33f
+            )
+            duskStars.forEach { (sx, sy) ->
+                drawCircle(Color(0xFFF4ECFF), radius = 2.8f, center = Offset(w * sx, h * sy))
+            }
+            val clouds = listOf(0.20f to 0.40f, 0.48f to 0.34f, 0.64f to 0.44f)
+            clouds.forEach { (cx, cy) ->
+                drawRect(Color(0x993E355C), topLeft = Offset(w * cx, h * cy), size = androidx.compose.ui.geometry.Size(w * 0.16f, 16f))
+                drawRect(Color(0x885D466E), topLeft = Offset(w * cx + 20f, h * cy - 10f), size = androidx.compose.ui.geometry.Size(w * 0.09f, 12f))
+            }
             // Pine tree silhouettes spanning horizon
             var tx = 0f
             var i = 0
@@ -122,13 +134,18 @@ fun DirtyBinocularsOverlay(
                 drawRect(Color(0xFF6B5C49).copy(alpha = dirtAlpha))
             }
 
-            // Outer black binocular mask using even-odd fill
-            val maskPath = Path().apply {
-                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-                addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, h))
-                addOval(androidx.compose.ui.geometry.Rect(leftC.x - r, leftC.y - r, leftC.x + r, leftC.y + r))
-                addOval(androidx.compose.ui.geometry.Rect(rightC.x - r, rightC.y - r, rightC.x + r, rightC.y + r))
+            // Outer black binocular mask using Union + Difference (no black center overlap)
+            val lenses = Path().apply {
+                val left = Path().apply {
+                    addOval(androidx.compose.ui.geometry.Rect(leftC.x - r, leftC.y - r, leftC.x + r, leftC.y + r))
+                }
+                val right = Path().apply {
+                    addOval(androidx.compose.ui.geometry.Rect(rightC.x - r, rightC.y - r, rightC.x + r, rightC.y + r))
+                }
+                op(left, right, androidx.compose.ui.graphics.PathOperation.Union)
             }
+            val fullRect = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, h)) }
+            val maskPath = Path().apply { op(fullRect, lenses, androidx.compose.ui.graphics.PathOperation.Difference) }
             drawPath(maskPath, Color.Black)
 
             // Subtle brass/rubber rings + crosshair ticks
@@ -407,26 +424,6 @@ fun EndingHikerSilentBanner(
                 )
             }
         }
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xCC121622),
-            border = BorderStroke(1.dp, Color(0xFF6A4E56)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(18.dp)
-                .height(48.dp)
-                .testTag("ending_hiker_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "MENÚ",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFE7DCEB),
-                    fontSize = 12.sp
-                )
-            }
-        }
     }
 }
 
@@ -463,26 +460,6 @@ fun EndingBillySuppliesBanner(
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     letterSpacing = 1.5.sp
-                )
-            }
-        }
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xCC121622),
-            border = BorderStroke(1.dp, Color(0xFF9E7B52)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(18.dp)
-                .height(48.dp)
-                .testTag("ending_billy_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "MENÚ",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFE7DCEB),
-                    fontSize = 12.sp
                 )
             }
         }

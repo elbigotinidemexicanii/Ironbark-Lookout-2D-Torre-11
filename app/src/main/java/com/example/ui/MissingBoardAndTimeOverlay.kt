@@ -87,7 +87,7 @@ fun MissingBoardOverlay(
                     )
                 )
                 Text(
-                    text = "PERSONAS DESAPARECIDAS (3)",
+                    text = "NIÑOS DESAPARECIDOS (3)",
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = Color(0xFFE86A5A),
                         fontSize = 10.sp
@@ -181,7 +181,7 @@ private fun MissingPersonCard(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "DESAPARECIDO/A",
+                text = "NIÑO/A DESAPARECIDO/A",
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = Color.White,
                     fontSize = 9.sp,

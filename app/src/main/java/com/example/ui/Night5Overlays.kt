@@ -479,25 +479,6 @@ fun N5OneWeekLaterOverlay(
                 fontSize = 11.sp,
                 letterSpacing = 1.4.sp
             )
-            Surface(
-                onClick = onOpenMenu,
-                color = Color(0xFF141B24),
-                border = BorderStroke(1.dp, Color(0xFF7FA6BD)),
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier
-                    .padding(top = 18.dp)
-                    .height(48.dp)
-                    .testTag("n5_week_later_menu_button")
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 20.dp)) {
-                    Text(
-                        text = "MENÚ",
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFEAF2F8),
-                        fontSize = 12.sp
-                    )
-                }
-            }
         }
     }
 }

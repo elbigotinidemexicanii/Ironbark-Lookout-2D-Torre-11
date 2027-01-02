@@ -342,75 +342,162 @@ fun ThermometerOverlay(
  */
 @Composable
 fun BinocularsSkyOverlay(
+    skyWeather: com.example.game.SkyWeather = com.example.game.SkyWeather.NIGHT_CLEAR,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val bgColor = when (skyWeather) {
+        com.example.game.SkyWeather.DAY_CLEAR -> Color(0xFF5C76B2)
+        com.example.game.SkyWeather.DUSK_CLOUDY -> Color(0xFF181938)
+        com.example.game.SkyWeather.NIGHT_CLOUDY -> Color(0xFF0A101B)
+        com.example.game.SkyWeather.NIGHT_CLEAR -> Color(0xFF06101F)
+    }
+    val statusText = when (skyWeather) {
+        com.example.game.SkyWeather.DAY_CLEAR -> "CIELO DESPEJADO (Clear) — Mañana soleada"
+        com.example.game.SkyWeather.DUSK_CLOUDY -> "ATARDECER NUBLADO (Cloud) — Nubes en el horizonte"
+        com.example.game.SkyWeather.NIGHT_CLOUDY -> "CIELO NUBLADO (Cloud) — Nubes y lluvia ligera"
+        com.example.game.SkyWeather.NIGHT_CLEAR -> "CIELO DESPEJADO (Clear) — Sin nubes ni tormenta"
+    }
+    val badgeBorder = when (skyWeather) {
+        com.example.game.SkyWeather.DAY_CLEAR -> Color(0xFFFFD87A)
+        com.example.game.SkyWeather.DUSK_CLOUDY -> Color(0xFFE09AB8)
+        com.example.game.SkyWeather.NIGHT_CLOUDY -> Color(0xFF8FB0D4)
+        com.example.game.SkyWeather.NIGHT_CLEAR -> Color(0xFF68E8C8)
+    }
+    val pineColor = when (skyWeather) {
+        com.example.game.SkyWeather.DAY_CLEAR -> Color(0xFF2C4238)
+        com.example.game.SkyWeather.DUSK_CLOUDY -> Color(0xFF151829)
+        com.example.game.SkyWeather.NIGHT_CLOUDY,
+        com.example.game.SkyWeather.NIGHT_CLEAR -> Color(0xFF03070D)
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF06101F))
+            .background(bgColor)
             .clickable(onClick = onClose)
             .testTag("binoculars_sky_overlay")
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Starry night sky inside view
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF050B18), Color(0xFF0E203C), Color(0xFF152942))
-                )
-            )
-            // Twinkling clear stars
-            val stars = listOf(
-                0.22f to 0.25f, 0.30f to 0.42f, 0.38f to 0.22f, 0.44f to 0.36f,
-                0.56f to 0.28f, 0.63f to 0.40f, 0.71f to 0.24f, 0.78f to 0.38f,
-                0.26f to 0.56f, 0.48f to 0.52f, 0.68f to 0.55f, 0.34f to 0.30f,
-                0.60f to 0.18f, 0.74f to 0.48f, 0.42f to 0.46f
-            )
-            stars.forEach { (sx, sy) ->
-                drawCircle(Color(0xFFEAF2FF), radius = 3.5f, center = Offset(size.width * sx, size.height * sy))
+            val w = size.width
+            val h = size.height
+            when (skyWeather) {
+                com.example.game.SkyWeather.DAY_CLEAR -> {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color(0xFF5C76B2), Color(0xFF88A4C4), Color(0xFFE4B89E))
+                        )
+                    )
+                    // Subtle pixel-style morning birds
+                    val birds = listOf(0.32f to 0.30f, 0.44f to 0.25f, 0.62f to 0.34f, 0.70f to 0.28f)
+                    birds.forEach { (bx, by) ->
+                        val cx = w * bx
+                        val cy = h * by
+                        drawLine(Color(0xFF23202A), Offset(cx - 12f, cy - 5f), Offset(cx, cy + 2f), strokeWidth = 3f)
+                        drawLine(Color(0xFF23202A), Offset(cx, cy + 2f), Offset(cx + 12f, cy - 5f), strokeWidth = 3f)
+                    }
+                }
+                com.example.game.SkyWeather.DUSK_CLOUDY -> {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color(0xFF121438), Color(0xFF2B2854), Color(0xFF7A4864), Color(0xFFC47A58))
+                        )
+                    )
+                    val duskStars = listOf(
+                        0.24f to 0.24f, 0.34f to 0.19f, 0.42f to 0.28f, 0.54f to 0.21f,
+                        0.66f to 0.26f, 0.74f to 0.18f, 0.29f to 0.36f, 0.61f to 0.33f
+                    )
+                    duskStars.forEach { (sx, sy) ->
+                        drawCircle(Color(0xFFF4ECFF), radius = 3f, center = Offset(w * sx, h * sy))
+                    }
+                    // Drifting dusk clouds matching Tower 11 dusk sky
+                    val clouds = listOf(0.22f to 0.40f, 0.48f to 0.36f, 0.64f to 0.46f, 0.32f to 0.52f)
+                    clouds.forEach { (cx, cy) ->
+                        drawRect(Color(0xB83E355C), topLeft = Offset(w * cx, h * cy), size = androidx.compose.ui.geometry.Size(w * 0.18f, 20f))
+                        drawRect(Color(0xA65D466E), topLeft = Offset(w * cx + 24f, h * cy - 12f), size = androidx.compose.ui.geometry.Size(w * 0.10f, 14f))
+                    }
+                }
+                com.example.game.SkyWeather.NIGHT_CLOUDY -> {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color(0xFF090E1A), Color(0xFF141D2D), Color(0xFF1B2638))
+                        )
+                    )
+                    // Heavy overcast night clouds
+                    val clouds = listOf(0.14f to 0.24f, 0.36f to 0.18f, 0.56f to 0.28f, 0.26f to 0.42f, 0.52f to 0.46f)
+                    clouds.forEach { (cx, cy) ->
+                        drawRect(Color(0xCC242E3D), topLeft = Offset(w * cx, h * cy), size = androidx.compose.ui.geometry.Size(w * 0.22f, 28f))
+                        drawRect(Color(0xBB2F3C4F), topLeft = Offset(w * cx + 28f, h * cy - 14f), size = androidx.compose.ui.geometry.Size(w * 0.13f, 18f))
+                    }
+                    // Light diagonal rain streaks matching outdoor night rain
+                    for (i in 0..28) {
+                        val rx = ((i * 67) % 100) / 100f * w
+                        val ry = ((i * 43) % 80) / 100f * h
+                        drawLine(Color(0x559FB8D4), Offset(rx, ry), Offset(rx + 6f, ry + 20f), strokeWidth = 2f)
+                    }
+                }
+                com.example.game.SkyWeather.NIGHT_CLEAR -> {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color(0xFF050B18), Color(0xFF0E203C), Color(0xFF152942))
+                        )
+                    )
+                    val stars = listOf(
+                        0.22f to 0.25f, 0.30f to 0.42f, 0.38f to 0.22f, 0.44f to 0.36f,
+                        0.56f to 0.28f, 0.63f to 0.40f, 0.71f to 0.24f, 0.78f to 0.38f,
+                        0.26f to 0.56f, 0.48f to 0.52f, 0.68f to 0.55f, 0.34f to 0.30f,
+                        0.60f to 0.18f, 0.74f to 0.48f, 0.42f to 0.46f
+                    )
+                    stars.forEach { (sx, sy) ->
+                        drawCircle(Color(0xFFEAF2FF), radius = 3.5f, center = Offset(w * sx, h * sy))
+                    }
+                    drawCircle(Color(0xFFF5E8C8), radius = 26f, center = Offset(w * 0.62f, h * 0.34f))
+                    drawCircle(Color(0xFF0B1930), radius = 22f, center = Offset(w * 0.64f, h * 0.31f))
+                }
             }
-            // Bright crescent moon
-            drawCircle(Color(0xFFF5E8C8), radius = 26f, center = Offset(size.width * 0.62f, size.height * 0.34f))
-            drawCircle(Color(0xFF0B1930), radius = 22f, center = Offset(size.width * 0.64f, size.height * 0.31f))
 
             // Distant pine ridge
             val ridge = Path().apply {
-                moveTo(0f, size.height)
-                lineTo(0f, size.height * 0.72f)
-                lineTo(size.width * 0.18f, size.height * 0.64f)
-                lineTo(size.width * 0.32f, size.height * 0.70f)
-                lineTo(size.width * 0.52f, size.height * 0.62f)
-                lineTo(size.width * 0.72f, size.height * 0.68f)
-                lineTo(size.width * 0.88f, size.height * 0.61f)
-                lineTo(size.width, size.height * 0.70f)
-                lineTo(size.width, size.height)
+                moveTo(0f, h)
+                lineTo(0f, h * 0.72f)
+                lineTo(w * 0.18f, h * 0.64f)
+                lineTo(w * 0.32f, h * 0.70f)
+                lineTo(w * 0.52f, h * 0.62f)
+                lineTo(w * 0.72f, h * 0.68f)
+                lineTo(w * 0.88f, h * 0.61f)
+                lineTo(w, h * 0.70f)
+                lineTo(w, h)
                 close()
             }
-            drawPath(ridge, Color(0xFF03070D))
+            drawPath(ridge, pineColor)
 
-            // Black double-lens binocular mask cutout
+            // Black double-lens binocular mask cutout (Union + Difference avoids black center overlap)
             val r = size.minDimension * 0.40f
-            val mask = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-                addOval(
-                    androidx.compose.ui.geometry.Rect(
-                        size.width * 0.36f - r,
-                        size.height * 0.50f - r,
-                        size.width * 0.36f + r,
-                        size.height * 0.50f + r
+            val lenses = Path().apply {
+                val left = Path().apply {
+                    addOval(
+                        androidx.compose.ui.geometry.Rect(
+                            w * 0.36f - r,
+                            h * 0.50f - r,
+                            w * 0.36f + r,
+                            h * 0.50f + r
+                        )
                     )
-                )
-                addOval(
-                    androidx.compose.ui.geometry.Rect(
-                        size.width * 0.64f - r,
-                        size.height * 0.50f - r,
-                        size.width * 0.64f + r,
-                        size.height * 0.50f + r
+                }
+                val right = Path().apply {
+                    addOval(
+                        androidx.compose.ui.geometry.Rect(
+                            w * 0.64f - r,
+                            h * 0.50f - r,
+                            w * 0.64f + r,
+                            h * 0.50f + r
+                        )
                     )
-                )
+                }
+                op(left, right, androidx.compose.ui.graphics.PathOperation.Union)
             }
+            val fullRect = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, h)) }
+            val mask = Path().apply { op(fullRect, lenses, androidx.compose.ui.graphics.PathOperation.Difference) }
             drawPath(mask, Color.Black)
         }
 
@@ -424,11 +511,11 @@ fun BinocularsSkyOverlay(
             Box(
                 modifier = Modifier
                     .background(Color(0xD90B1522), RoundedCornerShape(4.dp))
-                    .border(1.5.dp, Color(0xFF68E8C8), RoundedCornerShape(4.dp))
+                    .border(1.5.dp, badgeBorder, RoundedCornerShape(4.dp))
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "CIELO DESPEJADO (Clear) — Sin nubes ni tormenta",
+                    text = statusText,
                     fontFamily = FontFamily.Monospace,
                     color = Color(0xFFD8FFF5),
                     fontWeight = FontWeight.Bold,
@@ -481,25 +568,5 @@ fun Sleep326Overlay(
             letterSpacing = 6.sp,
             modifier = Modifier.align(Alignment.Center)
         )
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xFF14181F),
-            border = BorderStroke(1.dp, Color(0xFF47505E)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp)
-                .height(48.dp)
-                .testTag("sleep_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "MENÚ",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFB8C2CE),
-                    fontSize = 12.sp
-                )
-            }
-        }
     }
 }

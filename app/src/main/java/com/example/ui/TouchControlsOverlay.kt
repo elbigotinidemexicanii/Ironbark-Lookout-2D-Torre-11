@@ -100,6 +100,8 @@ fun TouchControlsOverlay(
     onStealthToggle: () -> Unit,
     onSprintChanged: (Boolean) -> Unit,
     onUseEquippedItem: () -> Unit,
+    onSetDownHeld: () -> Unit = {},
+    onHideUnderBed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val strings = remember(uiState.settings.language) { com.example.game.GameStrings.of(uiState.settings.language) }
@@ -131,7 +133,12 @@ fun TouchControlsOverlay(
         uiState.prologue.dinerStage == com.example.game.DinerStage.EATING_FOOD &&
         uiState.plateOnTable
     val showActionCluster = !overlayBlocking && uiState.activeDialogue == null && uiState.activeChoice == null && !isHighway
-    val hasFlashlight = uiState.prologue.hasFlashlight || uiState.scene == com.example.game.SceneId.TOWER_CABIN
+    val isFlashlightDropped = uiState.droppedItems.any { it.itemId == "flashlight" }
+    val hasFlashlight = (uiState.prologue.hasFlashlight || uiState.scene == com.example.game.SceneId.TOWER_CABIN) && !isFlashlightDropped
+    val canSetDownHeld = uiState.holdingSupplyBox || (uiState.equippedItemId != null && uiState.equippedItemId != "flashlight")
+    val canHideUnderBed = uiState.nearbyInteractable?.id == com.example.game.InteractableId.BED &&
+        !uiState.lyingInBed &&
+        uiState.prologue.nightShiftStage != com.example.game.NightShiftStage.FIN_HIDE_UNDER_BED
     val contextLabel = when {
         uiState.drivingInLot -> "BAJAR / ESTACIONAR"
         canEatSeated -> "COMER Y BEBER"
@@ -211,15 +218,29 @@ fun TouchControlsOverlay(
                     }
                 }
 
-                // Hold-to-sprint CORRER button during finale chase sequences
-                if (isChaseStage) {
+                // Always-available hold-to-sprint CORRER button whenever movement is enabled
+                if (!hideMovePad) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .height(48.dp)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(if (uiState.isSprinting) Color(0xFFE04B3E) else Color(0xE68F251F))
-                            .border(2.dp, if (uiState.isSprinting) Color(0xFFFFE1DC) else Color(0xFFFFA59E), RoundedCornerShape(24.dp))
+                            .background(
+                                when {
+                                    uiState.isSprinting -> Color(0xFFE04B3E)
+                                    isChaseStage -> Color(0xE68F251F)
+                                    else -> SlatePanel
+                                }
+                            )
+                            .border(
+                                2.dp,
+                                when {
+                                    uiState.isSprinting -> Color(0xFFFFE1DC)
+                                    isChaseStage -> Color(0xFFFFA59E)
+                                    else -> SlateBorder
+                                },
+                                RoundedCornerShape(24.dp)
+                            )
                             .pointerInput(Unit) {
                                 awaitEachGesture {
                                     awaitFirstDown(requireUnconsumed = false)
@@ -230,27 +251,93 @@ fun TouchControlsOverlay(
                                     onSprintChanged(false)
                                 }
                             }
-                            .padding(horizontal = 18.dp)
+                            .padding(horizontal = 16.dp)
                             .testTag("sprint_button")
                             .semantics { contentDescription = "Mantener presionado para correr" }
                     ) {
                         Text(
                             text = if (uiState.isSprinting) "CORRIENDO" else "CORRER",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color(0xFFFFF2F0),
-                                fontSize = 12.sp
+                                color = if (uiState.isSprinting || isChaseStage) Color(0xFFFFF2F0) else ParchmentText,
+                                fontSize = 11.sp
                             )
                         )
                     }
                 }
 
-                // Secondary row: USAR (equipped item) + LINTE (Flashlight)
+                // Secondary row: ESCONDERSE (bed) + BAJAR (held item/box) + USAR (equipped item) + LINTE (Flashlight)
                 val equippedId = uiState.equippedItemId
-                if (hasFlashlight || equippedId != null) {
+                if (hasFlashlight || equippedId != null || canSetDownHeld || canHideUnderBed) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        if (canHideUnderBed) {
+                            Surface(
+                                onClick = onHideUnderBed,
+                                shape = RoundedCornerShape(24.dp),
+                                color = Color(0xE6222C3A),
+                                border = androidx.compose.foundation.BorderStroke(2.dp, AmberGlow),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("hide_under_bed_button")
+                                    .semantics { contentDescription = "Esconderse debajo de la cama" }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Hotel,
+                                        contentDescription = null,
+                                        tint = AmberBright,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "ESCONDERSE",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.sp,
+                                            color = AmberBright
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        if (canSetDownHeld) {
+                            Surface(
+                                onClick = onSetDownHeld,
+                                shape = RoundedCornerShape(24.dp),
+                                color = Color(0xE64B3828),
+                                border = androidx.compose.foundation.BorderStroke(2.dp, AmberGlow),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("set_down_held_button")
+                                    .semantics { contentDescription = "Bajar objeto al suelo" }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.PanTool,
+                                        contentDescription = null,
+                                        tint = AmberBright,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = "BAJAR",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.sp,
+                                            color = AmberBright
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
                         if (equippedId != null) {
                             val shortItemLabel = when (equippedId) {
                                 "bear_spray" -> "AEROSOL"

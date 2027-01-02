@@ -217,14 +217,19 @@ fun BinocularsShadowsOverlay(
             // Shadow person 2 (following slightly behind)
             drawShadowPerson(baseX - 24f, groundY + bob2)
 
-            // Binocular double-lens matte mask
+            // Binocular double-lens matte mask (Union + Difference avoids black overlap in middle)
             val r = size.minDimension * 0.40f
-            val mask = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(Rect(0f, 0f, size.width, size.height))
-                addOval(Rect(size.width * 0.36f - r, size.height * 0.50f - r, size.width * 0.36f + r, size.height * 0.50f + r))
-                addOval(Rect(size.width * 0.64f - r, size.height * 0.50f - r, size.width * 0.64f + r, size.height * 0.50f + r))
+            val lenses = Path().apply {
+                val left = Path().apply {
+                    addOval(Rect(size.width * 0.36f - r, size.height * 0.50f - r, size.width * 0.36f + r, size.height * 0.50f + r))
+                }
+                val right = Path().apply {
+                    addOval(Rect(size.width * 0.64f - r, size.height * 0.50f - r, size.width * 0.64f + r, size.height * 0.50f + r))
+                }
+                op(left, right, androidx.compose.ui.graphics.PathOperation.Union)
             }
+            val fullRect = Path().apply { addRect(Rect(0f, 0f, size.width, size.height)) }
+            val mask = Path().apply { op(fullRect, lenses, androidx.compose.ui.graphics.PathOperation.Difference) }
             drawPath(mask, Color.Black)
         }
 
@@ -585,6 +590,7 @@ fun BinocularsSmokeOverlay(
 ) {
     // pan = -1.0 (Oeste), 0.0 (Norte - smoke!), +1.0 (Este)
     var pan by remember { mutableFloatStateOf(-0.65f) }
+    var zoom by remember { mutableFloatStateOf(1.0f) }
     val nearNorth = abs(pan) < 0.28f
 
     val infinite = rememberInfiniteTransition(label = "smoke_rise")
@@ -608,7 +614,7 @@ fun BinocularsSmokeOverlay(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val shiftX = -pan * w * 0.42f
+            val shiftX = -pan * w * 0.42f * zoom
 
             // Bright morning forest sky
             drawRect(
@@ -617,13 +623,13 @@ fun BinocularsSmokeOverlay(
                 )
             )
 
-            // Distant pine mountain ridges shifting smoothly with pan
+            // Distant pine mountain ridges shifting smoothly with pan & zoom
             val ridge = Path().apply {
                 moveTo(0f, h)
                 lineTo(0f, h * 0.56f)
                 for (i in -4..28) {
-                    val rx = w * (i / 20f) + shiftX
-                    val ry = h * (0.50f + (abs(i) % 3) * 0.03f)
+                    val rx = w * 0.5f + (w * (i / 20f - 0.5f)) * zoom + shiftX
+                    val ry = h * 0.52f + ((abs(i) % 3) * 0.03f - 0.02f) * h * zoom
                     lineTo(rx, ry)
                 }
                 lineTo(w, h)
@@ -636,9 +642,9 @@ fun BinocularsSmokeOverlay(
             val smokeBaseY = h * 0.58f
             for (i in 0..8) {
                 val t = ((rise + i / 9f) % 1f)
-                val sx = smokeX + sin(t * 7f + i) * 14f + t * 18f
-                val sy = smokeBaseY - t * h * 0.36f
-                val rad = 16f + t * 34f
+                val sx = smokeX + (sin(t * 7f + i) * 14f + t * 18f) * zoom
+                val sy = smokeBaseY - t * h * 0.36f * zoom
+                val rad = (16f + t * 34f) * zoom
                 drawCircle(
                     color = Color(0xFF9EA6AD).copy(alpha = (1f - t * 0.72f) * 0.85f),
                     radius = rad,
@@ -648,24 +654,29 @@ fun BinocularsSmokeOverlay(
 
             // Foreground pine trees
             for (i in -3..14) {
-                val px = w * (i / 10f) + shiftX * 1.15f
+                val px = w * 0.5f + (w * (i / 10f - 0.5f)) * zoom + shiftX * 1.15f
                 val p = Path().apply {
                     moveTo(px, h * 0.54f + (abs(i) % 3) * 18f)
-                    lineTo(px - 46f, h)
-                    lineTo(px + 46f, h)
+                    lineTo(px - 46f * zoom, h)
+                    lineTo(px + 46f * zoom, h)
                     close()
                 }
                 drawPath(p, Color(0xFF1F382E))
             }
 
-            // Black double-lens binocular mask
+            // Black double-lens binocular mask (Union + Difference eliminates black overlap in center)
             val r = size.minDimension * 0.40f
-            val mask = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(Rect(0f, 0f, w, h))
-                addOval(Rect(w * 0.36f - r, h * 0.50f - r, w * 0.36f + r, h * 0.50f + r))
-                addOval(Rect(w * 0.64f - r, h * 0.50f - r, w * 0.64f + r, h * 0.50f + r))
+            val lenses = Path().apply {
+                val left = Path().apply {
+                    addOval(Rect(w * 0.36f - r, h * 0.50f - r, w * 0.36f + r, h * 0.50f + r))
+                }
+                val right = Path().apply {
+                    addOval(Rect(w * 0.64f - r, h * 0.50f - r, w * 0.64f + r, h * 0.50f + r))
+                }
+                op(left, right, androidx.compose.ui.graphics.PathOperation.Union)
             }
+            val fullRect = Path().apply { addRect(Rect(0f, 0f, w, h)) }
+            val mask = Path().apply { op(fullRect, lenses, androidx.compose.ui.graphics.PathOperation.Difference) }
             drawPath(mask, Color.Black)
         }
 
@@ -684,7 +695,7 @@ fun BinocularsSmokeOverlay(
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         ) {
             Text(
-                text = heading,
+                text = "$heading  ·  x${"%.1f".format(zoom)}",
                 fontFamily = FontFamily.Monospace,
                 color = if (nearNorth) Color(0xFFFFE5A6) else Color.White,
                 fontWeight = FontWeight.Bold,
@@ -692,14 +703,77 @@ fun BinocularsSmokeOverlay(
             )
         }
 
-        // Bottom pan slider + confirm button
+        // Left / Right pan arrow buttons (48dp touch targets)
+        Surface(
+            onClick = { pan = (pan - 0.22f).coerceIn(-1f, 1f) },
+            color = Color(0xCC0E1A1E),
+            border = BorderStroke(1.5.dp, Color(0xFF68E8C8)),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 18.dp)
+                .width(52.dp)
+                .height(52.dp)
+                .testTag("bino_pan_left_button")
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("◄", fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Surface(
+            onClick = { pan = (pan + 0.22f).coerceIn(-1f, 1f) },
+            color = Color(0xCC0E1A1E),
+            border = BorderStroke(1.5.dp, Color(0xFF68E8C8)),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 18.dp)
+                .width(52.dp)
+                .height(52.dp)
+                .testTag("bino_pan_right_button")
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("►", fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // Bottom controls: zoom (- / +), pan slider (W <-> E), and confirm north button
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 20.dp),
+                .padding(bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Surface(
+                onClick = { zoom = (zoom - 0.25f).coerceIn(1.0f, 2.25f) },
+                color = Color(0xCC0E1A1E),
+                border = BorderStroke(1.5.dp, Color.White),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier
+                    .width(48.dp)
+                    .height(48.dp)
+                    .testTag("smoke_zoom_out_button")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("−", fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Surface(
+                onClick = { zoom = (zoom + 0.25f).coerceIn(1.0f, 2.25f) },
+                color = Color(0xCC0E1A1E),
+                border = BorderStroke(1.5.dp, Color.White),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier
+                    .width(48.dp)
+                    .height(48.dp)
+                    .testTag("smoke_zoom_in_button")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("+", fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
             Text("W", fontFamily = FontFamily.Monospace, color = Color.White, fontWeight = FontWeight.Bold)
             Slider(
                 value = pan,
@@ -710,12 +784,10 @@ fun BinocularsSmokeOverlay(
                     activeTrackColor = Color(0xFF68E8C8)
                 ),
                 modifier = Modifier
-                    .width(200.dp)
+                    .width(170.dp)
                     .testTag("smoke_pan_slider")
             )
             Text("E", fontFamily = FontFamily.Monospace, color = Color.White, fontWeight = FontWeight.Bold)
-
-            Spacer(modifier = Modifier.width(6.dp))
 
             if (nearNorth) {
                 Surface(
@@ -727,7 +799,7 @@ fun BinocularsSmokeOverlay(
                         .height(48.dp)
                         .testTag("confirm_smoke_north_button")
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                         Text(
                             text = "CONFIRMAR HUMO AL NORTE",
                             fontFamily = FontFamily.Monospace,

@@ -23,24 +23,24 @@ object BillyOfficeScript {
     val missingPersons = listOf(
         MissingPersonInfo(
             id = 0,
-            name = "ELENA VARGAS",
-            age = "27 años",
+            name = "MATEO RIVAS",
+            age = "9 años",
             lastSeen = "Lacey Trail · 4 mayo",
-            details = "Chaqueta azul y mochila roja. No volvió a su campamento antes del anochecer."
+            details = "Chamarra azul y gorra roja. Se separó de su familia cerca del mirador antes del anochecer."
         ),
         MissingPersonInfo(
             id = 1,
-            name = "DANIEL MERCER",
-            age = "34 años",
+            name = "LUCÍA MORALES",
+            age = "7 años",
             lastSeen = "Gold Creek · 19 abril",
-            details = "Gorra verde y botas de cuero. Su linterna apareció junto al puente de madera."
+            details = "Suéter mostaza y trenzas castañas. Su mochila pequeña apareció junto al puente de madera."
         ),
         MissingPersonInfo(
             id = 2,
-            name = "SOFÍA HALL",
-            age = "22 años",
+            name = "TOMÁS HERRERA",
+            age = "11 años",
             lastSeen = "Torre 11 (Norte) · 29 marzo",
-            details = "Abrigo mostaza y cámara fotográfica. Desapareció media milla al norte del mirador."
+            details = "Sudadera verde y gorra gris. Desapareció media milla al norte siguiendo el sendero."
         )
     )
 

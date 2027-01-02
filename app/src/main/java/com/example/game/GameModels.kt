@@ -25,6 +25,25 @@ enum class SceneId(val displayTitle: String) {
     CAMPSITE_NIGHT("CAMPAMENTO")
 }
 
+enum class SkyWeather {
+    DAY_CLEAR,
+    DUSK_CLOUDY,
+    NIGHT_CLOUDY,
+    NIGHT_CLEAR
+}
+
+fun resolveSkyWeather(state: GameUiState): SkyWeather {
+    val pr = state.prologue
+    val ord = pr.nightShiftStage.ordinal
+    return when {
+        pr.isDay2 && !pr.after907Return && ord < NightShiftStage.N3_ENDING_834.ordinal -> SkyWeather.DAY_CLEAR
+        ord in NightShiftStage.N3_ENDING_834.ordinal..NightShiftStage.N5_TURN_OFF_LIGHT_SLEEP.ordinal -> SkyWeather.DUSK_CLOUDY
+        ord in NightShiftStage.N2_NEED_FIREWOOD.ordinal..NightShiftStage.N2_ENDING_227.ordinal -> SkyWeather.NIGHT_CLOUDY
+        ord >= NightShiftStage.N5_TWO_NIGHTS_CARD.ordinal -> SkyWeather.NIGHT_CLOUDY
+        else -> SkyWeather.NIGHT_CLEAR
+    }
+}
+
 enum class NightShiftStage {
     NONE,
     CONNOR_ASK_FIRE,
@@ -291,6 +310,7 @@ enum class InteractableId {
     DINER_BOOTH_BOTTOM,
     DINER_COUNTER,
     DINER_CUSTOMER_1,
+    DINER_CUSTOMER_MID,
     DINER_CUSTOMER_2,
     DINER_CUSTOMER_3,
     DINER_BATHROOM_DOOR,
@@ -360,6 +380,7 @@ enum class InteractableId {
     CABIN_BEAR_SPRAY,
     CABIN_MICROWAVE,
     CABIN_SINK,
+    CABIN_KITCHEN_OVEN,
     BASE_TO_CROSSROADS,
     GOLD_BEAR_SIGN,
     GOLD_EXIT_EAST,
@@ -432,7 +453,7 @@ data class GameSettings(
     val controlsOpacity: Float = 0.72f,
     val hapticsEnabled: Boolean = true,
     val ambientSubtitlesEnabled: Boolean = true,
-    val storyHelpEnabled: Boolean = true,
+    val storyHelpEnabled: Boolean = false,
     val language: AppLanguage = AppLanguage.ES
 )
 
@@ -677,7 +698,7 @@ data class GameUiState(
     val drivingInLot: Boolean = false,
     val camperLotX: Float = 66f,
     val camperLotY: Float = 198f,
-    val barbaraX: Float = 192f,
+    val barbaraX: Float = 148f,
     val barbaraY: Float = 66f,
     val barbaraTargetX: Float = 192f,
     val barbaraTargetY: Float = 66f,
@@ -758,6 +779,7 @@ data class GameUiState(
     val showCultBinoculars: Boolean = false,
     val showCultCamera: Boolean = false,
     val showUnderBedMic: Boolean = false,
+    val underBedForced: Boolean = true,
     val showOuthouseHideMic: Boolean = false,
     val showFinCaughtGameOver: Boolean = false,
     val finCaughtReason: String = "",

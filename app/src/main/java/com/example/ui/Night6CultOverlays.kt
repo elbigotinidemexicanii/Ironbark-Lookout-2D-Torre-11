@@ -363,12 +363,17 @@ fun CultBinocularsOverlay(
             val leftCx = w * 0.36f
             val rightCx = w * 0.64f
             val cy = h * 0.50f
-            val bgMask = Path().apply {
-                addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, h))
-                addOval(androidx.compose.ui.geometry.Rect(leftCx - r, cy - r, leftCx + r, cy + r))
-                addOval(androidx.compose.ui.geometry.Rect(rightCx - r, cy - r, rightCx + r, cy + r))
-                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+            val lenses = Path().apply {
+                val left = Path().apply {
+                    addOval(androidx.compose.ui.geometry.Rect(leftCx - r, cy - r, leftCx + r, cy + r))
+                }
+                val right = Path().apply {
+                    addOval(androidx.compose.ui.geometry.Rect(rightCx - r, cy - r, rightCx + r, cy + r))
+                }
+                op(left, right, androidx.compose.ui.graphics.PathOperation.Union)
             }
+            val fullRect = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, h)) }
+            val bgMask = Path().apply { op(fullRect, lenses, androidx.compose.ui.graphics.PathOperation.Difference) }
             drawPath(bgMask, Color.Black)
 
             // Center binocular reticle ticks (like Images 1 & 2)

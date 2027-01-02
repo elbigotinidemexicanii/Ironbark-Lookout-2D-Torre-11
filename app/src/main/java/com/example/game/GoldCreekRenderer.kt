@@ -153,8 +153,10 @@ object GoldCreekRenderer {
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
             timeSec = timeSec,
-            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
-            sprayMistTimer = state.sprayMistTimer
+            holdingBearSpray = false,
+            sprayMistTimer = state.sprayMistTimer,
+            hasFlashlightInLeftHand = state.prologue.hasFlashlight && state.droppedItems.none { it.itemId == "flashlight" },
+            equippedRightItemId = state.equippedItemId?.takeIf { it != "flashlight" }
         )
 
         state.nearbyInteractable?.let { target ->
@@ -171,7 +173,7 @@ object GoldCreekRenderer {
         } else {
             buf.applyTintMultiply(0.92f, 0.86f, 0.80f)
         }
-        if (state.flashlightOn) {
+        if (state.flashlightOn && state.droppedItems.none { it.itemId == "flashlight" }) {
             val dirAngle = when (state.facing) {
                 Direction.RIGHT -> 0f
                 Direction.DOWN -> (PI / 2.0).toFloat()
@@ -270,17 +272,14 @@ object GoldCreekRenderer {
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
             timeSec = timeSec,
-            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
-            sprayMistTimer = state.sprayMistTimer
+            holdingBearSpray = false,
+            sprayMistTimer = state.sprayMistTimer,
+            hasFlashlightInLeftHand = state.prologue.hasFlashlight && state.droppedItems.none { it.itemId == "flashlight" },
+            equippedRightItemId = state.equippedItemId?.takeIf { it != "flashlight" }
         )
-        if (pr.hasCampPot && !pr.campFireExtinguished && state.droppedItems.none { it.itemId == "camp_pot" }) {
-            val px = state.playerX.roundToInt() + if (state.facing == Direction.LEFT) -9 else 5
-            val py = state.playerY.roundToInt() - 12
-            buf.fillRect(px, py, 7, 6, 0xFF9EA8B4.toInt())
-            if (pr.campPotFilled) {
-                buf.fillRect(px + 1, py + 1, 5, 2, 0xFF4EA8DE.toInt()) // blue water!
-            }
-            buf.rectBorder(px, py, 7, 6, 0xFF24282E.toInt())
+        if (pr.hasCampPot && state.equippedItemId != "camp_pot" && state.droppedItems.none { it.itemId == "camp_pot" }) {
+            // Only show water fill indicator on carried pot when equipped via drawJackSprite;
+            // keep subtle pot in hand only if not explicitly dropped or unequipped
         }
 
         state.nearbyInteractable?.let { target ->
@@ -298,7 +297,7 @@ object GoldCreekRenderer {
             val f = 0.88f + 0.12f * sin(timeSec * 11f)
             buf.addGlowCircle(fx, fy, 88, 225, 118, 38, 0.65f * f)
         }
-        if (state.flashlightOn) {
+        if (state.flashlightOn && state.droppedItems.none { it.itemId == "flashlight" }) {
             val dirAngle = when (state.facing) {
                 Direction.RIGHT -> 0f
                 Direction.DOWN -> (PI / 2.0).toFloat()

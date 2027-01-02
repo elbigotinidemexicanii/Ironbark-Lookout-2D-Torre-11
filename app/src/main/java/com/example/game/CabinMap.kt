@@ -26,18 +26,22 @@ object CabinMap {
     const val SPAWN_X = 240f
     const val SPAWN_Y = 150f
 
-    // Props (visual + solid collision rectangles)
-    val DESK_RECT = PixelRect(160f, 66f, 88f, 22f)
-    val MAP_TABLE_RECT = PixelRect(266f, 66f, 52f, 22f)
-    val BED_RECT = PixelRect(126f, 84f, 28f, 50f)
-    val CLOSET_RECT = PixelRect(126f, 174f, 28f, 38f)
-    val STOVE_RECT = PixelRect(326f, 96f, 28f, 28f)
-    val COUNTER_RECT = PixelRect(328f, 130f, 26f, 38f)
-    val FRIDGE_RECT = PixelRect(324f, 176f, 30f, 36f)
-    val SINK_RECT = PixelRect(190f, 198f, 26f, 16f)
+    // Props (visual + solid collision rectangles) — logical zoned Tower 11 layout:
+    // North: Work desk (Radio CB + PC + Phone) & Map table
+    // West: Bedroom & Heating (Bed -> Closet -> Wood Fireplace/Chimney)
+    // East: Kitchen Line (Stove w/ integrated Oven -> Counter/Coffee/Microwave -> Sink -> Fridge)
+    val DESK_RECT = PixelRect(164f, 66f, 88f, 22f)
+    val MAP_TABLE_RECT = PixelRect(264f, 66f, 52f, 22f)
+    val BED_RECT = PixelRect(126f, 76f, 30f, 48f)
+    val CLOSET_RECT = PixelRect(126f, 134f, 26f, 34f)
+    val STOVE_RECT = PixelRect(126f, 178f, 30f, 30f) // Wood-burning heating fireplace/chimney (SW)
+    val KITCHEN_STOVE_RECT = PixelRect(324f, 78f, 30f, 28f) // Cooking stove w/ integrated oven (NE)
+    val COUNTER_RECT = PixelRect(326f, 110f, 28f, 36f) // Coffee maker + Microwave
+    val SINK_RECT = PixelRect(326f, 150f, 28f, 24f) // Kitchen sink/lavamanos
+    val FRIDGE_RECT = PixelRect(324f, 178f, 30f, 34f) // Fridge at end of kitchen line
     val DOOR_RECT = PixelRect(224f, 208f, 32f, 12f)
-    val RUG_RECT = PixelRect(198f, 122f, 84f, 44f)
-    val STOOL_RECT = PixelRect(184f, 96f, 14f, 10f)
+    val RUG_RECT = PixelRect(198f, 124f, 84f, 44f)
+    val STOOL_RECT = PixelRect(190f, 96f, 14f, 10f)
 
     // Solid collision obstacles inside the cabin
     val colliders: List<PixelRect> = listOf(
@@ -46,7 +50,9 @@ object CabinMap {
         BED_RECT,
         CLOSET_RECT,
         STOVE_RECT,
+        KITCHEN_STOVE_RECT,
         COUNTER_RECT,
+        SINK_RECT,
         FRIDGE_RECT
     )
 
@@ -56,7 +62,7 @@ object CabinMap {
             id = InteractableId.RADIO_DESK,
             label = "Radio CB",
             kind = ActionKind.RADIO,
-            zone = PixelRect(154f, 80f, 34f, 26f),
+            zone = PixelRect(158f, 80f, 34f, 26f),
             promptOffsetX = -6f,
             promptOffsetY = -18f
         ),
@@ -64,35 +70,35 @@ object CabinMap {
             id = InteractableId.CABIN_COMPUTER,
             label = "Computadora",
             kind = ActionKind.EYE,
-            zone = PixelRect(188f, 80f, 34f, 26f),
+            zone = PixelRect(192f, 80f, 34f, 26f),
             promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.PHONE,
             label = "Teléfono",
             kind = ActionKind.PHONE,
-            zone = PixelRect(222f, 80f, 28f, 26f),
+            zone = PixelRect(226f, 80f, 28f, 26f),
             promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.PARK_MAP,
             label = "Pizarrón / Mapa",
             kind = ActionKind.EYE,
-            zone = PixelRect(262f, 80f, 58f, 26f),
+            zone = PixelRect(260f, 80f, 56f, 26f),
             promptOffsetY = -18f
         ),
         Interactable(
             id = InteractableId.CABIN_SUITCASE_SPOT,
             label = "Dejar maleta",
             kind = ActionKind.HAND,
-            zone = PixelRect(156f, 126f, 38f, 34f),
+            zone = PixelRect(160f, 124f, 34f, 30f),
             promptOffsetY = -10f
         ),
         Interactable(
             id = InteractableId.BED,
             label = "Cama",
             kind = ActionKind.BED,
-            zone = PixelRect(146f, 86f, 18f, 48f),
+            zone = PixelRect(148f, 78f, 20f, 46f),
             promptOffsetX = -14f,
             promptOffsetY = -10f
         ),
@@ -100,31 +106,55 @@ object CabinMap {
             id = InteractableId.CLOSET,
             label = "Clóset",
             kind = ActionKind.CLOSET,
-            zone = PixelRect(146f, 174f, 18f, 36f),
+            zone = PixelRect(146f, 134f, 20f, 34f),
             promptOffsetX = -14f,
             promptOffsetY = -10f
         ),
         Interactable(
             id = InteractableId.STOVE,
-            label = "Estufa",
+            label = "Chimenea",
             kind = ActionKind.FIRE,
-            zone = PixelRect(310f, 94f, 22f, 32f),
-            promptOffsetX = 12f,
+            zone = PixelRect(148f, 176f, 24f, 32f),
+            promptOffsetX = -12f,
             promptOffsetY = -12f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_KITCHEN_OVEN,
+            label = "Estufa / Horno",
+            kind = ActionKind.FOOD,
+            zone = PixelRect(306f, 78f, 24f, 28f),
+            promptOffsetX = 12f,
+            promptOffsetY = -10f
         ),
         Interactable(
             id = InteractableId.COFFEE_MAKER,
             label = "Cafetera",
             kind = ActionKind.COFFEE,
-            zone = PixelRect(312f, 130f, 22f, 38f),
+            zone = PixelRect(308f, 108f, 22f, 20f),
+            promptOffsetX = 12f,
+            promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_MICROWAVE,
+            label = "Microondas",
+            kind = ActionKind.FOOD,
+            zone = PixelRect(308f, 128f, 22f, 20f),
+            promptOffsetX = 12f,
+            promptOffsetY = -10f
+        ),
+        Interactable(
+            id = InteractableId.CABIN_SINK,
+            label = "Lavamanos",
+            kind = ActionKind.WATER,
+            zone = PixelRect(308f, 150f, 22f, 24f),
             promptOffsetX = 12f,
             promptOffsetY = -10f
         ),
         Interactable(
             id = InteractableId.FRIDGE,
-            label = "Nevera",
+            label = "Refrigerador",
             kind = ActionKind.FRIDGE,
-            zone = PixelRect(308f, 176f, 22f, 36f),
+            zone = PixelRect(306f, 178f, 24f, 34f),
             promptOffsetX = 12f,
             promptOffsetY = -10f
         ),
@@ -146,14 +176,14 @@ object CabinMap {
             id = InteractableId.WINDOW_NORTH,
             label = "Ventana N",
             kind = ActionKind.EYE,
-            zone = PixelRect(126f, 64f, 32f, 16f),
+            zone = PixelRect(126f, 64f, 32f, 12f),
             promptOffsetY = -14f
         ),
         Interactable(
             id = InteractableId.WINDOW_WEST,
             label = "Ventana O",
             kind = ActionKind.EYE,
-            zone = PixelRect(124f, 138f, 16f, 32f),
+            zone = PixelRect(124f, 122f, 16f, 14f),
             promptOffsetX = -6f,
             promptOffsetY = -8f
         ),
@@ -161,7 +191,7 @@ object CabinMap {
             id = InteractableId.WINDOW_EAST,
             label = "Ventana E",
             kind = ActionKind.EYE,
-            zone = PixelRect(340f, 66f, 16f, 28f),
+            zone = PixelRect(340f, 66f, 16f, 12f),
             promptOffsetX = 6f,
             promptOffsetY = -10f
         ),
@@ -169,65 +199,50 @@ object CabinMap {
             id = InteractableId.CABIN_GAS_CAN,
             label = "Bidón de gasolina",
             kind = ActionKind.HAND,
-            zone = PixelRect(156f, 178f, 30f, 26f),
+            zone = PixelRect(166f, 182f, 26f, 24f),
             promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.CABIN_MATCHES,
             label = "Cerillos",
             kind = ActionKind.FIRE,
-            zone = PixelRect(290f, 178f, 30f, 26f),
+            zone = PixelRect(190f, 182f, 24f, 24f),
             promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.CABIN_COMPASS,
             label = "Brújula",
             kind = ActionKind.EYE,
-            zone = PixelRect(262f, 108f, 28f, 24f),
+            zone = PixelRect(262f, 108f, 26f, 22f),
             promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.CABIN_BINOCULARS,
             label = "Binoculares",
             kind = ActionKind.EYE,
-            zone = PixelRect(192f, 168f, 28f, 24f),
+            zone = PixelRect(202f, 174f, 26f, 22f),
             promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.CABIN_WIND_METER,
             label = "Medidor de aire",
             kind = ActionKind.EYE,
-            zone = PixelRect(272f, 142f, 28f, 24f),
+            zone = PixelRect(272f, 142f, 26f, 24f),
             promptOffsetY = -12f
         ),
         Interactable(
             id = InteractableId.CABIN_THERMOMETER,
             label = "Termómetro",
             kind = ActionKind.EYE,
-            zone = PixelRect(288f, 194f, 28f, 20f),
+            zone = PixelRect(288f, 194f, 24f, 20f),
             promptOffsetY = -8f
         ),
         Interactable(
             id = InteractableId.CABIN_BEAR_SPRAY,
             label = "Aerosol contra osos",
             kind = ActionKind.HAND,
-            zone = PixelRect(228f, 108f, 30f, 24f),
+            zone = PixelRect(228f, 108f, 26f, 22f),
             promptOffsetY = -12f
-        ),
-        Interactable(
-            id = InteractableId.CABIN_MICROWAVE,
-            label = "Microondas",
-            kind = ActionKind.FOOD,
-            zone = PixelRect(306f, 128f, 28f, 44f),
-            promptOffsetX = 12f,
-            promptOffsetY = -10f
-        ),
-        Interactable(
-            id = InteractableId.CABIN_SINK,
-            label = "Lavamanos",
-            kind = ActionKind.WATER,
-            zone = PixelRect(184f, 186f, 36f, 28f),
-            promptOffsetY = -10f
         )
     )
 

@@ -160,6 +160,8 @@ private fun rememberMicLevel(active: Boolean): Pair<Float, Boolean> {
 fun UnderBedMicOverlay(
     onCaughtByNoise: () -> Unit,
     onCultistLeft: () -> Unit,
+    allowExit: Boolean = false,
+    onExit: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var elapsed by remember { mutableFloatStateOf(0f) }
@@ -173,7 +175,8 @@ fun UnderBedMicOverlay(
         else -> 2
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(allowExit) {
+        if (allowExit) return@LaunchedEffect
         while (elapsed < 20f) {
             delay(100L)
             elapsed += 0.1f
@@ -207,14 +210,14 @@ fun UnderBedMicOverlay(
                 drawLine(Color(0xFF080B10), Offset(0f, fy), Offset(w, fy), 2f)
             }
             // Faint blue doorway light opening when cultist is inside
-            val doorAlpha = if (phase == 1) 0.55f else 0.16f
+            val doorAlpha = if (!allowExit && phase == 1) 0.55f else 0.16f
             drawRect(
                 Color(0xFF3E78BA).copy(alpha = doorAlpha),
                 Offset(w * 0.42f, floorTop),
                 Size(w * 0.16f, h * 0.24f)
             )
-            // Cultist heavy boots pacing across cabin floor during phase 1
-            if (phase == 1) {
+            // Cultist heavy boots pacing across cabin floor during phase 1 (only in forced ambush)
+            if (!allowExit && phase == 1) {
                 val paceX = w * (0.50f + sin(elapsed * 1.15f) * 0.22f)
                 val stepY = floorTop + h * 0.24f + sin(elapsed * 4.2f) * 6f
                 drawRect(Color(0xFF030508), Offset(paceX - 24f, stepY - 120f), Size(48f, 124f))
@@ -235,23 +238,56 @@ fun UnderBedMicOverlay(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = when (phase) {
-                    0 -> "ESCUCHAS PASOS SUBIENDO LAS ESCALERAS..."
-                    1 -> "¡NO HAGAS RUIDO! ESTÁ REVISANDO LA TORRE"
-                    else -> "SE ESTÁ ALEJANDO..."
+                text = if (allowExit) {
+                    "ESCONDIDO DEBAJO DE LA CAMA"
+                } else {
+                    when (phase) {
+                        0 -> "ESCUCHAS PASOS SUBIENDO LAS ESCALERAS..."
+                        1 -> "¡NO HAGAS RUIDO! ESTÁ REVISANDO LA TORRE"
+                        else -> "SE ESTÁ ALEJANDO..."
+                    }
                 },
                 fontFamily = FontFamily.Monospace,
-                color = if (phase == 1) Color(0xFFFF8F82) else Color(0xFFB6C8DB),
+                color = if (!allowExit && phase == 1) Color(0xFFFF8F82) else Color(0xFFB6C8DB),
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Restante: ${(20f - elapsed).coerceAtLeast(0f).toInt()}s",
+                text = if (allowExit) {
+                    "Micrófono activo — sal cuando quieras"
+                } else {
+                    "Restante: ${(20f - elapsed).coerceAtLeast(0f).toInt()}s"
+                },
                 fontFamily = FontFamily.Monospace,
                 color = Color(0xFF7D8C9E),
                 fontSize = 10.sp
             )
+        }
+
+        if (allowExit) {
+            Surface(
+                onClick = onExit,
+                color = Color(0xE6142A33),
+                border = BorderStroke(1.5.dp, Color.White),
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.displayCutout)
+                    .padding(top = 14.dp, end = 18.dp)
+                    .height(48.dp)
+                    .testTag("under_bed_exit_button")
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 18.dp)) {
+                    Text(
+                        text = "SALIR",
+                        fontFamily = FontFamily.Monospace,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
 
         // Horizontal white-outlined mic meter at bottom

@@ -186,6 +186,12 @@ private fun IronbarkApp(
                         onComplete = { viewModel.finishIntroSequence() }
                     )
                 } else {
+                    if (uiState.sleepyEffect) {
+                        com.example.ui.SleepyEyelidOverlay()
+                    }
+                    if (uiState.sleeplessEffect && uiState.screen == AppScreen.PLAYING) {
+                        com.example.ui.SleeplessVignetteOverlay()
+                    }
                     TouchControlsOverlay(
                         uiState = uiState,
                         onMoveInput = { x, y -> viewModel.setMoveInput(x, y) },
@@ -193,7 +199,9 @@ private fun IronbarkApp(
                         onFlashlightToggle = { viewModel.toggleFlashlight() },
                         onStealthToggle = { viewModel.toggleStealth() },
                         onSprintChanged = { active -> viewModel.setSprinting(active) },
-                        onUseEquippedItem = { viewModel.useEquippedItem() }
+                        onUseEquippedItem = { viewModel.useEquippedItem() },
+                        onSetDownHeld = { viewModel.setDownHeldObject() },
+                        onHideUnderBed = { viewModel.enterUnderBedFreeRoam() }
                     )
                     InGameHudAndDialogue(
                         uiState = uiState,
@@ -223,6 +231,7 @@ private fun IronbarkApp(
                 items = uiState.inventory,
                 onSelectItem = { id -> viewModel.selectItem(id) },
                 onUseItem = { id -> viewModel.useEquippedItem(id) },
+                onUnequipItem = { viewModel.unequipItem() },
                 onDropItem = { id -> viewModel.dropItem(id) },
                 onToggleFlashlight = { viewModel.toggleFlashlight() },
                 onClose = { viewModel.toggleInventoryPanel() }
@@ -308,12 +317,9 @@ private fun IronbarkApp(
 
         if (uiState.showBinocularsSky) {
             com.example.ui.BinocularsSkyOverlay(
+                skyWeather = com.example.game.resolveSkyWeather(uiState),
                 onClose = { viewModel.closeBinocularsSky() }
             )
-        }
-
-        if (uiState.sleepyEffect) {
-            com.example.ui.SleepyEyelidOverlay()
         }
 
         if (uiState.showSleep326) {
@@ -390,10 +396,6 @@ private fun IronbarkApp(
                 onContinue = { viewModel.wakeUpAt227() },
                 onOpenMenu = { viewModel.pauseGame() }
             )
-        }
-
-        if (uiState.sleeplessEffect && uiState.screen == AppScreen.PLAYING) {
-            com.example.ui.SleeplessVignetteOverlay()
         }
 
         if (uiState.showDiscoveredGameOver) {
@@ -522,7 +524,9 @@ private fun IronbarkApp(
         if (uiState.showUnderBedMic) {
             com.example.ui.UnderBedMicOverlay(
                 onCaughtByNoise = { viewModel.onUnderBedCaught() },
-                onCultistLeft = { viewModel.onUnderBedSafe() }
+                onCultistLeft = { viewModel.onUnderBedSafe() },
+                allowExit = !uiState.underBedForced,
+                onExit = { viewModel.exitUnderBedFreeRoam() }
             )
         }
 
@@ -590,6 +594,7 @@ private fun IronbarkApp(
             com.example.ui.FloatingOverlayGuideButton(
                 helpEnabled = uiState.settings.storyHelpEnabled,
                 onClick = { viewModel.onGuideButtonClicked() },
+                alignBottomStart = uiState.showRainbowComputer,
                 modifier = Modifier.fillMaxSize()
             )
         }

@@ -214,13 +214,14 @@ fun InventoryOverlay(
     items: List<InventoryItem>,
     onSelectItem: (String) -> Unit,
     onUseItem: (String) -> Unit,
+    onUnequipItem: () -> Unit = {},
     onDropItem: (String) -> Unit,
     onToggleFlashlight: () -> Unit,
     onClose: () -> Unit
 ) {
     val s = remember(language) { GameStrings.of(language) }
     ModalBackdrop {
-        PixelPanelCard(title = s.inventoryTitle, maxWidth = 480) {
+        PixelPanelCard(title = s.inventoryTitle, maxWidth = 520) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -284,9 +285,33 @@ fun InventoryOverlay(
                                 text = item.description,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     color = MutedSlateText,
-                                    fontSize = 15.sp
+                                    fontSize = 14.sp
                                 )
                             )
+                        }
+                        if (isSelected && item.id != "flashlight") {
+                            Surface(
+                                onClick = onUnequipItem,
+                                shape = RoundedCornerShape(3.dp),
+                                color = Color(0xFF283444),
+                                border = BorderStroke(1.dp, SlateBorder),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("unequip_item_${item.id}")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 9.dp)
+                                ) {
+                                    Text(
+                                        text = "NO USAR",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = ParchmentText,
+                                            fontSize = 9.sp
+                                        )
+                                    )
+                                }
+                            }
                         }
                         if (item.id == "flashlight") {
                             Surface(

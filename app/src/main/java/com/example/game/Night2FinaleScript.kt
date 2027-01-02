@@ -72,17 +72,17 @@ object Night2FinaleScript {
         DialogueLine(
             speaker = Speaker.JACK,
             speakerName = "Jack Nelson",
-            text = "Listo el reporte. Qué hambre tengo... Voy al refrigerador a preparar la receta de cacerola que me pasó Kayla.",
+            text = "Listo el reporte. Qué hambre tengo... Voy al refrigerador a sacar los ingredientes y preparar lasaña.",
             mood = PortraitMood.CALM
         )
     )
 
-    // ---- 5. CASSEROLE PREP & OVEN ----
+    // ---- 5. LASAGNA PREP & INTEGRATED KITCHEN OVEN ----
     fun afterCasserolePreppedLines(): List<DialogueLine> = listOf(
         DialogueLine(
             speaker = Speaker.JACK,
             speakerName = "Jack Nelson",
-            text = "Quedó tal como la receta de Kayla: Pizza Pasta Bake. Ahora a meterla al horno de la estufa para que se caliente.",
+            text = "Listo, armé la lasaña con los ingredientes correctos. Ahora la meto al horno integrado de la estufa de cocina.",
             mood = PortraitMood.CALM
         )
     )
@@ -91,13 +91,13 @@ object Night2FinaleScript {
         DialogueLine(
             speaker = Speaker.NARRATOR,
             speakerName = "HORNO DE LA ESTUFA",
-            text = "Metes el molde rojo con la cacerola en el horno a 420 grados.",
+            text = "Metes el molde de lasaña en el horno integrado de la cocina a 420 grados.",
             soundCue = "[Puerta metálica del horno]"
         ),
         DialogueLine(
             speaker = Speaker.JACK,
             speakerName = "Jack Nelson",
-            text = "Mientras se calienta, voy a la computadora para ver «Employee Training.mp4» y revisar la carpeta «Flash Drive Media».",
+            text = "Mientras se hornea, voy a la computadora para ver «Employee Training.mp4» y revisar la carpeta «Flash Drive Media».",
             mood = PortraitMood.CALM
         )
     )

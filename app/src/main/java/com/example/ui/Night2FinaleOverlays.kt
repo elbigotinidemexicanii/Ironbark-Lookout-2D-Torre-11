@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,18 +42,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val CasseroleIngredients = listOf(
-    "Uncooked pasta" to "Pasta cruda",
-    "Marinara sauce" to "Salsa marinara",
-    "Pepperoni" to "Pepperoni",
-    "Mozzarella cheese" to "Queso mozzarella",
-    "Diced tomatoes" to "Tomates en cubos"
+private data class LasagnaIngredientChoice(
+    val id: String,
+    val label: String,
+    val isCorrect: Boolean
+)
+
+private val LasagnaAllChoices = listOf(
+    LasagnaIngredientChoice("pasta", "Láminas de lasaña", true),
+    LasagnaIngredientChoice("milk", "Leche fría", false),
+    LasagnaIngredientChoice("marinara", "Salsa boloñesa", true),
+    LasagnaIngredientChoice("apple", "Manzana", false),
+    LasagnaIngredientChoice("meat", "Carne molida", true),
+    LasagnaIngredientChoice("cereal", "Cereal dulce", false),
+    LasagnaIngredientChoice("ricotta", "Queso ricotta", true),
+    LasagnaIngredientChoice("fish", "Pescado crudo", false),
+    LasagnaIngredientChoice("mozzarella", "Queso mozzarella", true)
 )
 
 /**
- * Interactive fridge cooking overlay matching Kayla's yellow "Casserole Recipe" note:
- * The player pulls all 5 ingredients out of the fridge one by one into the red/white
- * rectangular casserole dish until it is ready for the oven.
+ * Interactive fridge cooking overlay for Lasagna:
+ * Player must tap ONLY the 5 correct lasagna ingredients from a mixed grid containing distractors.
  */
 @Composable
 fun CasserolePrepOverlay(
@@ -59,25 +70,27 @@ fun CasserolePrepOverlay(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var addedCount by remember { mutableIntStateOf(0) }
-    val allAdded = addedCount >= CasseroleIngredients.size
+    val selectedIds = remember { mutableStateListOf<String>() }
+    var wrongFeedback by remember { mutableStateOf<String?>(null) }
+    val correctCount = selectedIds.size
+    val allAdded = correctCount >= 5
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xE0070B12))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .testTag("casserole_prep_overlay")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 660.dp)
+                .widthIn(max = 700.dp)
                 .background(Color(0xFF1A222D), RoundedCornerShape(8.dp))
                 .border(2.dp, Color(0xFFF2B644), RoundedCornerShape(8.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -85,113 +98,131 @@ fun CasserolePrepOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "REFRIGERADOR — PIZZA PASTA BAKE",
+                    text = "REFRIGERADOR — PREPARAR LASAÑA",
                     fontFamily = FontFamily.Monospace,
                     color = Color(0xFFFFD875),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 13.sp
                 )
                 Text(
-                    text = "$addedCount / ${CasseroleIngredients.size}",
+                    text = "$correctCount / 5 INGREDIENTES",
                     fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFBCE6FF),
+                    color = if (allAdded) Color(0xFF85F0A8) else Color(0xFFBCE6FF),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 11.sp
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left: Kayla's yellow recipe note checklist
+                // Left: Touch grid mixing real lasagna ingredients and wrong distractors
                 Column(
                     modifier = Modifier
-                        .weight(0.46f)
-                        .background(Color(0xFFE7DA85), RoundedCornerShape(6.dp))
-                        .border(2.dp, Color(0xFF4A311F), RoundedCornerShape(6.dp))
+                        .weight(0.56f)
+                        .background(Color(0xFF121821), RoundedCornerShape(6.dp))
+                        .border(1.5.dp, Color(0xFF475569), RoundedCornerShape(6.dp))
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFF3E2216), RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Notes", color = Color(0xFFF3E7D8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text("Casserole Recipe", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("+", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Column(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text("PIZZA PASTA BAKE", color = Color(0xFF241C0C), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                        Text("Ingredientes (toca uno por uno):", color = Color(0xFF5A4E2A), fontSize = 9.sp)
-                        CasseroleIngredients.forEachIndexed { idx, (en, es) ->
-                            val isDone = idx < addedCount
-                            val isNext = idx == addedCount
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
+                    Text(
+                        text = "Toca solo los 5 ingredientes correctos:",
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFE7DA85),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    LasagnaAllChoices.chunked(3).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowItems.forEach { choice ->
+                                val picked = choice.id in selectedIds
+                                val isWrongHighlight = wrongFeedback == choice.id
+                                Surface(
+                                    onClick = {
+                                        if (picked || allAdded) return@Surface
+                                        if (choice.isCorrect) {
+                                            selectedIds.add(choice.id)
+                                            wrongFeedback = null
+                                        } else {
+                                            wrongFeedback = choice.id
+                                        }
+                                    },
+                                    color = when {
+                                        picked -> Color(0xFF28593A)
+                                        isWrongHighlight -> Color(0xFF6B2220)
+                                        else -> Color(0xFF232E3D)
+                                    },
+                                    border = BorderStroke(
+                                        1.5.dp,
                                         when {
-                                            isDone -> Color(0x554E7A48)
-                                            isNext -> Color(0x66FFFFFF)
-                                            else -> Color.Transparent
-                                        },
-                                        RoundedCornerShape(3.dp)
-                                    )
-                                    .clickable(enabled = isNext) { addedCount++ }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                                    .testTag("ingredient_step_$idx"),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${if (isDone) "✓" else "-"} $en",
-                                    color = Color(0xFF1F180A),
-                                    fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.Normal,
-                                    fontSize = 10.sp
-                                )
-                                Text(
-                                    text = if (isDone) "LISTO" else if (isNext) "SACAR" else es,
-                                    color = if (isNext) Color(0xFF8C3B14) else Color(0xFF4A4024),
-                                    fontWeight = if (isNext || isDone) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 8.sp
-                                )
+                                            picked -> Color(0xFF85F0A8)
+                                            isWrongHighlight -> Color(0xFFFF8C82)
+                                            else -> Color(0xFF64748B)
+                                        }
+                                    ),
+                                    shape = RoundedCornerShape(4.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("lasagna_ing_${choice.id}")
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = if (picked) "✓ ${choice.label}" else choice.label,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = if (picked) Color(0xFFD9FFE5) else Color.White,
+                                            fontSize = 9.sp,
+                                            fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal,
+                                            textAlign = TextAlign.Center,
+                                            lineHeight = 11.sp
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                    if (wrongFeedback != null) {
+                        val badLabel = LasagnaAllChoices.firstOrNull { it.id == wrongFeedback }?.label ?: "eso"
+                        Text(
+                            text = "✕ \"$badLabel\" no lleva la lasaña. Prueba otro ingrediente.",
+                            fontFamily = FontFamily.Monospace,
+                            color = Color(0xFFFF9A92),
+                            fontSize = 10.sp
+                        )
+                    }
                 }
 
-                // Right: Live visual of the red/white rectangular casserole dish filling up layer by layer
+                // Right: Live visual of the baking dish filling up layer by layer
                 Column(
-                    modifier = Modifier.weight(0.54f),
+                    modifier = Modifier.weight(0.44f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CasseroleDishGraphic(
-                        layers = addedCount,
+                        layers = correctCount,
                         bakedGolden = allAdded,
                         bitesTaken = 0,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(148.dp)
+                            .height(132.dp)
                     )
                     Text(
-                        text = when (addedCount) {
-                            0 -> "Saca la pasta cruda del refrigerador."
-                            1 -> "Añade la salsa marinara."
-                            2 -> "Coloca las rodajas de pepperoni."
-                            3 -> "Cubre con queso mozzarella."
-                            4 -> "Agrega los tomates en cubos."
-                            else -> "¡Cacerola lista! Llévala al horno de la estufa (420°F)."
+                        text = if (allAdded) {
+                            "¡Lasaña armada! Llévala al horno integrado de la estufa de cocina."
+                        } else {
+                            "Elige láminas de lasaña, salsa boloñesa, carne, ricotta y mozzarella."
                         },
                         fontFamily = FontFamily.Monospace,
                         color = Color(0xFFECEFF4),
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -214,29 +245,7 @@ fun CasserolePrepOverlay(
                         Text("CERRAR", fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 12.sp)
                     }
                 }
-                if (!allAdded) {
-                    val nextPair = CasseroleIngredients[addedCount]
-                    Surface(
-                        onClick = { addedCount++ },
-                        color = Color(0xFFC85A26),
-                        border = BorderStroke(2.dp, Color(0xFFFFD875)),
-                        shape = RoundedCornerShape(4.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("casserole_next_ingredient_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
-                            Text(
-                                text = "SACAR: ${nextPair.second.uppercase()}",
-                                fontFamily = FontFamily.Monospace,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                } else {
+                if (allAdded) {
                     Surface(
                         onClick = onFinishedPrep,
                         color = Color(0xFF2F6E48),
@@ -256,6 +265,22 @@ fun CasserolePrepOverlay(
                                 fontSize = 12.sp
                             )
                         }
+                    }
+                } else {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .background(Color(0xFF222A36), RoundedCornerShape(4.dp))
+                            .border(1.dp, Color(0xFF475569), RoundedCornerShape(4.dp))
+                    ) {
+                        Text(
+                            text = "FALTAN ${5 - correctCount} INGREDIENTES",
+                            fontFamily = FontFamily.Monospace,
+                            color = Color(0xFF94A3B8),
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }
@@ -293,7 +318,7 @@ fun EatCasseroleOverlay(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "CENANDO EN LA CAMA — PIZZA PASTA BAKE",
+                text = "CENANDO EN LA CAMA — LASAÑA",
                 fontFamily = FontFamily.Monospace,
                 color = Color(0xFFFFD875),
                 fontWeight = FontWeight.Bold,
@@ -309,7 +334,7 @@ fun EatCasseroleOverlay(
                     .height(150.dp)
             )
             Text(
-                text = if (done) "¡Terminaste toda la cacerola! Ahora apaga la luz y ve a dormir." else "Bocado $bites / 4 — Caliente y recién salida del horno.",
+                text = if (done) "Dejaste unas sobras de lasaña. Guárdalas en el refrigerador antes de dormir." else "Bocado $bites / 4 — Caliente y recién salida del horno.",
                 fontFamily = FontFamily.Monospace,
                 color = Color(0xFFECEFF4),
                 fontSize = 12.sp,
@@ -329,7 +354,7 @@ fun EatCasseroleOverlay(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = if (done) "TERMINAR CENA" else "TOMAR BOCADO",
+                        text = if (done) "GUARDAR SOBRAS EN EL REFRI" else "TOMAR BOCADO",
                         fontFamily = FontFamily.Monospace,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
@@ -502,47 +527,6 @@ fun Ending227Overlay(
                 letterSpacing = 6.sp,
                 modifier = Modifier.testTag("ending_227_text")
             )
-            Spacer(modifier = Modifier.height(20.dp))
-            Surface(
-                onClick = onContinue,
-                color = Color(0xFF171B24),
-                border = BorderStroke(1.5.dp, Color(0xFF8C97AB)),
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier
-                    .height(48.dp)
-                    .testTag("ending_227_continue_button")
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 24.dp)) {
-                    Text(
-                        text = "CONTINUAR",
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFE7ECF4),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        letterSpacing = 2.sp
-                    )
-                }
-            }
-        }
-        Surface(
-            onClick = onOpenMenu,
-            color = Color(0xFF14181F),
-            border = BorderStroke(1.dp, Color(0xFF47505E)),
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(20.dp)
-                .height(48.dp)
-                .testTag("ending_227_menu_button")
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "MENÚ",
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFB8C2CE),
-                    fontSize = 12.sp
-                )
-            }
         }
     }
 }

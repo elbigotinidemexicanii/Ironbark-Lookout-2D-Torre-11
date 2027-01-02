@@ -239,8 +239,10 @@ object ShedRenderer {
             isStealth = state.isStealth,
             flashlightOn = state.flashlightOn,
             timeSec = timeSec,
-            holdingBearSpray = state.prologue.hasBearSpray && state.droppedItems.none { it.itemId == "bear_spray" },
-            sprayMistTimer = state.sprayMistTimer
+            holdingBearSpray = false,
+            sprayMistTimer = state.sprayMistTimer,
+            hasFlashlightInLeftHand = state.prologue.hasFlashlight && state.droppedItems.none { it.itemId == "flashlight" },
+            equippedRightItemId = state.equippedItemId?.takeIf { it != "flashlight" }
         )
 
         // Nearby interaction marker
@@ -252,10 +254,16 @@ object ShedRenderer {
             }
         }
 
-        // Dim overhead shed bulb + flashlight cone
-        buf.applyTintMultiply(0.72f, 0.72f, 0.76f)
-        buf.addGlowCircle(240, 128, 120, 145, 118, 72, 0.44f)
-        if (state.flashlightOn) {
+        // Sync firewood shed power with Tower 11 generator outage/restoration
+        val shedPowerOn = !state.prologue.n5PowerOutageActive
+        if (shedPowerOn) {
+            buf.applyTintMultiply(0.72f, 0.72f, 0.76f)
+            buf.addGlowCircle(240, 128, 120, 145, 118, 72, 0.44f)
+        } else {
+            // Deep outage darkness — only Jack's flashlight illuminates the shed
+            buf.applyTintMultiply(0.24f, 0.28f, 0.42f)
+        }
+        if (state.flashlightOn && state.droppedItems.none { it.itemId == "flashlight" }) {
             val dirAngle = when (state.facing) {
                 Direction.RIGHT -> 0f
                 Direction.DOWN -> (PI / 2.0).toFloat()
@@ -292,7 +300,7 @@ object ShedRenderer {
         buf.blendLine(x + 4, y + 2, x + 12, y + 8, 0xFF9AC2E0.toInt(), 55)
     }
 
-    fun drawExteriorShed(buf: PixelBuffer, highlightDoor: Boolean, timeSec: Float) {
+    fun drawExteriorShed(buf: PixelBuffer, highlightDoor: Boolean, timeSec: Float, powerOn: Boolean = true) {
         val sx = 138
         val sy = 56
         // Ground shadow
@@ -305,9 +313,14 @@ object ShedRenderer {
         for (by in (sy + 18) until (sy + 46) step 7) {
             buf.fillRect(sx, by, 68, 1, 0xFF332115.toInt())
         }
-        // Two small front windows
-        buf.fillRect(sx + 8, sy + 20, 14, 10, 0xFF162432.toInt())
-        buf.fillRect(sx + 46, sy + 20, 14, 10, 0xFF162432.toInt())
+        // Two small front windows (glow warm when power is ON, dark during outage)
+        val winCol = if (powerOn) 0xFFCC9547.toInt() else 0xFF101822.toInt()
+        buf.fillRect(sx + 8, sy + 20, 14, 10, winCol)
+        buf.fillRect(sx + 46, sy + 20, 14, 10, winCol)
+        if (powerOn) {
+            buf.addGlowCircle(sx + 15, sy + 25, 18, 185, 125, 50, 0.24f)
+            buf.addGlowCircle(sx + 53, sy + 25, 18, 185, 125, 50, 0.24f)
+        }
         // Shed door
         buf.fillRect(sx + 26, sy + 20, 16, 28, 0xFF3B2416.toInt())
         buf.rectBorder(sx + 26, sy + 20, 16, 28, 0xFF1A1009.toInt())
